@@ -338,25 +338,26 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
           Jobs
         </button>
 
-        <div className="job-detail-hero__main">
-          <div className="job-detail-hero__text">
-            <h1 className="job-detail-hero__title">{jobTitle}</h1>
-            <JobDetailMeta
-              dept={profile.dept}
-              postedOn={profile.postedOn}
-              runsCount={runsCount}
-              lastUpdated={profile.lastUpdated}
-            />
-            <div className="job-detail-hero__badges">
-              {profile.source === 'recruitee'
-                ? <Badge tone="info"><Icon name="database" size={11} aria-hidden /> Recruitee · {profile.sourceRef}</Badge>
-                : <Badge tone="ghost"><Icon name="edit" size={11} aria-hidden /> Manually added</Badge>}
-              <Badge tone={profile.status === 'open' ? 'ok' : 'ghost'} dot={profile.status === 'open'}>
-                {profile.status === 'open' ? 'Open' : profile.status === 'closed' ? 'Closed' : 'Archived'}
-              </Badge>
-              <span className="job-detail-hero__id mono muted" title={profile.id}>{profile.id}</span>
-            </div>
+        <div className="job-detail-hero__titlerow">
+          <h1 className="job-detail-hero__title">{jobTitle}</h1>
+          <div className="job-detail-hero__badges">
+            {profile.source === 'recruitee'
+              ? <Badge tone="info"><Icon name="database" size={11} aria-hidden /> Recruitee · {profile.sourceRef}</Badge>
+              : <Badge tone="ghost"><Icon name="edit" size={11} aria-hidden /> Manually added</Badge>}
+            <Badge tone={profile.status === 'open' ? 'ok' : 'ghost'} dot={profile.status === 'open'}>
+              {profile.status === 'open' ? 'Open' : profile.status === 'closed' ? 'Closed' : 'Archived'}
+            </Badge>
+            <span className="job-detail-hero__id mono" title={profile.id}>{profile.id}</span>
           </div>
+        </div>
+
+        <div className="job-detail-hero__main">
+          <JobDetailMeta
+            dept={profile.dept}
+            postedOn={profile.postedOn}
+            runsCount={runsCount}
+            lastUpdated={profile.lastUpdated}
+          />
           <div className="job-detail-hero__actions">
             <RunScreeningBtn canEdit={canEdit} onClick={() => onOpenRunSheet && onOpenRunSheet()} />
           </div>
@@ -589,6 +590,19 @@ function ProfileTabs({
         activeTab={tab}
         onTabChange={setTab}
         hiddenTabs={[]}
+        actions={tab === 'criteria' && !isHero && canEdit ? (
+          <Btn
+            variant="default"
+            icon="sparkle"
+            disabled={criteriaGenState?.status === 'loading' || !isUsableJobDescription(desc)}
+            title={isUsableJobDescription(desc)
+              ? 'Draft criteria from the saved job description'
+              : 'Paste the full job description on the Overview tab first'}
+            onClick={() => onGenerateCriteria && onGenerateCriteria()}
+          >
+            {criteriaGenState?.status === 'loading' ? 'Generating…' : 'Generate from job description'}
+          </Btn>
+        ) : null}
         counts={{
           criteria: totalCriteria > 0 ? totalCriteria : null,
           runs: completedRunCount > 0 ? completedRunCount : null,
@@ -630,8 +644,6 @@ function ProfileTabs({
           isHero={isHero}
           canEdit={canEdit}
           criteriaGenState={criteriaGenState}
-          onGenerateCriteria={onGenerateCriteria}
-          hasUsableDescription={isUsableJobDescription(desc)}
           calibration={calibration}
           calibrationByCriterionId={calibrationByCriterionId}
           markCriteriaDirty={markCriteriaDirty}

@@ -70,3 +70,30 @@ export function runScoreRange(
   const range = run.scoreRange ?? run.score_range;
   return range?.length === 2 ? range : null;
 }
+
+/** Short, user-facing failure copy. Full technical text stays available via title/tooltip. */
+export function formatRunError(message: string | null | undefined): string | null {
+  if (!message?.trim()) return null;
+  const raw = message.trim();
+  const upper = raw.toUpperCase();
+
+  if (upper.includes('UNDEFINED_VALUE')) {
+    return 'Invalid data blocked this run';
+  }
+  if (upper.includes('TIMEOUT') || upper.includes('TIMED OUT')) {
+    return 'Timed out while screening';
+  }
+  if (upper.includes('RATE LIMIT') || upper.includes('429')) {
+    return 'Provider rate limit — try again';
+  }
+  if (upper.includes('UNAUTHORIZED') || upper.includes('401') || upper.includes('403')) {
+    return 'API credentials were rejected';
+  }
+  if (upper.includes('NETWORK') || upper.includes('ECONN') || upper.includes('FETCH FAILED')) {
+    return 'Network error during screening';
+  }
+
+  const withoutCode = raw.replace(/^[A-Z][A-Z0-9_]+:\s*/i, '').trim();
+  const cleaned = withoutCode || raw;
+  return cleaned.length > 48 ? `${cleaned.slice(0, 45).trimEnd()}…` : cleaned;
+}

@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Page — Runs hub (all screening history)
 import React from 'react'
-import { Btn, Icon, Segmented, RunStatusBadge, PageError, PageEmpty, Badge, PageHeader, KpiStrip, PageToolbar, PageToolbarSearch, DataTable, TableSkeleton, ListCardSkeleton } from '@/caliper/ui'
+import { Btn, Icon, Segmented, RunStatusBadge, PageError, PageEmpty, Badge, KpiStrip, PageToolbar, PageToolbarSearch, DataTable, TableSkeleton, ListCardSkeleton } from '@/caliper/ui'
 import { api } from '@/services/api'
 import type { RunListItem, WorkspaceMember } from '@/services/api'
 import { RunAccessControl } from '@/caliper/components/RunAccessControl'
@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import {
   formatRunDate,
   formatRunDuration,
+  formatRunError,
   runCreatedAt,
   runCvCount,
   runDateSortKey,
@@ -115,8 +116,22 @@ function RunsSortableTh({ label, sortKey, sortState, onSort, style, className })
   );
 }
 
+function runJobTitle(run) {
+  return run.job_profiles?.name ?? run.job_id ?? run.jobId ?? 'Untitled job'
+}
+
+function runJobMeta(run, { shared } = {}) {
+  const parts = []
+  if (run.job_profiles?.dept) parts.push(run.job_profiles.dept)
+  if (shared && run.owner_name) parts.push(`From ${run.owner_name}`)
+  return parts.join(' · ')
+}
+
 function RunListCard({ run, onOpen, isOpenable }) {
-  const scoreRange = runScoreRange(run);
+  const scoreRange = runScoreRange(run)
+  const shared = isRunSharedWithViewer(run)
+  const meta = runJobMeta(run, { shared })
+  const errorLabel = formatRunError(run.error_message)
   return (
     <button
       type="button"
@@ -125,17 +140,26 @@ function RunListCard({ run, onOpen, isOpenable }) {
       disabled={!isOpenable}
     >
       <div className="runs-list-card__head">
-        <div className="runs-list-card__title">{run.job_profiles?.name ?? run.job_id ?? run.jobId}</div>
+        <div className="runs-list-card__title-block">
+          <div className="runs-list-card__title">{runJobTitle(run)}</div>
+          {shared && <Badge tone="info" dot>Shared</Badge>}
+        </div>
         <RunStatusBadge s={run.status} />
       </div>
-      <div className="runs-list-card__meta muted mono">{run.id}</div>
+      <div className="runs-list-card__meta muted">
+        <span className="mono">{run.id}</span>
+        {meta ? <span> · {meta}</span> : null}
+      </div>
       <div className="runs-list-card__stats">
         <span>{formatRunDate(run)}</span>
         <span>{runCvCount(run)} CVs</span>
         {scoreRange && <span>{scoreRange[0]}–{scoreRange[1]}</span>}
+        {errorLabel && (
+          <span className="runs-list-card__error" title={run.error_message}>{errorLabel}</span>
+        )}
       </div>
     </button>
-  );
+  )
 }
 
 function RunsPage({ go }) {
@@ -149,6 +173,13 @@ function RunsPage({ go }) {
   const [membersLoading, setMembersLoading] = React.useState(false);
   const [sortState, setSortState] = React.useState(null);
   const [runSearchQuery, setRunSearchQuery] = React.useState('');
+  const [sharedBannerDismissed, setSharedBannerDismissed] = React.useState(() => {
+    try {
+      return sessionStorage.getItem('caliper.runs.sharedBannerDismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   React.useEffect(() => {
     api.runs.list()
@@ -231,11 +262,23 @@ function RunsPage({ go }) {
   };
 
   const sharedRuns = runs.filter((r) => isRunSharedWithViewer(r));
+  const completedCount = runs.filter((r) => r.status === 'completed').length;
+  const inProgressCount = runs.filter((r) => r.status === 'in_progress').length;
+  const queuedCount = runs.filter((r) => r.status === 'queued').length;
+  const failedCount = runs.filter((r) => r.status === 'failed').length;
   const filtered = runs.filter((r) => {
     if (filter === 'shared') return isRunSharedWithViewer(r);
     if (filter === 'all') return true;
     return r.status === filter;
   });
+  const dismissSharedBanner = () => {
+    setSharedBannerDismissed(true);
+    try {
+      sessionStorage.setItem('caliper.runs.sharedBannerDismissed', '1');
+    } catch {
+      /* ignore */
+    }
+  };
   const searchFiltered = React.useMemo(() => {
     const q = runSearchQuery.trim();
     if (!q) return filtered;
@@ -277,16 +320,11 @@ function RunsPage({ go }) {
   if (loading) {
     return (
       <div className="page" aria-busy="true">
-        <PageHeader
-          eyebrow="Screening"
-          hideTitle
-          subtitle="Fetching processed CV runs…"
-        />
         <KpiStrip
           columns={3}
           items={[
-            { key: 'month', label: 'Runs this month', value: '—' },
-            { key: 'avg', label: 'Avg. CVs per run', value: '—' },
+            { key: 'month', label: 'This month', value: '—' },
+            { key: 'avg', label: 'Avg. CVs / run', value: '—' },
             { key: 'total', label: 'Total runs', value: '—' },
           ]}
         />
@@ -313,26 +351,33 @@ function RunsPage({ go }) {
 
   return (
     <div className="page">
-      <PageHeader
-        eyebrow="Screening"
-        hideTitle
-        subtitle="Review screening history, open results, and share runs with your team."
-      />
-
       <KpiStrip
         columns={3}
         items={[
-          { key: 'month', label: 'Runs this month', value: String(thisMonth.length) },
-          { key: 'avg', label: 'Avg. CVs per run', value: avgCvs ? String(avgCvs) : '—' },
+          { key: 'month', label: 'This month', value: String(thisMonth.length) },
+          { key: 'avg', label: 'Avg. CVs / run', value: avgCvs ? String(avgCvs) : '—' },
           { key: 'total', label: 'Total runs', value: String(runs.length) },
         ]}
       />
 
       <PageToolbar className="jobs-toolbar">
-        {sharedRuns.length > 0 && !runSearchQuery.trim() && (
-          <div className="callout" style={{ flex: '1 1 100%', marginBottom: 0, fontSize: 13 }}>
-            <strong>{sharedRuns.length}</strong> run{sharedRuns.length === 1 ? '' : 's'} shared with you
-            — use the <strong>Shared with me</strong> filter or look for the badge below.
+        {sharedRuns.length > 0 && !sharedBannerDismissed && filter !== 'shared' && !runSearchQuery.trim() && (
+          <div className="runs-shared-banner" role="status">
+            <span>
+              <strong>{sharedRuns.length}</strong> run{sharedRuns.length === 1 ? '' : 's'} shared with you
+              {' — '}
+              <button type="button" className="runs-shared-banner__link" onClick={() => setFilter('shared')}>
+                View shared
+              </button>
+            </span>
+            <button
+              type="button"
+              className="runs-shared-banner__dismiss"
+              aria-label="Dismiss shared runs notice"
+              onClick={dismissSharedBanner}
+            >
+              <Icon name="x" size={14} />
+            </button>
           </div>
         )}
         <PageToolbarSearch
@@ -342,49 +387,41 @@ function RunsPage({ go }) {
           ariaLabel="Search runs"
         />
         <Segmented value={filter} onChange={setFilter} options={[
-          { value: 'all',         label: `All  ${runs.length}` },
-          { value: 'shared',      label: `Shared with me  ${sharedRuns.length}` },
-          { value: 'completed',   label: 'Completed' },
-          { value: 'in_progress', label: 'In progress' },
-          { value: 'queued',      label: 'Queued' },
-          { value: 'failed',      label: 'Failed' },
+          { value: 'all',         label: `All ${runs.length}` },
+          { value: 'shared',      label: `Shared ${sharedRuns.length}` },
+          { value: 'completed',   label: `Completed ${completedCount}` },
+          { value: 'in_progress', label: `Active ${inProgressCount}` },
+          { value: 'queued',      label: `Queued ${queuedCount}` },
+          { value: 'failed',      label: `Failed ${failedCount}` },
         ]}/>
         <div className="spacer"/>
         <Btn icon="briefcase" variant="primary" size="sm" onClick={() => go('profiles')}>Jobs</Btn>
       </PageToolbar>
 
-      <div className="card">
+      <div className="card runs-panel card--flush card--rows">
         <div className="runs-table-wrap runs-table-wrap--desktop">
-        <DataTable>
+        <DataTable variant="runs">
           <thead>
             <tr>
-              <RunsSortableTh
-                label="Run ID"
-                sortKey={RUN_TABLE_SORT_KEYS.id}
-                sortState={sortState}
-                onSort={handleSort}
-                style={{ width: 140 }}
-              />
               <RunsSortableTh
                 label="Job"
                 sortKey={RUN_TABLE_SORT_KEYS.job}
                 sortState={sortState}
                 onSort={handleSort}
               />
-              <th style={{ width: 200 }}>Access</th>
               <RunsSortableTh
                 label="Date"
                 sortKey={RUN_TABLE_SORT_KEYS.date}
                 sortState={sortState}
                 onSort={handleSort}
-                style={{ width: 110 }}
+                style={{ width: 108 }}
               />
               <RunsSortableTh
                 label="CVs"
                 sortKey={RUN_TABLE_SORT_KEYS.cvs}
                 sortState={sortState}
                 onSort={handleSort}
-                style={{ width: 70 }}
+                style={{ width: 68 }}
                 className="col-right"
               />
               <RunsSortableTh
@@ -392,14 +429,14 @@ function RunsPage({ go }) {
                 sortKey={RUN_TABLE_SORT_KEYS.scoreRange}
                 sortState={sortState}
                 onSort={handleSort}
-                style={{ width: 130 }}
+                style={{ width: 140 }}
               />
               <RunsSortableTh
                 label="Duration"
                 sortKey={RUN_TABLE_SORT_KEYS.duration}
                 sortState={sortState}
                 onSort={handleSort}
-                style={{ width: 110 }}
+                style={{ width: 92 }}
               />
               <RunsSortableTh
                 label="Status"
@@ -408,13 +445,14 @@ function RunsPage({ go }) {
                 onSort={handleSort}
                 style={{ width: 140 }}
               />
-              <th style={{ width: 36 }}/>
+              <th style={{ width: 152 }}>Access</th>
+              <th style={{ width: 36 }}><span className="sr-only">Open</span></th>
             </tr>
           </thead>
           <tbody>
             {displayRuns.length === 0 && (
               <tr>
-                <td colSpan={9}>
+                <td colSpan={8}>
                   <PageEmpty
                     icon="play"
                     title={runs.length === 0 ? 'No runs yet' : 'No runs match your search'}
@@ -431,6 +469,9 @@ function RunsPage({ go }) {
             )}
             {displayRuns.map((r) => {
               const scoreRange = runScoreRange(r);
+              const shared = isRunSharedWithViewer(r);
+              const meta = runJobMeta(r, { shared });
+              const errorLabel = formatRunError(r.error_message);
               return (
               <tr
                 key={r.id}
@@ -446,24 +487,49 @@ function RunsPage({ go }) {
                 tabIndex={isRunOpenable(r) ? 0 : undefined}
                 role={isRunOpenable(r) ? 'button' : undefined}
               >
-                <td className="col-num muted" style={{ fontSize: 11.5 }}>{r.id}</td>
                 <td>
-                  <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div style={{ fontWeight: 500 }}>{r.job_profiles?.name ?? r.job_id ?? r.jobId}</div>
-                    {isRunSharedWithViewer(r) && (
-                      <Badge tone="info" dot>Shared with you</Badge>
+                  <div className="runs-table__job">
+                    <div className="runs-table__job-title-row">
+                      <span className="runs-table__job-title">{runJobTitle(r)}</span>
+                      {shared && <Badge tone="info" dot>Shared</Badge>}
+                    </div>
+                    <div className="runs-table__job-meta">
+                      <span className="mono">{r.id}</span>
+                      {meta ? <span className="runs-table__job-meta-sep">·</span> : null}
+                      {meta ? <span>{meta}</span> : null}
+                    </div>
+                  </div>
+                </td>
+                <td className="mono muted" style={{ fontSize: 12.5 }}>{formatRunDate(r)}</td>
+                <td className="col-num col-right mono">{runCvCount(r)}</td>
+                <td>
+                  {scoreRange ? (
+                    <div className="runs-table__score">
+                      <span className="mono tnum">{scoreRange[0]}</span>
+                      <span
+                        className="runs-table__score-bar"
+                        style={{
+                          background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${scoreRange[0]}%, var(--ok) ${scoreRange[1]}%, var(--line-soft) ${scoreRange[1]}%)`,
+                        }}
+                      />
+                      <span className="mono tnum">{scoreRange[1]}</span>
+                    </div>
+                  ) : <span className="muted">—</span>}
+                </td>
+                <td className="mono muted" style={{ fontSize: 12.5 }}>
+                  {r.status === 'in_progress'
+                    ? 'In progress…'
+                    : formatRunDuration(r)}
+                </td>
+                <td>
+                  <div className="runs-table__status">
+                    <RunStatusBadge s={r.status}/>
+                    {errorLabel && (
+                      <div className="runs-table__error" title={r.error_message}>
+                        {errorLabel}
+                      </div>
                     )}
                   </div>
-                  {r.job_profiles?.dept && (
-                    <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>
-                      {r.job_profiles.dept}
-                    </div>
-                  )}
-                  {!isRunSharedWithViewer(r) && r.owner_name && (
-                    <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                      By {r.owner_name}
-                    </div>
-                  )}
                 </td>
                 <td
                   onClick={(e) => e.stopPropagation()}
@@ -482,34 +548,8 @@ function RunsPage({ go }) {
                     onToggleShare={(member) => toggleShare(r.id, member)}
                   />
                 </td>
-                <td className="mono" style={{ fontSize: 11.5 }}>{formatRunDate(r)}</td>
-                <td className="col-num col-right">{runCvCount(r)}</td>
                 <td>
-                  {scoreRange ? (
-                    <div className="row" style={{ gap: 8 }}>
-                      <span className="mono tnum" style={{ fontSize: 12 }}>{scoreRange[0]}</span>
-                      <span style={{
-                        flex: 1, height: 4, borderRadius: 2,
-                        background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${scoreRange[0]}%, var(--ok) ${scoreRange[1]}%, var(--line-soft) ${scoreRange[1]}%)`,
-                        minWidth: 60, maxWidth: 90,
-                      }}/>
-                      <span className="mono tnum" style={{ fontSize: 12 }}>{scoreRange[1]}</span>
-                    </div>
-                  ) : <span className="muted">—</span>}
-                </td>
-                <td className="mono" style={{ fontSize: 11.5 }}>
-                  {r.status === 'in_progress'
-                    ? <span className="muted">In progress…</span>
-                    : formatRunDuration(r)}
-                </td>
-                <td>
-                  <RunStatusBadge s={r.status}/>
-                  {r.error_message && <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>{r.error_message}</div>}
-                </td>
-                <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                  <div className="row" style={{ gap: 2, justifyContent: 'flex-end' }}>
-                    <Icon name="chevron-right" size={14} className="muted"/>
-                  </div>
+                  <Icon name="chevron-right" size={14} className="muted"/>
                 </td>
               </tr>
             );
@@ -540,11 +580,9 @@ function RunsPage({ go }) {
         </div>
       </div>
 
-      <div className="row" style={{ marginTop: 14, justifyContent: 'space-between' }}>
-        <div className="muted" style={{ fontSize: 11.5 }}>
-          Showing {displayRuns.length} of {runs.length} runs
-        </div>
-      </div>
+      <p className="jobs-footer-meta">
+        Showing {displayRuns.length} of {runs.length} runs
+      </p>
     </div>
   );
 }

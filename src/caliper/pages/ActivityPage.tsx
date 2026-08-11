@@ -1,37 +1,27 @@
 // @ts-nocheck
 import React from 'react'
-import { Btn, Icon, PageHeader, TableSkeleton, PageError, PageLoading } from '@/caliper/ui'
-import { KpiStrip } from '@/caliper/ui-layout'
-import { ActivityLogList } from '@/caliper/components/ActivityLogList'
+import { Icon, PageError, TableSkeleton } from '@/caliper/ui'
 import { api } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
-
-const FILTERS = [
-  { value: 'all', label: 'All', icon: 'list', tone: 'brand' },
-  { value: 'screening', label: 'Screening', icon: 'play', tone: 'brand' },
-  { value: 'criteria', label: 'Criteria', icon: 'sliders', tone: 'violet' },
-  { value: 'candidates', label: 'Candidates', icon: 'users', tone: 'ok' },
-  { value: 'recruitee', label: 'Recruitee', icon: 'database', tone: 'info' },
-  { value: 'jobs', label: 'Jobs', icon: 'doc', tone: 'neutral' },
-]
-
-function groupForKind(kind) {
-  switch (kind) {
-    case 'run': return 'screening'
-    case 'criteria': return 'criteria'
-    case 'candidate':
-    case 'override': return 'candidates'
-    case 'sync': return 'recruitee'
-    default: return 'jobs'
-  }
-}
+import { useCaliperGo } from '@/caliper/CaliperNavContext'
+import {
+  ACTIVITY_TYPE_FILTERS,
+  groupByDay,
+  groupForKind,
+  summarize,
+} from '@/lib/activity-analytics'
+import { ActivityRail } from '@/caliper/components/activity/ActivityRail'
+import { ActivityFeed } from '@/caliper/components/activity/ActivityFeed'
 
 function ActivityPage() {
-  const { isAdmin, canEdit } = useAuth()
+  const { isAdmin } = useAuth()
+  const go = useCaliperGo()
   const [entries, setEntries] = React.useState([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
-  const [filter, setFilter] = React.useState('all')
+  const [typeFilter, setTypeFilter] = React.useState('all')
+  const [personFilter, setPersonFilter] = React.useState(null)
+  const [mode, setMode] = React.useState('digest')
 
   const load = React.useCallback(() => {
     let cancelled = false
@@ -56,37 +46,24 @@ function ActivityPage() {
 
   React.useEffect(() => load(), [load])
 
-  const stats = React.useMemo(() => {
-    const jobs = new Set()
-    const people = new Set()
-    const counts = { all: entries.length, screening: 0, criteria: 0, candidates: 0, recruitee: 0, jobs: 0 }
-    for (const e of entries) {
-      if (e.jobId) jobs.add(e.jobId)
-      if (e.who) people.add(e.who)
-      const group = groupForKind(e.kind)
-      counts[group] += 1
-    }
-    return {
-      total: entries.length,
-      jobs: jobs.size,
-      people: people.size,
-      counts,
-    }
-  }, [entries])
+  // The rail counts describe the whole window, so they stay stable while the
+  // feed below is filtered down.
+  const summary = React.useMemo(() => summarize(entries), [entries])
 
-  const shown = React.useMemo(
-    () => (filter === 'all' ? entries : entries.filter((e) => groupForKind(e.kind) === filter)),
-    [entries, filter],
-  )
+  const shown = React.useMemo(() => entries.filter((entry) => {
+    if (typeFilter !== 'all' && groupForKind(entry.kind) !== typeFilter) return false
+    if (personFilter && entry.who !== personFilter) return false
+    return true
+  }), [entries, typeFilter, personFilter])
+
+  const days = React.useMemo(() => groupByDay(shown), [shown])
+
+  const openJob = React.useCallback((jobId) => go('profiles', { job: jobId }), [go])
+  const openRun = React.useCallback((runId) => go('results', runId), [go])
 
   if (loading) {
     return (
       <div className="page activity-page" aria-busy="true">
-        <PageHeader
-          eyebrow="Audit trail"
-          hideTitle
-          subtitle="Loading activity…"
-        />
         <div className="activity-page-skeleton">
           <div className="activity-page-skeleton__stats">
             {Array.from({ length: 3 }, (_, i) => (
@@ -107,75 +84,86 @@ function ActivityPage() {
     )
   }
 
-  return (
-    <div className="page activity-page">
-      <header className="activity-page__intro">
-        <PageHeader
-          eyebrow="Audit trail"
-          hideTitle
-          subtitle={isAdmin
-            ? 'Screening runs, criteria changes, candidate decisions, and Recruitee syncs across every job.'
-            : canEdit
-              ? 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs.'
-              : 'Activity you can access in this workspace, including shared screening runs.'}
-          actions={<Btn variant="ghost" icon="history" onClick={load}>Refresh</Btn>}
-        />
-      </header>
+  const activeTypeLabel = ACTIVITY_TYPE_FILTERS.find((f) => f.value === typeFilter)?.label
+  const isFiltered = typeFilter !== 'all' || personFilter != null
 
-      <KpiStrip
-        columns={isAdmin ? 3 : 2}
-        items={[
-          { key: 'activities', label: 'Activities', value: String(stats.total) },
-          { key: 'jobs', label: 'Jobs involved', value: stats.jobs ? String(stats.jobs) : '—' },
-          ...(isAdmin ? [{ key: 'people', label: 'People active', value: stats.people ? String(stats.people) : '—' }] : []),
-        ]}
+  return (
+    <div className="page activity-page activity-layout">
+      <ActivityRail
+        summary={summary}
+        typeFilter={typeFilter}
+        onTypeFilter={setTypeFilter}
+        personFilter={personFilter}
+        onPersonFilter={setPersonFilter}
+        showPeople={isAdmin}
+        onRefresh={load}
       />
 
-      <div className="activity-filters" role="tablist" aria-label="Filter activity">
-        {FILTERS.map((f) => {
-          const count = stats.counts[f.value]
-          const active = filter === f.value
-          return (
-            <button
-              key={f.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`activity-filter activity-filter--${f.tone}${active ? ' activity-filter--active' : ''}`}
-              onClick={() => setFilter(f.value)}
-            >
-              <Icon name={f.icon} size={13} />
-              <span>{f.label}</span>
-              <span className="activity-filter__count">{count}</span>
-            </button>
-          )
-        })}
-      </div>
+      <main className="activity-main">
+        <div className="activity-main__head">
+          <div className="activity-main__scope">
+            <span className="activity-main__count">
+              {shown.length} event{shown.length === 1 ? '' : 's'}
+            </span>
+            {isFiltered && (
+              <button
+                type="button"
+                className="activity-main__clear"
+                onClick={() => { setTypeFilter('all'); setPersonFilter(null) }}
+              >
+                {[typeFilter !== 'all' ? activeTypeLabel : null, personFilter]
+                  .filter(Boolean)
+                  .join(' · ')}
+                <Icon name="x" size={11} aria-hidden />
+              </button>
+            )}
+          </div>
 
-      <section className="activity-panel" aria-labelledby="activity-feed-heading">
-        <div className="activity-panel__head">
-          <Icon name="history" size={15} className="muted" aria-hidden />
-          <h2 id="activity-feed-heading" className="activity-panel__title">
-            Recent events
-          </h2>
-          <div className="spacer" />
-          <span className="activity-panel__meta mono">
-            {shown.length} {shown.length === 1 ? 'entry' : 'entries'}
-          </span>
+          <div className="activity-modes" role="group" aria-label="Feed grouping">
+            <button
+              type="button"
+              className={`activity-modes__btn${mode === 'digest' ? ' is-active' : ''}`}
+              aria-pressed={mode === 'digest'}
+              onClick={() => setMode('digest')}
+            >
+              Digest
+            </button>
+            <button
+              type="button"
+              className={`activity-modes__btn${mode === 'flat' ? ' is-active' : ''}`}
+              aria-pressed={mode === 'flat'}
+              onClick={() => setMode('flat')}
+            >
+              All events
+            </button>
+          </div>
         </div>
-        <div className="activity-panel__body">
-          <ActivityLogList
-            entries={shown}
-            emptyMessage={
-              filter === 'all'
-                ? (isAdmin
+
+        {shown.length === 0 ? (
+          <div className="activity-feed-empty">
+            <div className="activity-feed-empty__icon" aria-hidden>
+              <Icon name="history" size={24} />
+            </div>
+            <div className="activity-feed-empty__title">
+              {isFiltered ? 'Nothing matches this filter' : 'No activity yet'}
+            </div>
+            <p className="activity-feed-empty__message">
+              {isFiltered
+                ? 'Try a different type or person, or clear the filter to see the full log.'
+                : isAdmin
                   ? 'Screening runs, criteria changes, candidate decisions, and Recruitee syncs across every job are recorded here automatically.'
-                  : 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs are recorded here automatically.')
-                : `No ${FILTERS.find((f) => f.value === filter)?.label ?? 'matching'} activity in this window. Try another filter or refresh.`
-            }
+                  : 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs are recorded here automatically.'}
+            </p>
+          </div>
+        ) : (
+          <ActivityFeed
+            days={days}
+            mode={mode}
+            onOpenJob={openJob}
+            onOpenRun={openRun}
           />
-        </div>
-      </section>
+        )}
+      </main>
     </div>
   )
 }

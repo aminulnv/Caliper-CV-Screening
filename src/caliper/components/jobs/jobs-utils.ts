@@ -27,6 +27,12 @@ export function getCriteriaListsForProfile(profile) {
   }
 }
 
+/** A job can only be screened once it has at least one criterion. */
+export function jobCriteriaCount(profile) {
+  const lists = getCriteriaListsForProfile(profile)
+  return lists.must.length + lists.nice.length + lists.flag.length
+}
+
 export function jobSortValue(profile, key) {
   switch (key) {
     case JOB_TABLE_SORT_KEYS.name:
@@ -98,16 +104,26 @@ export function computeJobListKpis(jobs) {
   let totalApplicants = 0
   let totalRuns = 0
   let needsCriteria = 0
+  let lastRunAt = null
+  let lastRunLabel = null
   for (const p of jobs) {
     if (p.status === 'open') openCount += 1
     if (p.source === 'recruitee' && p.applicantsCount != null) {
       totalApplicants += p.applicantsCount
     }
     totalRuns += p.runsCount || 0
-    const c = (p.mustHave?.length ?? 0) + (p.niceToHave?.length ?? 0) + (p.redFlags?.length ?? 0)
-    if (c === 0) needsCriteria += 1
+    if (jobCriteriaCount(p) === 0) needsCriteria += 1
+
+    const mostRecentRun = p.screeningRuns?.[0]
+    if (mostRecentRun?.createdAt) {
+      const at = new Date(mostRecentRun.createdAt).getTime()
+      if (Number.isFinite(at) && (lastRunAt == null || at > lastRunAt)) {
+        lastRunAt = at
+        lastRunLabel = p.lastRun
+      }
+    }
   }
-  return { openCount, totalApplicants, totalRuns, needsCriteria }
+  return { openCount, totalApplicants, totalRuns, needsCriteria, lastRunLabel }
 }
 
 export function openJobProfile(navigate, profile, options = {}) {

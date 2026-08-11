@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Icon, PageError, PageLoading } from '@/caliper/ui'
 import { ActivityLogList } from '@/caliper/components/ActivityLogList'
+import { AppearanceCard } from '@/components/AppearanceCard'
 import { useAuth } from '@/contexts/AuthContext'
 import { creditsStatusLabel } from '@/lib/credits-display'
 import { labelForRole } from '@/lib/roles'
@@ -329,6 +330,8 @@ export default function ProfilePage() {
         </div>
 
         <div className="profile-main__side">
+          <AppearanceCard />
+
           {canEdit && profile?.usage ? (
             <ProfileUsageCard usage={profile.usage} />
           ) : (

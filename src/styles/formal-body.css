@@ -1,0 +1,270 @@
+/**
+ * Formal in-app body language (shadcn centered-nav aesthetic)
+ * — colors come from existing tokens; this file only shapes structure/type/chrome.
+ */
+
+/* Content header — clean formal bar */
+.app-shell-content-header {
+  min-height: 4rem;
+  height: 4rem;
+  padding: 0 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.app-shell-content-header__title {
+  font-family: var(--font-h);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  font-style: normal;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.app-shell-content-header__icon {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.app-shell-main {
+  padding: 1.25rem 1.5rem 1.75rem;
+  background: var(--bg);
+}
+
+.app-shell-main--mobile {
+  padding: 1rem 1rem 1.25rem;
+}
+
+/* Page composition */
+.page {
+  padding: 0 0 1.25rem;
+  max-width: none;
+}
+
+.page-header,
+.page__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.875rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.page-header--compact {
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.page-header--compact .page__sub {
+  max-width: 52rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.page__eyebrow {
+  font-family: var(--font-b);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.25rem;
+}
+
+.page__title {
+  font-family: var(--font-h);
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-style: normal;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+  margin: 0 0 0.25rem;
+  text-wrap: balance;
+}
+
+.page__sub {
+  font-family: var(--font-b);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 48rem;
+  margin: 0;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Formal cards — border first, soft shadow */
+.card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.card__head {
+  padding: 0.875rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.card__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.card__body,
+.card__pad {
+  padding: 1.25rem;
+}
+
+/* KPI cells — denser; less empty card chrome */
+.stats {
+  gap: 0.625rem;
+  margin-bottom: 0.75rem;
+}
+
+.stats__cell {
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 0.875rem;
+  box-shadow: none;
+}
+
+.stats__lbl {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.stats__val {
+  font-family: var(--font-h);
+  font-size: 1.75rem;
+  font-weight: 650;
+  font-style: normal;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.stats__cell--clickable:hover {
+  transform: none;
+  box-shadow: none;
+  filter: brightness(0.985);
+}
+
+.stats__cell--clickable:active {
+  transform: none;
+}
+
+.stats__cell--clickable.stats__cell--active {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brand-primary) 45%, transparent);
+}
+
+/* Tables — quieter, formal */
+.tbl thead th,
+/* Type refinements only — colour, background and border stay owned by the
+   .jobs-table th rule in caliper.css so there is one source of truth. */
+.jobs-table thead th {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tbl tbody tr.is-clickable:hover,
+.jobs-table tbody tr.is-clickable:hover {
+  background: color-mix(in srgb, var(--bg-sunk) 65%, var(--surface));
+}
+
+/* Toolbar / filters */
+.page-toolbar {
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tbl tbody td,
+.cal-table tbody td,
+.jobs-table td {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+
+/* List cards — flat formal */
+.jobs-list-card,
+.runs-list-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.jobs-list-card:hover,
+.runs-list-card:hover {
+  transform: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--brand-primary) 3%, var(--surface));
+}
+
+.jobs-list-card:active,
+.runs-list-card:active {
+  transform: none;
+}
+
+/* Global search in content header — formal outline */
+.global-search__input-wrap .shell-search,
+.shell-search {
+  height: 2.25rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.shell-search:focus-within {
+  border-color: color-mix(in srgb, var(--brand-primary) 45%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 12%, transparent);
+}
+
+.global-search__panel {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+}
+
+/* Dropdowns in body context stay light/formal */
+.shell-dropdown {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+}
+
+@media (max-width: 768px) {
+  .app-shell-content-header {
+    height: auto;
+    min-height: 3.5rem;
+    padding: 0.625rem 1rem;
+  }
+
+  .app-shell-main {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .page__title {
+    font-size: 1.25rem;
+  }
+}

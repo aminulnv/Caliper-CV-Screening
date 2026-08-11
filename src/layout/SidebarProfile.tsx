@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
+import { ConfirmModal } from '@/components/ConfirmModal'
+
+export interface SidebarAccount {
+  userName?: string
+  avatarUrl?: string | null
+  profileSubtext?: string
+  onSignOut?: () => void
+  showSettingsLink?: boolean
+}
+
+/**
+ * Account trigger pinned to the sidebar footer. The menu opens outside the
+ * sidebar's right edge, so the sidebar must not clip its overflow.
+ */
+export function SidebarProfile({
+  userName,
+  avatarUrl,
+  profileSubtext,
+  onSignOut,
+  showSettingsLink = true,
+}: SidebarAccount) {
+  const [open, setOpen] = useState(false)
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false)
+  const [avatarFailed, setAvatarFailed] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+
+  const initials = userName ? userName.slice(0, 2).toUpperCase() : '?'
+  const showAvatarImage = Boolean(avatarUrl) && !avatarFailed
+
+  useEffect(() => {
+    setAvatarFailed(false)
+  }, [avatarUrl])
+
+  useEffect(() => {
+    if (!open) return
+    const closeOnOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
+
+  const goTo = (path: string) => {
+    setOpen(false)
+    navigate(path)
+  }
+
+  return (
+    <div ref={containerRef} className="shell-profile">
+      <button
+        type="button"
+        className="shell-profile-trigger shell-profile-trigger--sidebar"
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        aria-label="Account menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <div className="shell-profile-trigger__avatar">
+          {showAvatarImage ? (
+            <img
+              className="shell-profile-trigger__avatar-img"
+              src={avatarUrl as string}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            initials
+          )}
+        </div>
+        <span className="shell-profile-trigger__meta">
+          {userName != null && (
+            <span className="shell-profile-trigger__name">{userName}</span>
+          )}
+          {profileSubtext && (
+            <span className="shell-profile-trigger__email">{profileSubtext}</span>
+          )}
+        </span>
+        <ChevronDown
+          size={12}
+          strokeWidth={2}
+          className="shell-profile-trigger__chevron"
+          style={{ transform: open ? 'rotate(180deg)' : 'none' }}
+        />
+      </button>
+
+      {open && (
+        <div
+          className="shell-dropdown shell-dropdown--profile shell-dropdown--sidebar"
+          role="menu"
+          aria-label="Profile menu"
+        >
+          <div className="shell-dropdown__head">
+            <div className="shell-dropdown__title" title={userName ?? undefined}>
+              {userName ?? 'User'}
+            </div>
+            {profileSubtext && (
+              <div className="shell-dropdown__subtext" title={profileSubtext}>
+                {profileSubtext}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="shell-dropdown-item"
+            onClick={() => goTo('/profile')}
+            role="menuitem"
+          >
+            <User size={14} color="var(--muted)" strokeWidth={2} />
+            Profile
+          </button>
+          {showSettingsLink && (
+            <button
+              type="button"
+              className="shell-dropdown-item"
+              onClick={() => goTo('/settings')}
+              role="menuitem"
+            >
+              <Settings size={14} color="var(--muted)" strokeWidth={2} />
+              Settings
+            </button>
+          )}
+          <div className="shell-dropdown__divider" />
+          <button
+            type="button"
+            className="shell-dropdown-item shell-dropdown-item--danger"
+            onClick={() => {
+              setOpen(false)
+              setShowSignOutConfirm(true)
+            }}
+            role="menuitem"
+          >
+            <LogOut size={14} strokeWidth={2} />
+            Sign out
+          </button>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={showSignOutConfirm}
+        onClose={() => setShowSignOutConfirm(false)}
+        onConfirm={() => {
+          setShowSignOutConfirm(false)
+          onSignOut?.()
+        }}
+        title="Sign out?"
+        message="Are you sure you want to sign out?"
+        confirmLabel="Sign out"
+        cancelLabel="Cancel"
+        variant="danger"
+      />
+    </div>
+  )
+}

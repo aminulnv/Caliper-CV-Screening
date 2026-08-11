@@ -59,8 +59,8 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
         {runQuery.trim() && filteredRuns.length === 0 && (
           <p className="muted" style={{ fontSize: 13 }}>No runs match “{runQuery.trim()}”.</p>
         )}
-        <div className="jobs-table-wrap">
-          <table className="jobs-table">
+        <div className="cal-table-wrap">
+          <table className="cal-table">
         <thead>
           <tr>
             <th style={{ width: 140 }}>Run ID</th>
@@ -77,18 +77,20 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
           {filteredRuns.map(r => (
             <tr key={r.id} className="is-clickable" onClick={() => go('results', r.id)}>
               <td className="col-num muted" style={{ fontSize: 11.5 }}>{r.id}</td>
-              <td className="mono" style={{ fontSize: 11.5 }}>{r.date}</td>
-              <td className="col-num col-right">{r.cvs}</td>
+              <td className="mono muted" style={{ fontSize: 12.5 }}>{r.date}</td>
+              <td className="col-num col-right mono">{r.cvs}</td>
               <td>
                 {r.scoreRange && (
-                  <div className="row" style={{ gap: 8 }}>
-                    <span className="mono tnum" style={{ fontSize: 12 }}>{r.scoreRange[0]}</span>
-                    <span style={{
-                      flex: 1, height: 4, borderRadius: 2,
-                      background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${r.scoreRange[0]}%, var(--ok) ${r.scoreRange[1]}%, var(--line-soft) ${r.scoreRange[1]}%)`,
-                      minWidth: 80, maxWidth: 140,
-                    }}/>
-                    <span className="mono tnum" style={{ fontSize: 12 }}>{r.scoreRange[1]}</span>
+                  <div className="runs-table__score">
+                    <span className="mono tnum">{r.scoreRange[0]}</span>
+                    <span
+                      className="runs-table__score-bar"
+                      style={{
+                        background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${r.scoreRange[0]}%, var(--ok) ${r.scoreRange[1]}%, var(--line-soft) ${r.scoreRange[1]}%)`,
+                        maxWidth: 140,
+                      }}
+                    />
+                    <span className="mono tnum">{r.scoreRange[1]}</span>
                   </div>
                 )}
               </td>

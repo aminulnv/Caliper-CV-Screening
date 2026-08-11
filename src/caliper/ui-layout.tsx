@@ -12,11 +12,13 @@ export function PageHeader({
   className = '',
 }) {
   return (
-    <header className={`page-header ${className}`.trim()}>
+    <header className={`page-header${hideTitle ? ' page-header--compact' : ''} ${className}`.trim()}>
       <div className="page-header__main">
         {eyebrow && <p className="page__eyebrow">{eyebrow}</p>}
         {title && !hideTitle && (
-          <h1 className="page__title" style={{ marginBottom: subtitle ? 6 : 0 }}>{title}</h1>
+          <h1 className="page__title" style={{ marginBottom: subtitle ? 4 : 0 }}>
+            {title}
+          </h1>
         )}
         {subtitle && <p className="page__sub">{subtitle}</p>}
       </div>
@@ -29,7 +31,7 @@ export function KpiStrip({ items, columns, className = '' }) {
   if (!items?.length) return null
   const colClass = columns ? `stats--${columns}` : ''
   return (
-    <div className={`stats ${colClass} ${className}`.trim()} style={{ marginBottom: 20 }}>
+    <div className={`stats ${colClass} ${className}`.trim()}>
       {items.map((item) => (
         <KpiCell key={item.key ?? item.label} {...item} />
       ))}
@@ -115,8 +117,10 @@ export function DataTable({
   className = '',
   wrapClassName = '',
 }) {
-  const tableClass = variant === 'jobs' ? 'jobs-table' : 'tbl'
-  const wrapClass = variant === 'jobs' ? 'jobs-table-wrap' : 'tbl-wrap'
+  // Hub tables (Jobs, Processed CVs) share the denser cal-table system.
+  const isHub = variant === 'jobs' || variant === 'runs' || variant === 'hub'
+  const tableClass = isHub ? `cal-table${variant === 'runs' ? ' cal-table--runs' : ''}` : 'tbl'
+  const wrapClass = isHub ? 'cal-table-wrap' : 'tbl-wrap'
   return (
     <div className={`${wrapClass} ${wrapClassName}`.trim()}>
       <table className={`${tableClass} ${className}`.trim()}>
@@ -180,10 +184,10 @@ export function FilterChips({ chips }) {
   )
 }
 
-const WEIGHT_MAX = 10
+const WEIGHT_MAX = 5
 
 export function CriterionWeightBar({ weight, kind = 'must' }) {
-  const pct = Math.max(8, Math.min(100, (weight / WEIGHT_MAX) * 100))
+  const pct = Math.max(12, Math.min(100, (weight / WEIGHT_MAX) * 100))
   return (
     <div className={`criterion-weight-bar criterion-weight-bar--${kind}`} aria-hidden>
       <div className="criterion-weight-bar__fill" style={{ width: `${pct}%` }} />

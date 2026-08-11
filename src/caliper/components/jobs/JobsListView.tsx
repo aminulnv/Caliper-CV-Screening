@@ -5,7 +5,6 @@ import {
   Btn,
   Icon,
   PageEmpty,
-  PageHeader,
   PageToolbar,
   PageToolbarSearch,
   DataTable,
@@ -19,53 +18,83 @@ import { CriteriaKindCountBadge } from './CriteriaKindCountBadge'
 import {
   JOB_TABLE_SORT_KEYS,
   computeJobListKpis,
+  jobCriteriaCount,
   openJobProfile,
 } from './jobs-utils'
+
+function departmentLabel(dept) {
+  return dept?.trim() ? dept : 'Unassigned'
+}
 
 function JobRowCells({ p }) {
   const mc = (p.mustHave || []).length
   const nc = (p.niceToHave || []).length
   const fc = (p.redFlags || []).length
   const total = mc + nc + fc
+  const runs = p.runsCount || 0
+  const applicants =
+    p.source === 'recruitee' && p.applicantsCount != null ? p.applicantsCount : null
+  const neverScreened = runs === 0
+  const dept = departmentLabel(p.dept)
 
   return (
     <>
       <td>
         <div className="jobs-table__title" title={p.id}>{p.name}</div>
-        <div className="jobs-table__meta">
-          {[p.dept, p.postedOn].filter(Boolean).join(' · ') || p.id}
-        </div>
       </td>
-      <td className="mono muted" style={{ fontSize: 13 }}>{p.postedOn ?? '—'}</td>
+      <td className="jobs-table__posted mono muted">{p.postedOn ?? '—'}</td>
       <td>
-        {p.source === 'recruitee'
-          ? <Badge tone="info"><Icon name="database" size={10} /> Recruitee</Badge>
-          : <Badge tone="ghost"><Icon name="edit" size={10} /> Manual</Badge>}
-      </td>
-      <td className="muted">
-        <span className="cell-truncate" title={p.dept}>{p.dept || '—'}</span>
-      </td>
-      <td className="col-num col-right mono" style={{ fontSize: 14 }}>
-        {p.source === 'recruitee' && p.applicantsCount != null ? p.applicantsCount : '—'}
-      </td>
-      <td>
-        {total > 0 ? (
-          <div className="jobs-table__criteria">
-            <CriteriaKindCountBadge count={mc} kind="must" />
-            <CriteriaKindCountBadge count={nc} kind="nice" />
-            <CriteriaKindCountBadge count={fc} kind="flag" />
-            <span className="jobs-table__criteria-total">{total} total</span>
-          </div>
+        {p.source === 'recruitee' ? (
+          <span className="jobs-source-icon" title="Recruitee" aria-label="Recruitee">
+            <Icon name="database" size={14} />
+          </span>
         ) : (
-          <span className="muted" style={{ fontSize: 13 }}>
-            <Icon name="plus" size={12} /> Add criteria
+          <span className="jobs-source-icon jobs-source-icon--manual" title="Manual" aria-label="Manual">
+            <Icon name="edit" size={14} />
           </span>
         )}
       </td>
-      <td className="col-num col-right mono">{p.runsCount || 0}</td>
+      <td className={p.dept?.trim() ? 'muted' : 'muted jobs-table__dept--empty'}>
+        <span className="cell-truncate" title={dept}>{dept}</span>
+      </td>
+      <td className="col-num col-right mono" style={{ fontSize: 14 }}>
+        {applicants != null ? applicants : '—'}
+      </td>
+      <td>
+        {total > 0 ? (
+          <div
+            className="jobs-table__criteria"
+            title={`${mc} must · ${nc} nice · ${fc} flags · ${total} total`}
+          >
+            <CriteriaKindCountBadge count={mc} kind="must" />
+            <CriteriaKindCountBadge count={nc} kind="nice" />
+            <CriteriaKindCountBadge count={fc} kind="flag" />
+          </div>
+        ) : (
+          <span className="jobs-table__add-criteria">
+            <Icon name="plus" size={11} aria-hidden /> Add criteria
+          </span>
+        )}
+      </td>
+      <td className="col-num col-right">
+        {neverScreened ? (
+          <span
+            className="jobs-table__runs-empty"
+            title={applicants > 0 ? `${applicants} applicants · not screened yet` : 'Not screened yet'}
+          >
+            <span className="jobs-table__dot" aria-hidden />
+            Not screened
+          </span>
+        ) : (
+          <span className="mono">{runs}</span>
+        )}
+      </td>
       <td className="mono muted" style={{ fontSize: 13 }}>{p.lastRun || '—'}</td>
       <td>
-        <Badge tone={p.status === 'open' ? 'ok' : p.status === 'closed' ? 'ghost' : 'default'} dot={p.status === 'open'}>
+        <Badge
+          tone={p.status === 'open' ? 'ok' : p.status === 'closed' ? 'warn' : 'default'}
+          dot={p.status === 'open'}
+        >
           {p.status === 'open' ? 'Open' : p.status === 'closed' ? 'Closed' : 'Archived'}
         </Badge>
       </td>
@@ -79,20 +108,22 @@ function JobListCard({ p, onOpen }) {
   const nc = (p.niceToHave || []).length
   const fc = (p.redFlags || []).length
   const total = mc + nc + fc
+  const runs = p.runsCount || 0
+  const dept = departmentLabel(p.dept)
 
   return (
     <button type="button" className="jobs-list-card" onClick={onOpen}>
       <div className="jobs-list-card__head">
         <div className="jobs-list-card__title">{p.name}</div>
-        <Badge tone={p.status === 'open' ? 'ok' : 'ghost'} dot={p.status === 'open'}>
+        <Badge tone={p.status === 'open' ? 'ok' : 'warn'} dot={p.status === 'open'}>
           {p.status === 'open' ? 'Open' : p.status === 'closed' ? 'Closed' : 'Archived'}
         </Badge>
       </div>
       <div className="jobs-list-card__meta muted">
-        {[p.dept, p.postedOn].filter(Boolean).join(' · ') || p.id}
+        {[dept, p.postedOn].filter(Boolean).join(' · ')}
       </div>
       <div className="jobs-list-card__stats">
-        <span>{p.runsCount || 0} runs</span>
+        <span>{runs === 0 ? 'Not screened' : `${runs} runs`}</span>
         {p.source === 'recruitee' && p.applicantsCount != null && (
           <span>{p.applicantsCount} applicants</span>
         )}
@@ -123,7 +154,10 @@ export function JobsListView({
   onRunPicker,
   navigate,
 }) {
-  const kpis = computeJobListKpis(filtered)
+  const kpis = computeJobListKpis(jobs)
+  const openCount = jobs.filter((j) => j.status === 'open').length
+  const closedCount = jobs.filter((j) => j.status === 'closed').length
+  const filteringMissingCriteria = filter === 'needs-criteria'
 
   const openProfile = (p) => {
     if (p.source === 'recruitee' && p.sourceRef) {
@@ -141,15 +175,30 @@ export function JobsListView({
         </div>
       )}
 
-      <PageHeader
-        eyebrow="Recruiting"
-        hideTitle
-        subtitle={canEdit
-          ? 'Open roles from Recruitee or manual entries. Set criteria, screen CVs, and review applicants per job.'
-          : 'Browse open roles, review screening results, and track applicants per job.'}
+      <JobsKpiStrip
+        kpis={kpis}
+        totalJobs={jobs.length}
+        lastRun={kpis.lastRunLabel}
+        filter={filter}
+        onFilterChange={onFilterChange}
       />
 
-      <JobsKpiStrip kpis={kpis} />
+      {filteringMissingCriteria && (
+        <div className="jobs-filter-banner" role="status">
+          <Icon name="alert" size={14} aria-hidden />
+          <span>
+            Showing <strong>{filtered.length} job{filtered.length === 1 ? '' : 's'}</strong> with no
+            screening criteria — add criteria to enable screening.
+          </span>
+          <button
+            type="button"
+            className="jobs-filter-banner__clear"
+            onClick={() => onFilterChange('all')}
+          >
+            Clear filter
+          </button>
+        </div>
+      )}
 
       <PageToolbar className="jobs-toolbar">
         <PageToolbarSearch
@@ -162,9 +211,9 @@ export function JobsListView({
           value={filter}
           onChange={onFilterChange}
           options={[
-            { value: 'all', label: `All ${filtered.length}` },
-            { value: 'open', label: 'Open' },
-            { value: 'closed', label: 'Closed' },
+            { value: 'all', label: 'All', count: jobs.length },
+            { value: 'open', label: 'Open', count: openCount },
+            { value: 'closed', label: 'Closed', count: closedCount },
             { value: 'recruitee', label: 'Recruitee' },
             { value: 'manual', label: 'Manual' },
           ]}
@@ -202,18 +251,18 @@ export function JobsListView({
         </div>
       </PageToolbar>
 
-      <div className="jobs-panel jobs-panel--flush" aria-busy={backgroundRefreshing}>
+      <div className="jobs-panel jobs-panel--flush jobs-panel--rows" aria-busy={backgroundRefreshing}>
         <div className="jobs-table-wrap jobs-table-wrap--desktop">
-          <DataTable variant="jobs">
+          <DataTable variant="hub">
             <thead>
               <tr>
                 <JobsSortableTh label="Job" sortKey={JOB_TABLE_SORT_KEYS.name} sortState={jobTableSort} onSort={onSort} />
-                <JobsSortableTh label="Posted" sortKey={JOB_TABLE_SORT_KEYS.posted} sortState={jobTableSort} onSort={onSort} style={{ width: 112 }} />
+                <JobsSortableTh label="Posted" sortKey={JOB_TABLE_SORT_KEYS.posted} sortState={jobTableSort} onSort={onSort} style={{ width: 128 }} />
                 <JobsSortableTh label="Source" sortKey={JOB_TABLE_SORT_KEYS.source} sortState={jobTableSort} onSort={onSort} style={{ width: 120 }} />
                 <JobsSortableTh label="Department" sortKey={JOB_TABLE_SORT_KEYS.dept} sortState={jobTableSort} onSort={onSort} style={{ width: 140 }} />
                 <JobsSortableTh label="Applicants" sortKey={JOB_TABLE_SORT_KEYS.applicants} sortState={jobTableSort} onSort={onSort} style={{ width: 88 }} className="col-right" />
-                <JobsSortableTh label="Criteria" sortKey={JOB_TABLE_SORT_KEYS.criteria} sortState={jobTableSort} onSort={onSort} style={{ width: 160 }} />
-                <JobsSortableTh label="Runs" sortKey={JOB_TABLE_SORT_KEYS.runs} sortState={jobTableSort} onSort={onSort} style={{ width: 72 }} className="col-right" />
+                <JobsSortableTh label="Criteria" sortKey={JOB_TABLE_SORT_KEYS.criteria} sortState={jobTableSort} onSort={onSort} style={{ width: 120 }} />
+                <JobsSortableTh label="Runs" sortKey={JOB_TABLE_SORT_KEYS.runs} sortState={jobTableSort} onSort={onSort} style={{ width: 108 }} className="col-right" />
                 <JobsSortableTh label="Last run" sortKey={JOB_TABLE_SORT_KEYS.lastRun} sortState={jobTableSort} onSort={onSort} style={{ width: 120 }} />
                 <JobsSortableTh label="Status" sortKey={JOB_TABLE_SORT_KEYS.status} sortState={jobTableSort} onSort={onSort} style={{ width: 100 }} />
                 <th style={{ width: 36 }}><span className="sr-only">Open</span></th>
@@ -226,12 +275,18 @@ export function JobsListView({
                     <div className="jobs-table__empty">
                       <PageEmpty
                         icon="briefcase"
-                        title={jobs.length === 0 ? 'No jobs yet' : 'No jobs match your filters'}
+                        title={jobs.length === 0
+                          ? 'No jobs yet'
+                          : filter === 'open' && openCount === 0
+                            ? 'No open roles'
+                            : 'No jobs match your filters'}
                         description={jobs.length === 0
                           ? (canEdit
                             ? 'Create a job manually or sync open roles from Recruitee to start screening CVs.'
                             : 'Jobs appear here once an editor or admin adds roles from Recruitee or creates them manually.')
-                          : 'Try a different search or filter to find jobs.'}
+                          : filter === 'open' && openCount === 0 && closedCount > 0
+                            ? `All ${closedCount} synced roles are closed. Switch to Closed or All to browse them.`
+                            : 'Try a different search or filter to find jobs.'}
                         actionLabel={jobs.length === 0 && canEdit ? 'New job' : undefined}
                         onAction={jobs.length === 0 && canEdit ? onNewJob : undefined}
                       />
@@ -242,6 +297,7 @@ export function JobsListView({
               {visibleJobs.map((p) => (
                 <tr
                   key={p.id}
+                  className={jobCriteriaCount(p) === 0 ? 'jobs-table__row--needs-criteria' : undefined}
                   onMouseDown={() => {
                     if (p.source === 'recruitee' && p.sourceRef) {
                       prefetchRecruiteeApplicants(p.sourceRef)
@@ -260,8 +316,16 @@ export function JobsListView({
           {visibleJobs.length === 0 ? (
             <PageEmpty
               icon="briefcase"
-              title={jobs.length === 0 ? 'No jobs yet' : 'No jobs match your filters'}
-              description="Try a different search or filter."
+              title={jobs.length === 0
+                ? 'No jobs yet'
+                : filter === 'open' && openCount === 0
+                  ? 'No open roles'
+                  : 'No jobs match your filters'}
+              description={jobs.length === 0
+                ? 'Try syncing Recruitee or creating a job.'
+                : filter === 'open' && openCount === 0 && closedCount > 0
+                  ? `All ${closedCount} synced roles are closed. Switch to Closed or All to browse them.`
+                  : 'Try a different search or filter.'}
               actionLabel={jobs.length === 0 && canEdit ? 'New job' : undefined}
               onAction={jobs.length === 0 && canEdit ? onNewJob : undefined}
             />

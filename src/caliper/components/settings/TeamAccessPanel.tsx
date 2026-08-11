@@ -42,12 +42,9 @@ function TeamRoleSelect({ value, onChange, email, disabled = false }) {
   )
 }
 
-function SettingsKpi({ label, value, icon, tone }) {
+function SettingsKpi({ label, value, tone }) {
   return (
     <div className={`settings-kpi settings-kpi--${tone}`}>
-      <div className="settings-kpi__icon" aria-hidden>
-        <Icon name={icon} size={18} />
-      </div>
       <div>
         <div className="settings-kpi__label">{label}</div>
         <div className="settings-kpi__value">{value}</div>
@@ -139,25 +136,21 @@ export function TeamAccessPanel({
           <SettingsKpi
             label="Seats"
             value={team?.seats ? `${team.seats.used} / ${team.seats.max}` : '—'}
-            icon="users"
             tone="brand"
           />
           <SettingsKpi
             label="Team spent"
             value={formatUsd(kpis.totalSpent)}
-            icon="sparkle"
             tone="violet"
           />
           <SettingsKpi
             label="Credits allocated"
             value={formatUsd(kpis.totalAllocated)}
-            icon="shield"
             tone="info"
           />
           <SettingsKpi
             label="Blocked members"
             value={String(kpis.blockedCount)}
-            icon="alert"
             tone={kpis.blockedCount > 0 ? 'bad' : 'ok'}
           />
         </div>

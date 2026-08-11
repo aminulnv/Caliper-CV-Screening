@@ -8,7 +8,7 @@ import { GlobalSearch } from '@/components/GlobalSearch'
 import { PageTitleProvider } from '@/caliper/PageTitleContext'
 
 /**
- * App shell layout with top navigation bar, wired to auth (user name in header).
+ * App shell layout with left sidebar navigation, wired to auth (user in sidebar footer).
  * Use as the element of the protected layout route.
  */
 export default function AuthenticatedLayout() {

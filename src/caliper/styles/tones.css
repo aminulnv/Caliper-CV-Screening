@@ -1,0 +1,49 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Shared tone utility.
+
+   A `.u-tone--<name>` class publishes three custom properties for its
+   descendants, so any component can colour a dot, swatch, stroke or chip
+   from one source of truth and stay correct in both themes:
+
+     --u-tone  vivid hue, for fills and strokes
+     --u-ink   contrast-safe hue, for text on the page background
+     --u-soft  translucent wash, for chip and card backgrounds
+
+   Used by the Usage charts and the Activity feed.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.u-tone--brand {
+  --u-tone: var(--brand-primary);
+  --u-ink: var(--brand-primary-ink);
+  --u-soft: var(--brand-primary-soft);
+}
+.u-tone--ok {
+  --u-tone: var(--ok);
+  --u-ink: var(--ok-ink);
+  --u-soft: var(--ok-soft);
+}
+.u-tone--warn {
+  --u-tone: var(--warn);
+  --u-ink: var(--warn-ink);
+  --u-soft: var(--warn-soft);
+}
+.u-tone--bad {
+  --u-tone: var(--bad);
+  --u-ink: var(--bad-ink);
+  --u-soft: var(--bad-soft);
+}
+.u-tone--info {
+  --u-tone: var(--info);
+  --u-ink: var(--info-ink);
+  --u-soft: var(--info-soft);
+}
+.u-tone--violet {
+  --u-tone: var(--violet);
+  --u-ink: var(--violet-ink);
+  --u-soft: var(--violet-soft);
+}
+.u-tone--neutral {
+  --u-tone: color-mix(in srgb, var(--muted) 80%, var(--line));
+  --u-ink: var(--muted);
+  --u-soft: var(--bg-sunk);
+}

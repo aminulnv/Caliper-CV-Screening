@@ -1,0 +1,48 @@
+import { Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react'
+import { useTheme } from '@/contexts/ThemeContext'
+import type { ThemePreference } from '@/lib/theme'
+
+const OPTIONS: readonly { value: ThemePreference; label: string; icon: LucideIcon }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
+]
+
+/** Theme picker. The preference is per-browser, so it is not synced to the workspace. */
+export function AppearanceCard() {
+  const { preference, theme, setPreference } = useTheme()
+
+  return (
+    <div className="card appearance-card">
+      <div className="card__head">
+        <Palette size={14} strokeWidth={1.75} className="muted" aria-hidden />
+        <span className="card__title">Appearance</span>
+      </div>
+      <div className="card__body">
+        <div className="appearance-card__options" role="radiogroup" aria-label="Colour theme">
+          {OPTIONS.map(({ value, label, icon: OptionIcon }) => {
+            const selected = preference === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={`appearance-option${selected ? ' is-selected' : ''}`}
+                onClick={() => setPreference(value)}
+              >
+                <OptionIcon size={16} strokeWidth={1.75} aria-hidden />
+                <span className="appearance-option__label">{label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="appearance-card__note muted">
+          {preference === 'system'
+            ? `Matching your device, which is currently ${theme}.`
+            : 'Saved for this browser.'}
+        </p>
+      </div>
+    </div>
+  )
+}

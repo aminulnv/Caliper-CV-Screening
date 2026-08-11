@@ -11,13 +11,13 @@ const TABS = [
   { id: 'audit', label: 'Activity', icon: 'list' },
 ]
 
-export function JobTabNav({ activeTab, onTabChange, counts = {}, hiddenTabs = [] }) {
+export function JobTabNav({ activeTab, onTabChange, counts = {}, hiddenTabs = [], actions = null }) {
   const hidden = new Set(hiddenTabs)
   const visibleTabs = TABS.filter((tab) => !hidden.has(tab.id))
 
   return (
     <nav className="job-tab-nav" aria-label="Job sections">
-      <div className="job-tab-nav__scroll">
+      <div className="job-tab-nav__scroll" role="tablist">
         {visibleTabs.map((tab) => (
           <button
             key={tab.id}
@@ -35,6 +35,7 @@ export function JobTabNav({ activeTab, onTabChange, counts = {}, hiddenTabs = []
           </button>
         ))}
       </div>
+      {actions && <div className="job-tab-nav__actions">{actions}</div>}
     </nav>
   )
 }

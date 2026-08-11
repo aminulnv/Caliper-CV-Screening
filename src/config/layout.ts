@@ -1,9 +1,10 @@
-import { Briefcase, DraftingCompass, List, Settings, BarChart3, History } from 'lucide-react'
+import { Briefcase, DraftingCompass, List, BarChart3, History } from 'lucide-react'
 import type { AppLayoutConfig } from '@/layout'
 import { assets } from './assets'
 
 /**
- * App shell config: brand, nav items, and page titles (Caliper + Auth Basement shell).
+ * App shell config: brand, sidebar nav items, and page titles.
+ * Settings lives in the account menu (not primary nav) to keep the rail focused.
  */
 export const layoutConfig: Omit<AppLayoutConfig, 'getPageTitle'> = {
   brand: {
@@ -23,9 +24,8 @@ export const layoutConfig: Omit<AppLayoutConfig, 'getPageTitle'> = {
       ],
     },
     { path: '/runs', label: 'Processed CVs', icon: List, end: true },
-    { path: '/activity', label: 'Activity Log', icon: History, end: true },
+    { path: '/activity', label: 'Activity', icon: History, end: true },
     { path: '/usage', label: 'Usage', icon: BarChart3, end: true, requiresEdit: true as const },
-    { path: '/settings', label: 'Settings', icon: Settings, end: true, requiresAdmin: true as const },
   ],
 }
 

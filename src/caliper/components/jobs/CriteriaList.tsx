@@ -8,17 +8,28 @@ export function newCriterionId() {
   return `crit-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
-const stepBtnStyle = {
-  width: 14, height: 14, padding: 0, display: 'grid', placeItems: 'center',
-  background: 'transparent', border: 0, color: 'var(--muted)', cursor: 'pointer',
-  fontSize: 11, lineHeight: 1,
-}
+const WEIGHT_MIN = 1
+const WEIGHT_MAX = 5
 
-const WeightStepper = ({ value, onChange, disabled = false }) => (
-  <span className="chip__w" style={{ padding: 0, gap: 2, opacity: disabled ? 0.55 : 1 }}>
-    <button type="button" disabled={disabled} className="focus-ring" onClick={() => onChange(Math.max(1, value - 1))} style={stepBtnStyle}>−</button>
-    <span style={{ padding: '0 4px' }}>×{value}</span>
-    <button type="button" disabled={disabled} className="focus-ring" onClick={() => onChange(Math.min(5, value + 1))} style={stepBtnStyle}>+</button>
+const WeightStepper = ({ value, kind, onChange, disabled = false }) => (
+  <span className="crit-weight" data-disabled={disabled || undefined}>
+    <span className="crit-weight__label">weight</span>
+    <button
+      type="button"
+      className="crit-weight__btn focus-ring"
+      disabled={disabled || value <= WEIGHT_MIN}
+      aria-label="Decrease weight"
+      onClick={() => onChange(Math.max(WEIGHT_MIN, value - 1))}
+    >−</button>
+    <CriterionWeightBar weight={value} kind={kind} />
+    <span className="crit-weight__value mono">×{value}</span>
+    <button
+      type="button"
+      className="crit-weight__btn focus-ring"
+      disabled={disabled || value >= WEIGHT_MAX}
+      aria-label="Increase weight"
+      onClick={() => onChange(Math.min(WEIGHT_MAX, value + 1))}
+    >+</button>
   </span>
 )
 
@@ -102,8 +113,11 @@ export function CriteriaList({
             </span>
             {label}
           </div>
-          <span className="muted" style={{ fontSize: 12, marginLeft: 8 }}>· {help}</span>
-          <span className="crit-list__count">{items.length} criteria</span>
+          <span className="crit-list__count">{items.length}</span>
+          <span className="crit-list__help" title={help}>
+            <Icon name="info" size={13} aria-hidden />
+            <span className="sr-only">{help}</span>
+          </span>
         </div>
         <div className="crit-list__body">
           <div className="crit-list__chips">
@@ -111,7 +125,7 @@ export function CriteriaList({
               ? <span className="muted" style={{ fontSize: 12, padding: '6px 2px' }}>No criteria yet — add one below.</span>
               : items.map((it) => (
                 <React.Fragment key={it.id}>
-                  <span className={`chip chip--${kind}`}>
+                  <div className={`chip chip--${kind}`}>
                     {canEdit ? (
                       <input
                         className="chip__crit-name chip__crit-name--input"
@@ -126,22 +140,17 @@ export function CriteriaList({
                       <span className="chip__crit-name">{it.name}</span>
                     )}
                     {renameErrors[it.id] && (
-                      <span style={{ flex: '1 1 100%', fontSize: 11, color: 'var(--bad)', lineHeight: 1.35 }}>
-                        {renameErrors[it.id]}
-                      </span>
+                      <span className="crit-row__error">{renameErrors[it.id]}</span>
                     )}
                     <span className="chip__crit-actions">
-                      <span className="chip__weight-wrap">
-                        <CriterionWeightBar weight={it.weight} kind={kind} />
-                        <WeightStepper value={it.weight} onChange={(w) => setWeightFor(it.id, w)} disabled={!canEdit} />
-                      </span>
+                      <WeightStepper value={it.weight} kind={kind} onChange={(w) => setWeightFor(it.id, w)} disabled={!canEdit} />
                       {canEdit && (
                         <button type="button" className="chip__x focus-ring" onClick={() => remove(it.id)} aria-label={`Remove ${it.name}`}>
                           <Icon name="x" size={10} stroke={2} />
                         </button>
                       )}
                     </span>
-                  </span>
+                  </div>
                   {(it.biased || getBiasWarning(it.name)) && (
                     <div className="criterion-bias-callout" role="note">
                       <Icon name="alert" size={12} aria-hidden />
@@ -162,18 +171,13 @@ export function CriteriaList({
             <>
               <div className="crit-list__add">
                 <input
-                  className="inp"
+                  className="inp crit-list__add-input"
                   placeholder={`Add a ${kind === 'must' ? 'must-have' : kind === 'nice' ? 'nice-to-have' : 'red flag'} criterion…`}
                   value={input}
                   onChange={(e) => { setInput(e.target.value); if (inputError) setInputError('') }}
                   onKeyDown={(e) => e.key === 'Enter' && add()}
-                  style={{ flex: 1 }}
                 />
-                <div className="row" style={{ gap: 4 }}>
-                  <CriterionWeightBar weight={weight} kind={kind} />
-                  <span className="mono muted" style={{ fontSize: 11 }}>weight</span>
-                  <WeightStepper value={weight} onChange={setWeight} />
-                </div>
+                <WeightStepper value={weight} kind={kind} onChange={setWeight} />
                 <Btn icon="plus" onClick={add}>Add</Btn>
               </div>
               {inputError && (

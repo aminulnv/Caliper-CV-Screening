@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react'
-import { Btn, PageError, PageHeader, TableSkeleton, ListCardSkeleton } from '@/caliper/ui'
+import { Btn, PageError, TableSkeleton, ListCardSkeleton } from '@/caliper/ui'
 
 /** Jobs list loading / error shell — skeleton placeholders match list layout. */
 export function JobsPageLoading({ phase, onRetry }) {
@@ -16,16 +16,16 @@ export function JobsPageLoading({ phase, onRetry }) {
 
   return (
     <div className="page jobs-page" aria-busy="true">
-      <PageHeader eyebrow="Recruiting" hideTitle subtitle={phase} />
-      <div className="stats stats--4" style={{ marginBottom: 20 }} aria-hidden>
+      {phase && <p className="muted" style={{ margin: '0 0 12px', fontSize: 13 }}>{phase}</p>}
+      <div className="pro-kpi" aria-hidden>
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="stats__cell">
-            <div className="table-skeleton__cell" style={{ width: '60%', marginBottom: 8 }} />
-            <div className="table-skeleton__cell" style={{ width: '40%', height: 20 }} />
+          <div key={i} className="pro-kpi__cell">
+            <div className="table-skeleton__cell" style={{ width: '55%', height: 10, marginBottom: 10 }} />
+            <div className="table-skeleton__cell" style={{ width: '35%', height: 28 }} />
           </div>
         ))}
       </div>
-      <div className="jobs-panel jobs-panel--flush">
+      <div className="jobs-panel jobs-panel--flush jobs-panel--rows">
         <div className="jobs-table-wrap jobs-table-wrap--desktop">
           <TableSkeleton rows={8} columns={5} />
         </div>

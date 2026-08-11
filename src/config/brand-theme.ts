@@ -1,13 +1,13 @@
 /**
- * Flat slate + blue CTA brand tokens (ui-ux-pro-max Caliper design system).
+ * FundedNext-aligned brand tokens — deep navy chrome + purple CTA (#635bff).
  * Applied to CSS custom properties on :root for buttons, shell, and Caliper UI.
  */
 
-/** Slate primary — nav mark, headings, focus rings */
-export const BRAND_SLATE = '#0f172a'
+/** Deep navy — nav chrome, headings */
+export const BRAND_SLATE = '#161442'
 
-/** Blue CTA — primary buttons and links */
-export const BRAND_CTA = '#0369a1'
+/** Purple CTA — primary buttons and links */
+export const BRAND_CTA = '#635bff'
 
 /** @deprecated Use BRAND_CTA — kept for imports that reference BRAND_BASE */
 export const BRAND_BASE = BRAND_CTA
@@ -52,7 +52,7 @@ export function buildBrandStops(base: string = BRAND_CTA) {
 
 export const BRAND_STOPS = buildBrandStops()
 
-/** Flat shell background — no gradient */
+/** Flat shell background — deep navy */
 export function buildBrandGradient(_base?: string): string {
   return BRAND_SLATE
 }
@@ -79,7 +79,7 @@ function extractHexColors(background: string): string[] {
   return matches ? [...new Set(matches.map((h) => h.toLowerCase()))] : []
 }
 
-/** Build theme tokens from flat slate + blue CTA system */
+/** Build theme tokens from navy + purple CTA system */
 export function getBrandTheme(background: string = brandShellGradient): BrandTheme {
   const colors = extractHexColors(background)
   const slate = colors[0] ?? BRAND_SLATE
@@ -90,11 +90,11 @@ export function getBrandTheme(background: string = brandShellGradient): BrandThe
     bright: slate,
     mid: cta,
     dark: mixWithBlack(slate, DARK_BLACK_MIX),
-    primaryHover: '#075985',
+    primaryHover: '#7169ff',
     primaryContrast: '#ffffff',
     accent: cta,
-    accentSoft: `color-mix(in srgb, ${cta} 12%, white)`,
-    accentInk: cta,
+    accentSoft: `color-mix(in srgb, ${cta} 12%, transparent)`,
+    accentInk: '#a09bff',
   }
 }
 
@@ -104,13 +104,18 @@ const CSS_VAR_KEYS = [
   '--brand-primary-mid',
   '--brand-primary-dark',
   '--brand-primary-contrast',
-  '--brand-primary-soft',
-  '--brand-primary-ink',
   '--accent',
-  '--accent-soft',
-  '--accent-ink',
+  '--accent-brand',
 ] as const
 
+/**
+ * Writes the brand hues onto :root as inline styles.
+ *
+ * The soft-wash and *-ink tokens are deliberately NOT written here: they have
+ * to differ between light and dark to stay legible, and an inline style on
+ * <html> outranks the :root[data-theme='light'] rules that set them. Those two
+ * stay owned by caliper/styles/tokens.css.
+ */
 export function applyBrandTheme(background: string = brandShellGradient): BrandTheme {
   const theme = getBrandTheme(background)
   const root = document.documentElement.style
@@ -120,11 +125,8 @@ export function applyBrandTheme(background: string = brandShellGradient): BrandT
   root.setProperty('--brand-primary-mid', theme.mid)
   root.setProperty('--brand-primary-dark', theme.dark)
   root.setProperty('--brand-primary-contrast', theme.primaryContrast)
-  root.setProperty('--brand-primary-soft', theme.accentSoft)
-  root.setProperty('--brand-primary-ink', theme.accentInk)
   root.setProperty('--accent', theme.accent)
-  root.setProperty('--accent-soft', theme.accentSoft)
-  root.setProperty('--accent-ink', theme.accentInk)
+  root.setProperty('--accent-brand', theme.accent)
 
   return theme
 }

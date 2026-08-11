@@ -108,43 +108,52 @@ const Icon = ({ name, size = 14, stroke = 1.6, className = '', ...rest }) => {
 
 /* ----- Button -------------------------------------------------------- */
 const BTN_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-primary)_40%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-40';
+  'ui-btn inline-flex items-center justify-center gap-2 rounded-md border text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-primary)_40%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-40';
 
-const Btn = ({ variant = 'default', size, children, icon, iconRight, ...rest }) => {
+const Btn = ({ variant = 'default', size, children, icon, iconRight, className = '', ...rest }: {
+  variant?: string;
+  size?: string;
+  children?: React.ReactNode;
+  icon?: string;
+  iconRight?: string;
+  className?: string;
+  [key: string]: any;
+}) => {
   let variantCls =
-    'border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-1)] hover:bg-[var(--bg-sunk)]';
+    'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-soft)] hover:bg-[var(--bg-sunk)] hover:text-[var(--ink)]';
   if (variant === 'primary') {
     variantCls =
-      'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)] shadow-[var(--shadow-1)] hover:bg-[var(--brand-primary-hover)]';
+      'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)] hover:bg-[var(--brand-primary-hover)]';
   } else if (variant === 'ghost') {
     variantCls =
-      'border-transparent bg-transparent text-[var(--muted)] hover:bg-[var(--bg-sunk)] hover:text-[var(--ink)]';
+      'border-transparent bg-transparent text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]'
   } else if (variant === 'danger-ghost') {
     variantCls =
-      'border-transparent bg-transparent text-[var(--bad-ink)] hover:bg-[var(--bad-soft)]';
+      'border-transparent bg-transparent text-[var(--bad-ink)] hover:bg-[var(--bad-soft)]'
   }
-  let sizeCls = 'h-8 px-3.5 text-[12.5px]';
-  if (size === 'sm') sizeCls = 'h-[26px] rounded-md px-2.5 text-[11.5px] gap-1.5';
-  if (size === 'lg') sizeCls = 'h-[38px] px-[18px] text-[13px]';
-  const iconSize = size === 'sm' ? 12 : 14;
+  let sizeCls = 'h-9 px-3.5 text-[13px]'
+  if (size === 'sm') sizeCls = 'h-8 rounded-md px-2.5 text-[12px] gap-1.5'
+  if (size === 'lg') sizeCls = 'h-10 px-4 text-[13.5px]'
+  const iconSize = size === 'sm' ? 12 : 14
   return (
-    <button type="button" className={`${BTN_BASE} ${variantCls} ${sizeCls}`} {...rest}>
+    <button type="button" className={`${BTN_BASE} ${variantCls} ${sizeCls} ${className}`.trim()} {...rest}>
       {icon && <Icon name={icon} size={iconSize}/>}
       {children}
       {iconRight && <Icon name={iconRight} size={iconSize}/>}
     </button>
-  );
-};
+  )
+}
 
-const IconBtn = ({ name, size = 14, ...rest }) => (
+const IconBtn = ({ name, icon, size = 14, className = '', label, ...rest }) => (
   <button
     type="button"
-    className="inline-grid h-7 w-7 place-items-center rounded-lg border border-transparent text-[var(--muted)] transition-colors hover:bg-[var(--bg-sunk)] hover:text-[var(--ink)]"
+    aria-label={label}
+    className={`ui-icon-btn inline-grid h-9 w-9 place-items-center rounded-md border border-transparent text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)] ${className}`.trim()}
     {...rest}
   >
-    <Icon name={name} size={size}/>
+    <Icon name={name ?? icon} size={size}/>
   </button>
-);
+)
 
 /* ----- Badge / Chip -------------------------------------------------- */
 const BADGE_TONE_CLASSES = {
@@ -161,7 +170,7 @@ const Badge = ({ tone = 'default', children, dot }) => {
   const toneCls = BADGE_TONE_CLASSES[tone] || BADGE_TONE_CLASSES.default;
   return (
     <span
-      className={`inline-flex h-[21px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-[11px] font-medium leading-none ${toneCls}`}
+      className={`inline-flex h-[22px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-medium leading-none transition-[background-color,color,border-color] duration-150 ease-[cubic-bezier(0.2,0,0,1)] ${toneCls}`}
     >
       {dot && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80"/>}
       {children}
@@ -247,26 +256,39 @@ const ScoreBar = ({ score, must, nice, flag, variant = 'stacked' }) => {
 };
 
 /* ----- Segmented control -------------------------------------------- */
+/** Options may carry a `count`, rendered as a pill so totals stay scannable. */
 const Segmented = ({ value, onChange, options }) => (
   <div
-    className="inline-flex max-w-full shrink-0 flex-nowrap items-stretch gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-sunk)] p-0.5 shadow-inner"
+    className="inline-flex max-w-full shrink-0 flex-nowrap items-stretch gap-px rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5"
     role="group"
   >
-    {options.map(o => (
-      <button
-        key={o.value}
-        type="button"
-        className={`rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-          value === o.value
-            ? 'bg-[var(--brand-primary)] text-[var(--brand-primary-contrast)] shadow-[var(--shadow-1)]'
-            : 'border border-transparent text-[var(--muted)] hover:text-[var(--ink-soft)]'
-        }`}
-        aria-pressed={value === o.value}
-        onClick={() => onChange(o.value)}
-      >
-        {o.label}
-      </button>
-    ))}
+    {options.map(o => {
+      const active = value === o.value;
+      return (
+        <button
+          key={o.value}
+          type="button"
+          className={`ui-btn flex items-center gap-1 rounded-md px-2 py-1 text-[11px] whitespace-nowrap ${
+            active
+              ? 'bg-[var(--brand-primary)] font-semibold text-[var(--brand-primary-contrast)]'
+              : 'border border-transparent font-medium text-[var(--subtle)] hover:bg-white/5 hover:text-[var(--ink)]'
+          }`}
+          aria-pressed={active}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+          {o.count != null && (
+            <span
+              className={`rounded-full px-1 text-[9.5px] tabular-nums ${
+                active ? 'bg-white/20' : 'bg-[var(--line)]'
+              }`}
+            >
+              {o.count}
+            </span>
+          )}
+        </button>
+      );
+    })}
   </div>
 );
 
@@ -277,12 +299,12 @@ const Toggle = ({ on, onChange }) => (
     role="switch"
     aria-checked={!!on}
     onClick={() => onChange(!on)}
-    className={`relative h-[18px] w-8 shrink-0 rounded-full border-0 p-0 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-primary)_40%,transparent)] focus-visible:ring-offset-2 ${
+    className={`relative h-[18px] w-8 shrink-0 rounded-full border-0 p-0 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-primary)_40%,transparent)] focus-visible:ring-offset-2 active:scale-95 ${
       on ? 'bg-[var(--brand-primary)]' : 'bg-[var(--faint)]'
     }`}
   >
     <span
-      className={`absolute left-0.5 top-0.5 block h-3.5 w-3.5 rounded-full bg-[var(--surface)] shadow-md ring-1 ring-[color-mix(in_srgb,var(--ink)_8%,transparent)] transition-transform ${
+      className={`absolute left-0.5 top-0.5 block h-3.5 w-3.5 rounded-full bg-[var(--surface)] shadow-md ring-1 ring-[color-mix(in_srgb,var(--ink)_8%,transparent)] transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
         on ? 'translate-x-[14px]' : 'translate-x-0'
       }`}
     />

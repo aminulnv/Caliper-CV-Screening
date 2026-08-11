@@ -2,9 +2,15 @@
 import React from 'react'
 
 const CRITERIA_KIND_BADGE_BG = {
-  must: 'var(--ok)',
-  nice: 'var(--warn)',
-  flag: 'var(--bad)',
+  must: 'var(--ok-soft)',
+  nice: 'var(--warn-soft)',
+  flag: 'var(--bad-soft)',
+}
+
+const CRITERIA_KIND_BADGE_INK = {
+  must: 'var(--ok-ink)',
+  nice: 'var(--warn-ink)',
+  flag: 'var(--bad-ink)',
 }
 
 const CRITERIA_KIND_BADGE_LABEL = {
@@ -15,7 +21,8 @@ const CRITERIA_KIND_BADGE_LABEL = {
 
 export function CriteriaKindCountBadge({ count, kind }) {
   if (count <= 0) return null
-  const bg = CRITERIA_KIND_BADGE_BG[kind] || 'var(--muted)'
+  const bg = CRITERIA_KIND_BADGE_BG[kind] || 'var(--line)'
+  const ink = CRITERIA_KIND_BADGE_INK[kind] || 'var(--muted)'
   const kindLabel = CRITERIA_KIND_BADGE_LABEL[kind] || 'criteria'
   const label = `${count} ${kindLabel}${count === 1 ? '' : 's'}`
   return (
@@ -30,8 +37,8 @@ export function CriteriaKindCountBadge({ count, kind }) {
         justifyContent: 'center',
         borderRadius: 9999,
         background: bg,
-        color: '#fff',
-        fontWeight: 600,
+        color: ink,
+        fontWeight: 700,
         lineHeight: 1,
         boxSizing: 'border-box',
       }}

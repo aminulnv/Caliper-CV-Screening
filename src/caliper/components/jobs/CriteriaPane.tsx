@@ -82,7 +82,7 @@ function CriteriaPane({
   workspaceSettings, screeningModel, setScreeningModel,
   shortlistStageId, setShortlistStageId, shortlistStageName, setShortlistStageName,
   onSave, saveState, isHero,
-  criteriaGenState, onGenerateCriteria, hasUsableDescription, canEdit = true,
+  criteriaGenState, canEdit = true,
   calibration, calibrationByCriterionId, markCriteriaDirty,
 }) {
   const [pipelineStages, setPipelineStages] = React.useState([]);
@@ -103,7 +103,6 @@ function CriteriaPane({
   }, [profile?.id, profile?.source, isHero]);
 
   const [biasPending, setBiasPending] = React.useState(null);
-  const generating = criteriaGenState?.status === 'loading';
   const flagged = calibration?.flagged ?? [];
   const hasArchivedFlagged = flagged.some((item) => item.archived);
 
@@ -133,39 +132,21 @@ function CriteriaPane({
           {saveState.message}
         </div>
       )}
-      {!isHero && (
-        <div className="callout" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ flex: '1 1 220px', fontSize: 13 }}>
-            {hasUsableDescription
-              ? 'Criteria can be generated from the job description on the Overview tab. Open a job with no saved criteria to auto-generate.'
-              : 'Paste the full job description on Overview, then generate criteria here.'}
-            {criteriaGenState?.message && (
-              <div
-                style={{
-                  marginTop: 6,
-                  color:
-                    criteriaGenState.status === 'error'
-                      ? 'var(--bad)'
-                      : criteriaGenState.status === 'loading'
-                        ? 'var(--muted)'
-                        : 'var(--ok-ink, green)',
-                }}
-              >
-                {criteriaGenState.message}
-              </div>
-            )}
-          </div>
-          {canEdit && (
-            <Btn
-              variant="default"
-              icon="sparkle"
-              disabled={generating || !hasUsableDescription}
-              onClick={() => onGenerateCriteria && onGenerateCriteria()}
-            >
-              {generating ? 'Generating…' : 'Generate from job description'}
-            </Btn>
-          )}
-        </div>
+      {!isHero && criteriaGenState?.message && (
+        <p
+          className="criteria-gen-status"
+          role="status"
+          style={{
+            color:
+              criteriaGenState.status === 'error'
+                ? 'var(--bad)'
+                : criteriaGenState.status === 'loading'
+                  ? 'var(--muted)'
+                  : 'var(--ok-ink, green)',
+          }}
+        >
+          {criteriaGenState.message}
+        </p>
       )}
       {flagged.length > 0 && (
         <div className="calibration-banner">
@@ -185,6 +166,41 @@ function CriteriaPane({
           )}
         </div>
       )}
+      <CriteriaList kind="must" label="Must-have criteria"
+        help="Missing or weak evidence applies a heavy score penalty. Quoted CV evidence counts fully; inferred matches count for less."
+        items={mh} setItems={setMH} canEdit={canEdit}
+        calibrationByCriterionId={calibrationByCriterionId}
+        onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'must' }); setShowBias(true); }}
+        wrapPanelClass="jobs-panel--criteria-must" />
+      <CriteriaList kind="nice" label="Nice-to-have"
+        help="Boosts when matched with evidence. Doesn't penalise when missing."
+        items={nh} setItems={setNH} canEdit={canEdit}
+        calibrationByCriterionId={calibrationByCriterionId}
+        onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'nice' }); setShowBias(true); }}
+        wrapPanelClass="jobs-panel--criteria-nice" />
+      <CriteriaList kind="flag" label="Red flags"
+        help="If matched, points are deducted (weight ×4 per flag, ×2 if inferred) and the candidate is marked Flagged."
+        items={rf} setItems={setRF} canEdit={canEdit}
+        calibrationByCriterionId={calibrationByCriterionId}
+        onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'flag' }); setShowBias(true); }}
+        wrapPanelClass="jobs-panel--criteria-flag" />
+      {showBias && (
+        <div className="bias-banner">
+          <Icon name="alert" size={16} className="bias-banner__icon"/>
+          <div>
+            <div className="bias-banner__title">This criterion may correlate with demographic bias.</div>
+            <div className="bias-banner__body">
+              Patterns like employment gaps, short tenures, or age-related wording are commonly associated with protected characteristics.
+              If you add it anyway, it is saved with a bias flag on the audit trail.
+              <div className="row" style={{ marginTop: 10, gap: 8 }}>
+                <Btn size="sm" variant="default" onClick={addBiasedCriterion}>Add anyway (logged)</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => { setBiasPending(null); setShowBias(false); }}>Don&apos;t add</Btn>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ScreeningModelPicker
         modelId={screeningModel}
         onChange={setScreeningModel}
@@ -231,71 +247,6 @@ function CriteriaPane({
           )}
         </div>
       )}
-      <CriteriaList kind="must" label="Must-have criteria"
-        help="Missing or weak evidence applies a heavy score penalty. Quoted CV evidence counts fully; inferred matches count for less."
-        items={mh} setItems={setMH} canEdit={canEdit}
-        calibrationByCriterionId={calibrationByCriterionId}
-        onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'must' }); setShowBias(true); }}
-        wrapPanelClass="jobs-panel--criteria-must" />
-      <CriteriaList kind="nice" label="Nice-to-have"
-        help="Boosts when matched with evidence. Doesn't penalise when missing."
-        items={nh} setItems={setNH} canEdit={canEdit}
-        calibrationByCriterionId={calibrationByCriterionId}
-        onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'nice' }); setShowBias(true); }}
-        wrapPanelClass="jobs-panel--criteria-nice" />
-      <CriteriaList kind="flag" label="Red flags"
-        help="If matched, points are deducted (weight ×4 per flag, ×2 if inferred) and the candidate is marked Flagged."
-        items={rf} setItems={setRF} canEdit={canEdit}
-        calibrationByCriterionId={calibrationByCriterionId}
-        onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'flag' }); setShowBias(true); }}
-        wrapPanelClass="jobs-panel--criteria-flag" />
-      {showBias && (
-        <div className="bias-banner">
-          <Icon name="alert" size={16} className="bias-banner__icon"/>
-          <div>
-            <div className="bias-banner__title">This criterion may correlate with demographic bias.</div>
-            <div className="bias-banner__body">
-              Patterns like employment gaps, short tenures, or age-related wording are commonly associated with protected characteristics.
-              If you add it anyway, it is saved with a bias flag on the audit trail.
-              <div className="row" style={{ marginTop: 10, gap: 8 }}>
-                <Btn size="sm" variant="default" onClick={addBiasedCriterion}>Add anyway (logged)</Btn>
-                <Btn size="sm" variant="ghost" onClick={() => { setBiasPending(null); setShowBias(false); }}>Don&apos;t add</Btn>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {!isHero && canEdit && (
-        <div className="row" style={{ gap: 10, alignItems: 'center', justifyContent: 'flex-end' }}>
-          {saveState?.message && (
-            <span
-              style={{
-                fontSize: 12.5,
-                color: saveState.status === 'error' ? 'var(--bad)' : 'var(--ok-ink, green)',
-              }}
-            >
-              {saveState.message}
-            </span>
-          )}
-          <Btn
-            variant="primary"
-            icon="check"
-            disabled={saveState?.status === 'saving'}
-            onClick={() => onSave && onSave()}
-          >
-            {saveState?.status === 'saving' ? 'Saving…' : 'Save criteria & model'}
-          </Btn>
-        </div>
-      )}
-
-      {!isHero && !canEdit && (
-        <p className="viewer-lock-hint">
-          <Icon name="lock" size={12} aria-hidden />
-          View-only — contact an editor to change criteria.
-        </p>
-      )}
-
       <div className="card">
         <div className="card__head">
           <Icon name="info" size={14} className="muted"/>
@@ -326,6 +277,34 @@ function CriteriaPane({
           </div>
         </div>
       </div>
+
+      {!isHero && canEdit && (
+        <div className="criteria-save-row">
+          {saveState?.message && (
+            <span
+              className="criteria-save-row__msg"
+              style={{ color: saveState.status === 'error' ? 'var(--bad)' : 'var(--ok-ink, green)' }}
+            >
+              {saveState.message}
+            </span>
+          )}
+          <Btn
+            variant="primary"
+            icon="check"
+            disabled={saveState?.status === 'saving'}
+            onClick={() => onSave && onSave()}
+          >
+            {saveState?.status === 'saving' ? 'Saving…' : 'Save criteria & model'}
+          </Btn>
+        </div>
+      )}
+
+      {!isHero && !canEdit && (
+        <p className="viewer-lock-hint">
+          <Icon name="lock" size={12} aria-hidden />
+          View-only — contact an editor to change criteria.
+        </p>
+      )}
     </div>
   );
 }

@@ -1,0 +1,35 @@
+/* Fonts from FundedNext / OKR globals.css
+   --font-h / --font-b → Inter
+   "Next Ai Summary" → Google Sans (optional AI copy; falls back to Inter) */
+
+:root {
+  --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-h: var(--font-inter), system-ui, sans-serif;
+  --font-b: var(--font-inter), system-ui, sans-serif;
+  --font-ai: 'Next Ai Summary', var(--font-inter), system-ui, sans-serif;
+}
+
+/* Optional Google Sans faces if self-hosted later under /fonts/google-sans/ */
+@font-face {
+  font-family: 'Next Ai Summary';
+  src: url('/fonts/google-sans/google-sans-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Next Ai Summary';
+  src: url('/fonts/google-sans/google-sans-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Next Ai Summary';
+  src: url('/fonts/google-sans/google-sans-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}

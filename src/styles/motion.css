@@ -1,0 +1,392 @@
+/**
+ * Caliper motion system — Corporate personality.
+ * Primary: opacity + transform only. Honours prefers-reduced-motion.
+ */
+
+/* ─── Keyframes ─────────────────────────────────────────────── */
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes motion-rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes motion-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes motion-slide-in-right {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes motion-dropdown-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes motion-dropdown-up-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes motion-toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+@keyframes motion-confirm-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes motion-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes motion-pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* ─── Page enter (staggered composition) ────────────────────── */
+.page {
+  animation: motion-fade-in var(--duration-base) var(--ease-standard) both;
+}
+
+.page > .page-header,
+.page > .page__head,
+.page > header {
+  animation: motion-rise-in var(--duration-slow) var(--ease-emphasized) both;
+  animation-delay: 30ms;
+}
+
+.page > .stats,
+.page > .jobs-kpi-strip,
+.page > .page-toolbar,
+.page > .results-page__filter-row,
+.page > .results-page__stats,
+.page > .results-page__actions {
+  animation: motion-rise-in var(--duration-slow) var(--ease-emphasized) both;
+  animation-delay: 80ms;
+}
+
+.page > .card,
+.page > .tbl-wrap,
+.page > .jobs-table-wrap,
+.page > .runs-table-wrap,
+.page > .settings-panel,
+.page > .talent-search__panel,
+.page > .job-detail-page__body,
+.page > section,
+.page > .runs-list-cards--mobile,
+.page > .jobs-list-cards--mobile {
+  animation: motion-rise-in var(--duration-slow) var(--ease-emphasized) both;
+  animation-delay: 130ms;
+}
+
+.stats__cell {
+  animation: motion-rise-in var(--duration-base) var(--ease-emphasized) both;
+}
+
+.stats__cell:nth-child(1) { animation-delay: 70ms; }
+.stats__cell:nth-child(2) { animation-delay: 110ms; }
+.stats__cell:nth-child(3) { animation-delay: 150ms; }
+.stats__cell:nth-child(4) { animation-delay: 190ms; }
+.stats__cell:nth-child(5) { animation-delay: 230ms; }
+
+/* ─── Interactive press / hover ─────────────────────────────── */
+.ui-btn,
+.confirm-modal__btn {
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    transform var(--motion-press);
+}
+
+.ui-btn:hover:not(:disabled),
+.confirm-modal__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ui-btn:active:not(:disabled),
+.confirm-modal__btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.ui-icon-btn {
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast),
+    border-color var(--motion-fast),
+    transform var(--motion-press);
+}
+
+.ui-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* ─── Cards & surfaces ──────────────────────────────────────── */
+.card {
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast);
+}
+
+/* ─── Overlays ──────────────────────────────────────────────── */
+.app-modal {
+  animation: motion-backdrop-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.app-modal__panel {
+  animation: motion-scale-in var(--duration-slow) var(--ease-emphasized) both;
+}
+
+.app-sheet {
+  animation: motion-backdrop-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.app-sheet__panel--right {
+  animation: motion-slide-in-right var(--duration-slow) var(--ease-emphasized) both;
+}
+
+.compare-sheet {
+  animation: motion-backdrop-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.compare-sheet__panel {
+  animation: motion-scale-in var(--duration-slow) var(--ease-emphasized) both;
+}
+
+.confirm-modal__backdrop {
+  animation: motion-backdrop-in var(--duration-fast) var(--ease-standard) both;
+}
+
+.confirm-modal__dialog {
+  animation: motion-confirm-in var(--duration-slow) var(--ease-emphasized) both;
+}
+
+.app-toast,
+.related-profiles-toast {
+  animation: motion-toast-in var(--duration-slow) var(--ease-emphasized) both;
+}
+
+.settings-save-banner {
+  animation: motion-rise-in var(--duration-base) var(--ease-emphasized) both;
+}
+
+.filter-chips__chip {
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-press);
+}
+
+.filter-chips__chip:active {
+  transform: scale(0.97);
+}
+
+.job-tab-btn:active {
+  transform: scale(0.98);
+}
+
+.shell-dropdown,
+.shell-notifications__panel,
+.global-search__panel {
+  transform-origin: top right;
+  animation: motion-dropdown-in var(--duration-base) var(--ease-emphasized) both;
+}
+
+.global-search__panel {
+  transform-origin: top left;
+}
+
+/* Sidebar popovers open upward from a trigger in the footer, so they rise into
+   place rather than dropping down like the header dropdowns. */
+.app-shell-sidebar .shell-dropdown--sidebar,
+.app-shell-sidebar .shell-notifications__panel {
+  transform-origin: bottom left;
+  animation-name: motion-dropdown-up-in;
+}
+
+/* ─── Shell polish ──────────────────────────────────────────── */
+.app-shell-brand {
+  transition: opacity var(--motion-fast), transform var(--motion-press);
+}
+
+.app-shell-brand:hover {
+  opacity: 0.92;
+}
+
+.app-shell-brand:active {
+  transform: scale(0.98);
+}
+
+.app-shell-brand__mark {
+  transition: transform var(--motion-base), box-shadow var(--motion-base);
+}
+
+.app-shell-brand:hover .app-shell-brand__mark {
+  transform: scale(1.04);
+  box-shadow: var(--shadow-2);
+}
+
+.shell-icon-btn,
+.shell-profile-trigger,
+.app-shell-mobile-menu-btn {
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast),
+    border-color var(--motion-fast),
+    transform var(--motion-press),
+    box-shadow var(--motion-fast);
+}
+
+.shell-icon-btn:active:not(:disabled),
+.shell-profile-trigger:active,
+.app-shell-mobile-menu-btn:active {
+  transform: scale(0.96);
+}
+
+.shell-nav-link {
+  transition: color var(--motion-fast), background var(--motion-fast);
+}
+
+.shell-nav__indicator {
+  transition:
+    left var(--duration-slow) var(--ease-emphasized),
+    width var(--duration-slow) var(--ease-emphasized);
+}
+
+.app-shell-content-header__title {
+  animation: motion-rise-in var(--duration-base) var(--ease-emphasized) both;
+}
+
+.shell-search,
+.page-toolbar__search-input,
+.results-page__search-input {
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.shell-search:focus-within,
+.page-toolbar__search-input:focus,
+.results-page__search-input:focus {
+  border-color: color-mix(in srgb, var(--brand-primary) 40%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 14%, transparent);
+  outline: none;
+}
+
+.global-search__item {
+  transition: background var(--motion-fast);
+}
+
+.shell-dropdown-item {
+  transition: background var(--motion-fast), color var(--motion-fast);
+}
+
+/* ─── Table rows ────────────────────────────────────────────── */
+.tbl tbody tr.is-clickable,
+.jobs-table tbody tr.is-clickable {
+  transition: background var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.tbl tbody tr.is-clickable:active,
+.jobs-table tbody tr.is-clickable:active {
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+}
+
+/* ─── Content header title swap ─────────────────────────────── */
+.app-shell-main > .page {
+  /* page animation already applied */
+}
+
+/* ─── Accessibility ─────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .page > .page-header,
+  .page > .page__head,
+  .page > header,
+  .page > .stats,
+  .page > .jobs-kpi-strip,
+  .page > .page-toolbar,
+  .page > .results-page__filter-row,
+  .page > .results-page__stats,
+  .page > .results-page__actions,
+  .page > .card,
+  .page > .tbl-wrap,
+  .page > .jobs-table-wrap,
+  .page > .runs-table-wrap,
+  .page > .settings-panel,
+  .page > .talent-search__panel,
+  .page > .job-detail-page__body,
+  .page > section,
+  .page > .runs-list-cards--mobile,
+  .page > .jobs-list-cards--mobile,
+  .stats__cell,
+  .app-modal,
+  .app-modal__panel,
+  .app-sheet,
+  .app-sheet__panel--right,
+  .compare-sheet,
+  .compare-sheet__panel,
+  .confirm-modal__backdrop,
+  .confirm-modal__dialog,
+  .app-toast,
+  .related-profiles-toast,
+  .settings-save-banner,
+  .shell-dropdown,
+  .shell-notifications__panel,
+  .global-search__panel,
+  .app-shell-content-header__title {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .ui-btn:hover:not(:disabled),
+  .ui-btn:active:not(:disabled),
+  .confirm-modal__btn:hover:not(:disabled),
+  .confirm-modal__btn:active:not(:disabled),
+  .ui-icon-btn:active:not(:disabled),
+  .runs-list-card:hover,
+  .jobs-list-card:hover,
+  .runs-list-card:active,
+  .jobs-list-card:active,
+  .app-shell-brand:active,
+  .app-shell-brand:hover .app-shell-brand__mark,
+  .shell-icon-btn:active:not(:disabled),
+  .shell-profile-trigger:active,
+  .app-shell-mobile-menu-btn:active {
+    transform: none !important;
+  }
+
+  .ui-btn,
+  .confirm-modal__btn,
+  .ui-icon-btn,
+  .card,
+  .runs-list-card,
+  .jobs-list-card,
+  .shell-icon-btn,
+  .shell-profile-trigger,
+  .app-shell-mobile-menu-btn,
+  .shell-nav__indicator,
+  .shell-notifications__badge {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+
+  .runs-list-card:hover,
+  .jobs-list-card:hover,
+  .runs-list-card:active,
+  .jobs-list-card:active {
+    transform: none !important;
+  }
+}

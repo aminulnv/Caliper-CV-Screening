@@ -47,9 +47,17 @@ export default function CaliperShellLayout() {
 
   useEffect(() => {
     applyBrandTheme(assets.layoutBackgroundValue)
-    document.documentElement.style.setProperty('--accent', t.accent)
-    document.documentElement.style.setProperty('--accent-soft', t.accentSoft)
-    document.documentElement.style.setProperty('--accent-ink', t.accentInk)
+    // Only publish accents the dev tweaks panel actually changed. Writing them
+    // unconditionally would pin --accent-ink to its dark value as an inline
+    // style, which outranks the light theme's override.
+    const root = document.documentElement.style
+    const overrideAccent = (property: string, value: string, fallback: string) => {
+      if (value === fallback) root.removeProperty(property)
+      else root.setProperty(property, value)
+    }
+    overrideAccent('--accent', t.accent, TWEAK_DEFAULTS.accent)
+    overrideAccent('--accent-soft', t.accentSoft, TWEAK_DEFAULTS.accentSoft)
+    overrideAccent('--accent-ink', t.accentInk, TWEAK_DEFAULTS.accentInk)
     const density = t.density === 'compact' ? 'compact' : 'comfy'
     document.documentElement.dataset.density = density
     writeTableDensity(density)
@@ -74,10 +82,11 @@ export default function CaliperShellLayout() {
           value={t.accent}
           options={[
             brandAccent.accent,
-            'oklch(0.52 0.09 150)',
-            'oklch(0.50 0.10 250)',
-            'oklch(0.52 0.10 30)',
-            'oklch(0.42 0.06 280)',
+            '#635bff',
+            '#4f46e5',
+            '#059669',
+            '#0284c7',
+            '#ea580c',
           ]}
           onChange={(v: string | string[]) => {
             const accent = String(v)
@@ -92,8 +101,8 @@ export default function CaliperShellLayout() {
             } else {
               setTweak({
                 accent,
-                accentSoft: `color-mix(in srgb, ${accent} 14%, white)`,
-                accentInk: `color-mix(in srgb, ${accent} 55%, black)`,
+                accentSoft: `color-mix(in srgb, ${accent} 14%, var(--tint-base))`,
+                accentInk: `color-mix(in srgb, ${accent} 65%, white)`,
               })
             }
           }}

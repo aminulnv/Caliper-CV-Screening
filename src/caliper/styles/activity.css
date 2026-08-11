@@ -1,0 +1,578 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Activity page — split layout: a quiet filter rail beside a grouped feed.
+
+   Toned elements carry a `.u-tone--<name>` class from styles/tones.css,
+   which publishes --u-tone / --u-ink / --u-soft. All colour resolves from
+   theme tokens, so the page works in light and dark.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.activity-layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 0;
+  align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* ─── Left rail ───────────────────────────────────────────────────────── */
+
+.activity-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 16px;
+  border-right: 1px solid var(--line);
+  background: var(--bg-sunk);
+  min-height: 100%;
+}
+
+.activity-rail__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.activity-rail__sub {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.activity-rail__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 9px;
+}
+
+.activity-rail__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.activity-rail__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.activity-rail__item:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+
+.activity-rail__item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.activity-rail__item.is-active {
+  background: var(--u-soft, var(--brand-primary-soft));
+  color: var(--u-ink, var(--brand-primary-ink));
+  font-weight: 600;
+}
+
+.activity-rail__item--person.is-active {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary-ink);
+}
+
+.activity-rail__item > svg {
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.activity-rail__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  background: var(--u-tone, var(--muted));
+}
+
+.activity-rail__item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-rail__count {
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.activity-rail__item.is-active .activity-rail__count {
+  color: inherit;
+}
+
+.activity-rail__foot {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* ─── Actor avatar ────────────────────────────────────────────────────── */
+
+.activity-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--brand-primary-contrast, #fff);
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 55%, #000));
+}
+
+.activity-avatar--stacked {
+  border: 2px solid var(--surface);
+  margin-left: -7px;
+}
+
+.activity-avatar--stacked:first-child {
+  margin-left: 0;
+}
+
+/* ─── Main column ─────────────────────────────────────────────────────── */
+
+.activity-main {
+  padding: 18px 22px 24px;
+  min-width: 0;
+}
+
+.activity-main__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.activity-main__scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.activity-main__count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.activity-main__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 26%, var(--line));
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activity-main__clear:hover {
+  border-color: var(--brand-primary);
+}
+
+.activity-modes {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg-sunk);
+  flex-shrink: 0;
+}
+
+.activity-modes__btn {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.activity-modes__btn:hover {
+  color: var(--ink);
+}
+
+.activity-modes__btn.is-active {
+  background: var(--brand-primary);
+  color: var(--brand-primary-contrast, #fff);
+  font-weight: 600;
+}
+
+/* ─── Day sections ────────────────────────────────────────────────────── */
+
+.activity-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.activity-day__head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 11px;
+}
+
+.activity-day__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.activity-day__date {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.activity-day__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.activity-day__count {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* ─── Digest cards ────────────────────────────────────────────────────── */
+
+.activity-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.activity-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.16s ease;
+}
+
+.activity-card:hover {
+  border-color: color-mix(in srgb, var(--ink) 16%, var(--line));
+}
+
+.activity-card.is-expanded {
+  border-color: color-mix(in srgb, var(--u-tone, var(--brand-primary)) 34%, var(--line));
+}
+
+.activity-card__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.activity-card__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  background: var(--u-soft, var(--bg-sunk));
+  color: var(--u-ink, var(--muted));
+}
+
+.activity-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.activity-card__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-card__summary {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activity-card__actors {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.activity-card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.activity-card__count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.activity-card__clock {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.activity-card__chevron {
+  display: grid;
+  place-items: center;
+  color: var(--subtle);
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.16s ease;
+}
+
+.activity-card.is-expanded .activity-card__chevron {
+  transform: rotate(90deg);
+  color: var(--u-ink, var(--brand-primary-ink));
+}
+
+.activity-card__events {
+  list-style: none;
+  margin: 0 16px 4px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Event rows ──────────────────────────────────────────────────────── */
+
+.activity-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-row {
+  display: grid;
+  grid-template-columns: 44px 8px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft, var(--line));
+}
+
+.activity-row:last-child {
+  border-bottom: none;
+}
+
+.activity-card__events .activity-row {
+  padding: 7px 0;
+  border-bottom: none;
+}
+
+.activity-row__time {
+  font-size: 10.5px;
+  color: var(--muted);
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.activity-row__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--u-tone, var(--muted));
+  margin-top: 6px;
+}
+
+.activity-row__body {
+  min-width: 0;
+}
+
+.activity-row__msg {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.activity-row__who {
+  font-weight: 600;
+  color: var(--ink);
+  margin-right: 5px;
+}
+
+.activity-row__warn {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.activity-row__job {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.activity-row__job:hover {
+  color: var(--brand-primary-ink);
+  text-decoration: underline;
+}
+
+.activity-row__reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.activity-row__reason svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.activity-row__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-primary-ink);
+  cursor: pointer;
+}
+
+.activity-row__link:hover {
+  text-decoration: underline;
+}
+
+/* ─── Responsive ──────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .activity-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .activity-rail {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    min-height: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: flex-start;
+  }
+  .activity-rail__head,
+  .activity-rail__group {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .activity-rail__foot {
+    margin-top: 0;
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .activity-main {
+    padding: 16px 14px 20px;
+  }
+  .activity-card__actors,
+  .activity-card__icon {
+    display: none;
+  }
+  .activity-card__head {
+    gap: 10px;
+  }
+  .activity-row {
+    grid-template-columns: 38px 7px minmax(0, 1fr);
+    column-gap: 9px;
+  }
+}

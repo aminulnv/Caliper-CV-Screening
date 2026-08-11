@@ -38,7 +38,7 @@ export function NotificationBell() {
   }
 
   return (
-    <div ref={containerRef} className="shell-notifications" style={{ position: 'relative' }}>
+    <div ref={containerRef} className="shell-notifications">
       <button
         type="button"
         className="shell-icon-btn"

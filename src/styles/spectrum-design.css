@@ -1,0 +1,273 @@
+/**
+ * Caliper spectrum design layer
+ * 1) Inter from FundedNext globals.css (--font-h / --font-b)
+ * 2) Star = score spectrum bars
+ * 3) Visual rhyming of spectrum ticks / glass
+ * 4) Subtle depth (noise + glass)
+ * 5) Opacity hierarchy
+ */
+
+/* ─── Depth: ambient canvas + noise (subtle) ───────────────── */
+.app-shell {
+  background: var(--bg);
+  /* Own stacking context so the noise film can sit behind shell children on a
+     negative layer, instead of lifting every child above it — that clobbered
+     the z-index and position the shell chrome sets for itself. */
+  position: relative;
+  isolation: isolate;
+}
+
+.app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.app-shell-main {
+  background: transparent;
+}
+
+/* ─── Star motif: spectrum bars (reusable) ─────────────────── */
+.spectrum-star {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.spectrum-star__bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(4px, 0.7vw, 10px);
+  padding: 0 8%;
+  opacity: 0.55;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+}
+
+.spectrum-star__bar {
+  flex: 1 1 0;
+  max-width: 18px;
+  min-width: 3px;
+  border-radius: 999px 999px 4px 4px;
+  background: var(--spectrum-gradient);
+  transform-origin: bottom center;
+  animation: spectrumRise 1.1s var(--ease-emphasized) both;
+}
+
+.spectrum-star__glow {
+  position: absolute;
+  inset: 20% 10% auto;
+  height: 40%;
+  background: var(--spectrum-gradient-soft);
+  filter: blur(48px);
+  opacity: 0.55;
+}
+
+@keyframes spectrumRise {
+  from { transform: scaleY(0.35); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spectrum-star__bar { animation: none; }
+}
+
+/* Rhyming tick — small spectrum chip used across UI */
+.spectrum-tick {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--spectrum-gradient);
+  vertical-align: middle;
+}
+
+.spectrum-rail {
+  position: relative;
+}
+
+.spectrum-rail::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10%;
+  bottom: 10%;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--spectrum-gradient);
+  opacity: 0.85;
+}
+
+/* ─── Surfaces: flat and hairline-separated (no glass on dark) ── */
+
+.jobs-panel,
+.card,
+.runs-panel.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* Containers of card rows carry no surface of their own — the rows are the cards */
+.jobs-panel--rows,
+.card--rows,
+.runs-panel.card--rows {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* Thin dark scrollbars so tall lists don't add visual weight */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--line-strong);
+}
+
+/* ─── Typography hierarchy ─────────────────────────────────── */
+.page__title,
+.app-shell-content-header__title,
+.jobs-table__title,
+.runs-table__job-title,
+.card__title,
+.stats__val,
+.app-shell-brand__name,
+.caliper-auth__title {
+  font-family: var(--font-h);
+  letter-spacing: var(--tracking-display);
+  color: color-mix(in srgb, var(--ink) calc(var(--emphasis-high) * 100%), transparent);
+}
+
+.page__title {
+  font-size: clamp(1.5rem, 2.2vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.15;
+  font-style: normal;
+}
+
+.app-shell-content-header__title {
+  font-size: 1.0625rem;
+  font-style: normal;
+  font-weight: 650;
+}
+
+.app-shell-brand__name {
+  font-size: 0.9375rem;
+  font-style: normal;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.app-shell-brand__subtitle {
+  opacity: var(--emphasis-low);
+  letter-spacing: 0.14em;
+}
+
+.page__eyebrow,
+.stats__lbl,
+.tbl thead th,
+/* Table headers carry their hierarchy through size, weight, letter-spacing and
+   colour. Dimming them as well pushed the label text under 3:1. */
+
+.page__sub,
+.runs-table__job-meta,
+.jobs-footer-meta,
+.muted {
+  opacity: var(--emphasis-medium);
+}
+
+.page__title,
+.jobs-table__title,
+.runs-table__job-title,
+.stats__val {
+  opacity: var(--emphasis-high);
+}
+
+body {
+  font-family: var(--font-b);
+  letter-spacing: -0.011em;
+}
+
+.mono,
+.font-mono,
+.tnum {
+  font-family: var(--font-mono);
+}
+
+/* KPI values stay typographic, not rainbow-decorated */
+.stats__val {
+  font-style: normal;
+  font-weight: 650;
+  font-size: 1.75rem;
+}
+
+.cal-table tbody tr.is-clickable:hover,
+.jobs-table tbody tr:hover,
+.tbl tbody tr.is-clickable:hover {
+  background: color-mix(in srgb, var(--accent, #635bff) 4%, var(--surface));
+}
+
+.cal-table tbody tr.is-clickable:hover::after,
+.jobs-table tbody tr:hover {
+  /* keep hover soft; spectrum rail via first-cell */
+}
+
+.shell-nav__link.is-active {
+  background: var(--accent-soft);
+  position: relative;
+}
+
+.shell-nav__link.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18%;
+  bottom: 18%;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--accent-brand, #635bff);
+}
+
+.runs-table__score-bar,
+.jobs-table__score-bar {
+  height: 6px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+/* Buttons rhyme with spectrum tip */
+.btn-primary,
+button.btn--primary,
+.Btn /* noop */ {
+  /* left intact — brand primary still purple */
+}
+
+/* Badge / status — slightly glassier */
+.inline-flex.h-\[22px\] {
+  backdrop-filter: blur(4px);
+}
+
+/* Segmented active pill — soft glass */
+.segmented button[aria-pressed="true"],
+.seg button.is-active {
+  box-shadow: inset 0 -2px 0 0 color-mix(in srgb, var(--spectrum-mid) 55%, transparent);
+}

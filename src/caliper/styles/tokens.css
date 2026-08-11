@@ -1,59 +1,228 @@
-/* Design tokens — imported by caliper.css */
+/* Design tokens — Caliper
+   Dark is the default palette; :root[data-theme='light'] at the bottom of this
+   file overrides only the colour tokens. Type, spacing, radii and motion are
+   shared, so they are declared once here.
+   data-theme is set on <html> before first paint — see index.html.
+   Palette from the Dark Dashboard redesign reference.
+   Type from FundedNext globals.css: Inter (--font-h / --font-b) */
+
 :root {
-  --bg: #f8fafc;
-  --bg-sunk: #e8ecf1;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --ink: #020617;
-  --ink-2: #0f172a;
-  --ink-soft: #334155;
-  --muted: #64748b;
-  --subtle: #94a3b8;
-  --faint: #cbd5e1;
-  --line: #e2e8f0;
-  --line-soft: #f1f5f9;
-  --brand-primary: #0369a1;
-  --brand-primary-hover: #075985;
-  --brand-primary-mid: #0369a1;
-  --brand-primary-dark: #0f172a;
+  color-scheme: dark;
+
+  /* Canvas — #10121B app, #181B26 surfaces, #202939 hairlines */
+  --bg: #10121b;
+  --bg-sunk: #14171f;
+  --surface: #181b26;
+  --surface-solid: #181b26;
+  --surface-raised: #1d212e;
+  --ink: #f6f7f9;
+  --ink-2: #e3e8ef;
+  --ink-soft: #cdd5df;
+  --muted: #9aa4b2;
+  --subtle: #788496;
+  --faint: #4b5565;
+  --line: #202939;
+  --line-soft: #1b2231;
+  --line-strong: #364152;
+
+  /* Base for soft tints — keeps color-mix() readable on dark surfaces */
+  --tint-base: #181b26;
+
+  /* Opacity hierarchy */
+  --emphasis-high: 1;
+  --emphasis-medium: 0.78;
+  --emphasis-low: 0.6;
+  --emphasis-faint: 0.42;
+
+  /* Brand */
+  --accent-brand: #635bff;
+  --brand-primary: #635bff;
+  --brand-primary-hover: #7169ff;
+  --brand-primary-mid: #635bff;
+  --brand-primary-dark: #432ad8;
   --brand-primary-contrast: #ffffff;
-  --brand-primary-soft: color-mix(in srgb, #0369a1 12%, white);
-  --brand-primary-ink: #0369a1;
+  --brand-primary-soft: rgba(99, 91, 255, 0.12);
+  --brand-primary-ink: #a09bff;
   --accent: var(--brand-primary);
   --accent-soft: var(--brand-primary-soft);
   --accent-ink: var(--brand-primary-ink);
-  --ok: oklch(0.58 0.11 150);
-  --ok-soft: oklch(0.95 0.04 150);
-  --ok-ink: oklch(0.34 0.07 150);
-  --warn: oklch(0.72 0.13 70);
-  --warn-soft: oklch(0.96 0.05 75);
-  --warn-ink: oklch(0.42 0.10 60);
-  --bad: #dc2626;
-  --bad-soft: #fef2f2;
-  --bad-ink: #b91c1c;
-  --violet: oklch(0.52 0.16 285);
-  --violet-soft: oklch(0.94 0.04 285);
-  --violet-ink: oklch(0.38 0.12 285);
-  --info: #0369a1;
-  --info-soft: #e0f2fe;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --type-label: 11px;
-  --type-body: 13.5px;
-  --type-emphasis: 15px;
-  --type-section: 20px;
-  --type-page: 26px;
-  --type-mono: 12px;
-  --row-h: 46px;
-  --pad-cell: 14px;
-  --radius-sm: 5px;
+  --on-brand: #ffffff;
+
+  /* Star spectrum — bad → warn → ok (product DNA) */
+  --spectrum-bad: #ff3844;
+  --spectrum-warn: #f97316;
+  --spectrum-mid: #635bff;
+  --spectrum-ok: #22c55e;
+  --spectrum-gradient: linear-gradient(
+    90deg,
+    var(--spectrum-bad) 0%,
+    var(--spectrum-warn) 38%,
+    var(--spectrum-mid) 68%,
+    var(--spectrum-ok) 100%
+  );
+  --spectrum-gradient-soft: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--spectrum-bad) 35%, transparent),
+    color-mix(in srgb, var(--spectrum-warn) 35%, transparent),
+    color-mix(in srgb, var(--spectrum-mid) 40%, transparent),
+    color-mix(in srgb, var(--spectrum-ok) 35%, transparent)
+  );
+
+  /* Semantic — soft = translucent wash, ink = legible text on dark */
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.12);
+  --ok-ink: #4ade80;
+  --warn: #f97316;
+  --warn-soft: rgba(249, 115, 22, 0.12);
+  --warn-ink: #fb923c;
+  --bad: #ff3844;
+  --bad-soft: rgba(255, 56, 68, 0.12);
+  --bad-ink: #f87171;
+  --violet: #635bff;
+  --violet-soft: rgba(99, 91, 255, 0.12);
+  --violet-ink: #a09bff;
+  --info: #38bdf8;
+  --info-soft: rgba(56, 189, 248, 0.12);
+  --info-ink: #7dd3fc;
+
+  /* Sidebar — same surface as cards, hairline separated */
+  --sidebar-bg: #181b26;
+  --sidebar-hover: rgba(255, 255, 255, 0.04);
+  --sidebar-active: #635bff;
+  --sidebar-text: #f6f7f9;
+  --sidebar-text-muted: #788496;
+  --sidebar-text-faint: #4b5565;
+  --sidebar-divider: #202939;
+  --sidebar-glow: rgba(99, 91, 255, 0.15);
+
+  /* KPI cards */
+  --r-pastel-stat: 12px;
+  --pastel-stat-value: #f6f7f9;
+  --pastel-stat-label: #4b5565;
+
+  /* Type — FundedNext globals.css: Inter for headings + body */
+  --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-h: var(--font-inter), system-ui, sans-serif;
+  --font-b: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-h);
+  --font-sans: var(--font-b);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-ai: 'Next Ai Summary', var(--font-inter), system-ui, sans-serif;
+  --type-label: 0.65625rem;
+  --type-body: 0.8125rem;
+  --type-emphasis: 0.875rem;
+  --type-section: 1.125rem;
+  --type-page: 1.5rem;
+  --type-mono: 0.75rem;
+  --tracking-label: 0.05em;
+  --tracking-tight: -0.015em;
+  --tracking-display: -0.02em;
+  --row-h: 44px;
+  --pad-cell: 12px;
+
+  /* Radii */
+  --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
-  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-2: 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-pop: 0 12px 32px -8px rgba(15, 23, 42, 0.12);
-  --motion-fast: 150ms ease;
-  --motion-base: 200ms ease;
+  --radius-xl: 18px;
+
+  /* Interaction washes — tint direction flips with the theme, so never write
+     rgba(255,255,255,...) for a hover state. Use these instead. */
+  --hover-wash: rgba(255, 255, 255, 0.04);
+  --hover-wash-strong: rgba(255, 255, 255, 0.08);
+  --press-wash: rgba(255, 255, 255, 0.12);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --scrim-soft: rgba(0, 0, 0, 0.3);
+  --noise-opacity: 0.02;
+
+  /* Depth — dark needs deeper, softer shadows and near-zero ambient lift */
+  --shadow-1: none;
+  --shadow-2: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-blur: 16px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+  --duration-page: 320ms;
+  --motion-fast: var(--duration-fast) var(--ease-standard);
+  --motion-base: var(--duration-base) var(--ease-standard);
+  --motion-slow: var(--duration-slow) var(--ease-emphasized);
+  --motion-press: var(--duration-instant) var(--ease-standard);
+  --focus-ring: #635bff;
+}
+
+/* ─── Light theme ───────────────────────────────────────────────
+   Colour tokens only. The neutral ramp is the dark ramp mirrored, so both
+   themes stay in the same slate family and the product still reads as itself.
+   Semantic *-ink values darken here to hold contrast on white surfaces. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f7f8fa;
+  --bg-sunk: #eef0f4;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --surface-raised: #ffffff;
+  --ink: #10121b;
+  --ink-2: #202939;
+  --ink-soft: #364152;
+  --muted: #4b5565;
+  --subtle: #697586;
+  --faint: #9aa4b2;
+  --line: #e3e8ef;
+  --line-soft: #eef0f4;
+  --line-strong: #cdd5df;
+
+  --tint-base: #ffffff;
+
+  /* --accent-soft / --accent-ink follow these through var() indirection */
+  --brand-primary-ink: #4a41d9;
+  --brand-primary-soft: rgba(99, 91, 255, 0.1);
+
+  --ok-ink: #15803d;
+  --ok-soft: rgba(34, 197, 94, 0.14);
+  --warn-ink: #b45309;
+  --warn-soft: rgba(249, 115, 22, 0.14);
+  --bad-ink: #b91c1c;
+  --bad-soft: rgba(255, 56, 68, 0.12);
+  --violet-ink: #4a41d9;
+  --violet-soft: rgba(99, 91, 255, 0.1);
+  --info-ink: #0369a1;
+  --info-soft: rgba(56, 189, 248, 0.16);
+
+  --sidebar-bg: #ffffff;
+  --sidebar-hover: rgba(16, 18, 27, 0.045);
+  --sidebar-text: #10121b;
+  --sidebar-text-muted: #4b5565;
+  --sidebar-text-faint: #9aa4b2;
+  --sidebar-divider: #e3e8ef;
+  /* Lighter than dark mode — a wash this saturated reads as a stain on white */
+  --sidebar-glow: rgba(99, 91, 255, 0.07);
+
+  --pastel-stat-value: #10121b;
+  --pastel-stat-label: #697586;
+
+  --hover-wash: rgba(16, 18, 27, 0.04);
+  --hover-wash-strong: rgba(16, 18, 27, 0.07);
+  --press-wash: rgba(16, 18, 27, 0.1);
+  --scrim: rgba(16, 18, 27, 0.45);
+  --scrim-soft: rgba(16, 18, 27, 0.2);
+  --noise-opacity: 0.015;
+
+  /* Light surfaces need real elevation to separate cards from the canvas */
+  --shadow-1: 0 1px 2px rgba(16, 18, 27, 0.06);
+  --shadow-2: 0 8px 24px rgba(16, 18, 27, 0.1);
+  --shadow-pop: 0 16px 40px rgba(16, 18, 27, 0.16);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(16, 18, 27, 0.08);
 }
 
 [data-density="compact"] { --row-h: 40px; --pad-cell: 10px; }

@@ -20,6 +20,7 @@ import {
   sortJobProfiles,
   cycleJobTableSort,
   getCriteriaListsForProfile,
+  jobCriteriaCount,
 } from '@/caliper/components/jobs/jobs-utils'
 import {
   Icon,
@@ -199,7 +200,7 @@ function ProfilesPage({ go, route }) {
   const [editorInitialTab, setEditorInitialTab] = React.useState(null);
   const [refreshToken, setRefreshToken] = React.useState({ n: 0, forceSync: false });
   const [showNew, setShowNew] = React.useState(false);
-  const [filter, setFilter] = React.useState('all');
+  const [filter, setFilter] = React.useState('open');
   const [departmentFilter, setDepartmentFilter] = React.useState('all');
   const [searchQuery, setSearchQuery] = React.useState('');
   const [jobTableSort, setJobTableSort] = React.useState(null);
@@ -403,6 +404,7 @@ function ProfilesPage({ go, route }) {
     if (filter === 'closed') return p.status === 'closed' || p.status === 'archived';
     if (filter === 'recruitee') return p.source === 'recruitee';
     if (filter === 'manual') return p.source === 'manual';
+    if (filter === 'needs-criteria') return jobCriteriaCount(p) === 0;
     return true;
   });
 
