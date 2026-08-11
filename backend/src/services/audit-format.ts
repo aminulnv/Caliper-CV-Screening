@@ -30,6 +30,9 @@ export type FormattedAuditEntry = {
   actionLabel: string;
   tone: ActivityTone;
   ts: string;
+  /** Machine-readable instant, for grouping and sorting on the client. `ts` is
+   *  already localised for display and cannot be parsed reliably. */
+  tsIso: string | null;
   who: string;
   msg: string;
   reason: string;
@@ -393,6 +396,7 @@ export function formatAuditEntry(
   const { msg, reason, warned, kind, runId } = messageForAction(action, payload);
   const { actionLabel, tone } = actionDisplay(action, payload);
   const created = row.createdAt ?? row.created_at;
+  const createdAt = created instanceof Date ? created : created ? new Date(created) : undefined;
   const payloadJobId =
     payload && typeof payload.job_id === 'string' ? payload.job_id : null;
 
@@ -401,7 +405,8 @@ export function formatAuditEntry(
     action,
     actionLabel,
     tone,
-    ts: formatTimestamp(created instanceof Date ? created : created ? new Date(created) : undefined),
+    ts: formatTimestamp(createdAt),
+    tsIso: createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toISOString() : null,
     who: displayName(row, viewerUserId),
     msg,
     reason,

@@ -765,7 +765,9 @@ export interface JobAuditEntry {
   action: string;
   actionLabel: string;
   tone: ActivityTone;
+  /** Localised display string. Use tsIso for grouping or sorting. */
   ts: string;
+  tsIso: string | null;
   who: string;
   msg: string;
   reason: string;
