@@ -16,6 +16,7 @@ import {
   type ActivityDay,
   type ActivityDigestCard,
 } from '@/lib/activity-analytics'
+import { ActorAvatar } from '@/caliper/components/activity/ActorAvatar'
 
 function DaySection({ day, children }: { day: ActivityDay; children: ReactNode }) {
   return (
@@ -121,9 +122,7 @@ function DigestCard({
 
         <span className="activity-card__actors" aria-hidden>
           {card.actors.slice(0, 3).map((actor) => (
-            <span key={actor.name} className="activity-avatar activity-avatar--stacked">
-              {actor.initials}
-            </span>
+            <ActorAvatar key={actor.id} person={actor} className="activity-avatar--stacked" />
           ))}
         </span>
 

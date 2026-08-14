@@ -10,6 +10,7 @@ import {
   type ActivityGroup,
   type ActivitySummary,
 } from '@/lib/activity-analytics'
+import { ActorAvatar } from '@/caliper/components/activity/ActorAvatar'
 
 export function ActivityRail({
   summary,
@@ -23,6 +24,7 @@ export function ActivityRail({
   summary: ActivitySummary
   typeFilter: ActivityGroup | 'all'
   onTypeFilter: (value: ActivityGroup | 'all') => void
+  /** Selected `ActivityPerson.id`, not a display name. */
   personFilter: string | null
   onPersonFilter: (value: string | null) => void
   showPeople: boolean
@@ -75,16 +77,16 @@ export function ActivityRail({
           </div>
           <ul className="activity-rail__list">
             {summary.people.map((person) => {
-              const active = personFilter === person.name
+              const active = personFilter === person.id
               return (
-                <li key={person.name}>
+                <li key={person.id}>
                   <button
                     type="button"
                     className={`activity-rail__item activity-rail__item--person${active ? ' is-active' : ''}`}
                     aria-pressed={active}
-                    onClick={() => onPersonFilter(active ? null : person.name)}
+                    onClick={() => onPersonFilter(active ? null : person.id)}
                   >
-                    <span className="activity-avatar" aria-hidden>{person.initials}</span>
+                    <ActorAvatar person={person} />
                     <span className="activity-rail__item-label">{person.name}</span>
                     <span className="activity-rail__count mono">{person.count}</span>
                   </button>

@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useCaliperGo } from '@/caliper/CaliperNavContext'
 import {
   ACTIVITY_TYPE_FILTERS,
+  actorKeyOf,
   groupByDay,
   groupForKind,
   summarize,
@@ -52,7 +53,7 @@ function ActivityPage() {
 
   const shown = React.useMemo(() => entries.filter((entry) => {
     if (typeFilter !== 'all' && groupForKind(entry.kind) !== typeFilter) return false
-    if (personFilter && entry.who !== personFilter) return false
+    if (personFilter && actorKeyOf(entry) !== personFilter) return false
     return true
   }), [entries, typeFilter, personFilter])
 
@@ -85,6 +86,7 @@ function ActivityPage() {
   }
 
   const activeTypeLabel = ACTIVITY_TYPE_FILTERS.find((f) => f.value === typeFilter)?.label
+  const activePersonLabel = summary.people.find((p) => p.id === personFilter)?.name
   const isFiltered = typeFilter !== 'all' || personFilter != null
 
   return (
@@ -111,7 +113,7 @@ function ActivityPage() {
                 className="activity-main__clear"
                 onClick={() => { setTypeFilter('all'); setPersonFilter(null) }}
               >
-                {[typeFilter !== 'all' ? activeTypeLabel : null, personFilter]
+                {[typeFilter !== 'all' ? activeTypeLabel : null, activePersonLabel]
                   .filter(Boolean)
                   .join(' · ')}
                 <Icon name="x" size={11} aria-hidden />

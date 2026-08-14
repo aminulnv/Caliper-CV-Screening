@@ -349,7 +349,8 @@ export async function jobsRoutes(app: FastifyInstance) {
       SELECT al.id, al.action, al.payload, al.created_at,
              al.user_id AS user_id,
              u.name AS user_name,
-             u.email AS user_email
+             u.email AS user_email,
+             u.avatar_url AS user_avatar_url
       FROM audit_log al
       LEFT JOIN users u ON u.sub = al.user_id
       WHERE al.workspace_id = ${req.workspaceId}
@@ -385,6 +386,7 @@ export async function jobsRoutes(app: FastifyInstance) {
           userId: row.userId as string,
           userName: row.userName as string | null,
           userEmail: row.userEmail as string | null,
+          userAvatarUrl: (row.userAvatarUrl as string | null) ?? null,
           createdAt: row.createdAt as Date,
         },
         req.userId,

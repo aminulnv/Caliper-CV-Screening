@@ -21,6 +21,7 @@ export async function fetchWorkspaceActivity(
            r.user_id AS user_id,
            u.name AS user_name,
            u.email AS user_email,
+           u.avatar_url AS user_avatar_url,
            rj.job_id AS job_id,
            jp.name AS job_name
     FROM recent r
@@ -52,6 +53,7 @@ export async function fetchWorkspaceActivity(
         userId: row.userId as string | null,
         userName: row.userName as string | null,
         userEmail: row.userEmail as string | null,
+        userAvatarUrl: (row.userAvatarUrl as string | null) ?? null,
         jobId: (row.jobId as string | null) ?? null,
         jobName: (row.jobName as string | null) ?? null,
         createdAt: row.createdAt as Date,

@@ -151,6 +151,19 @@
   background: linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 55%, #000));
 }
 
+.activity-avatar--photo {
+  display: block;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: var(--bg-sunk);
+}
+
+.activity-avatar--system {
+  color: var(--muted);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
 .activity-avatar--stacked {
   border: 2px solid var(--surface);
   margin-left: -7px;

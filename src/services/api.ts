@@ -768,7 +768,11 @@ export interface JobAuditEntry {
   /** Localised display string. Use tsIso for grouping or sorting. */
   ts: string;
   tsIso: string | null;
+  /** Viewer-relative label: "You", "System", a name, or an email. */
   who: string;
+  /** Stable actor identity, null for system entries. Group on this, not `who`. */
+  actorId: string | null;
+  avatarUrl: string | null;
   msg: string;
   reason: string;
   warned: boolean;

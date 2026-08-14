@@ -67,8 +67,14 @@ function nounFor(kind: ActivityKind, count: number): string {
 /* ─── Counts for the rail ─────────────────────────────────────────────── */
 
 export interface ActivityPerson {
+  /** Stable identity, also used as the filter key. */
+  id: string
+  /** Viewer-relative label, as the server rendered it. */
   name: string
   initials: string
+  avatarUrl: string | null
+  /** Automated entries have no user row, so they get an icon instead of a face. */
+  isSystem: boolean
   count: number
 }
 
@@ -89,9 +95,44 @@ export function initialsFor(name: string): string {
   return (words[0][0] + words[words.length - 1][0]).toUpperCase()
 }
 
+const SYSTEM_ACTOR_KEY = '__system__'
+
+/**
+ * `who` cannot identify a person: it is viewer-relative ("You" to the viewer,
+ * a name to everyone else) and two teammates may share a display name. Key on
+ * the actor id instead, falling back to the label only when no id is present.
+ */
+export function actorKeyOf(entry: JobAuditEntry): string {
+  if (entry.actorId) return entry.actorId
+  return entry.who === 'System' ? SYSTEM_ACTOR_KEY : `name:${entry.who}`
+}
+
+function rollUpActors(entries: JobAuditEntry[]): ActivityPerson[] {
+  const actors = new Map<string, ActivityPerson>()
+
+  for (const entry of entries) {
+    if (!entry.who) continue
+    const id = actorKeyOf(entry)
+    const seen = actors.get(id)
+    if (seen) {
+      seen.count += 1
+      continue
+    }
+    actors.set(id, {
+      id,
+      name: entry.who,
+      initials: initialsFor(entry.who),
+      avatarUrl: entry.avatarUrl ?? null,
+      isSystem: id === SYSTEM_ACTOR_KEY,
+      count: 1,
+    })
+  }
+
+  return [...actors.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
 export function summarize(entries: JobAuditEntry[]): ActivitySummary {
   const jobs = new Set<string>()
-  const peopleCounts = new Map<string, number>()
   const typeCounts: Record<ActivityGroup | 'all', number> = {
     all: entries.length,
     screening: 0,
@@ -103,15 +144,15 @@ export function summarize(entries: JobAuditEntry[]): ActivitySummary {
 
   for (const entry of entries) {
     if (entry.jobId) jobs.add(entry.jobId)
-    if (entry.who) peopleCounts.set(entry.who, (peopleCounts.get(entry.who) ?? 0) + 1)
     typeCounts[groupForKind(entry.kind)] += 1
   }
 
-  const people = [...peopleCounts.entries()]
-    .map(([name, count]) => ({ name, initials: initialsFor(name), count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-
-  return { total: entries.length, jobCount: jobs.size, typeCounts, people }
+  return {
+    total: entries.length,
+    jobCount: jobs.size,
+    typeCounts,
+    people: rollUpActors(entries),
+  }
 }
 
 /* ─── Day grouping ────────────────────────────────────────────────────── */
@@ -220,18 +261,12 @@ export function buildDigest(entries: JobAuditEntry[]): ActivityDigestCard[] {
     const first = grouped[0]
 
     const kindCounts = new Map<ActivityKind, number>()
-    const actorCounts = new Map<string, number>()
     for (const entry of grouped) {
       kindCounts.set(entry.kind, (kindCounts.get(entry.kind) ?? 0) + 1)
-      if (entry.who) actorCounts.set(entry.who, (actorCounts.get(entry.who) ?? 0) + 1)
     }
 
     const ranked = [...kindCounts.entries()].sort((a, b) => b[1] - a[1])
     const summary = ranked.map(([kind, count]) => nounFor(kind, count)).join(' · ')
-
-    const actors = [...actorCounts.entries()]
-      .map(([name, count]) => ({ name, initials: initialsFor(name), count }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 
     return {
       key: `${key}-${first?.id ?? 'empty'}`,
@@ -240,7 +275,7 @@ export function buildDigest(entries: JobAuditEntry[]): ActivityDigestCard[] {
       summary,
       entries: grouped,
       latestClock: clockOf(first),
-      actors,
+      actors: rollUpActors(grouped),
       group: ranked.length ? groupForKind(ranked[0][0]) : 'jobs',
       hasWarning: grouped.some((entry) => entry.warned),
     }

@@ -6,6 +6,7 @@ type AuditRow = {
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;
+  userAvatarUrl?: string | null;
   jobId?: string | null;
   jobName?: string | null;
   createdAt?: Date;
@@ -34,6 +35,10 @@ export type FormattedAuditEntry = {
    *  already localised for display and cannot be parsed reliably. */
   tsIso: string | null;
   who: string;
+  /** `users.sub` of the actor, or null for system entries. Unlike `who`, which
+   *  is viewer-relative, this is stable and safe to group identities on. */
+  actorId: string | null;
+  avatarUrl: string | null;
   msg: string;
   reason: string;
   warned: boolean;
@@ -408,6 +413,8 @@ export function formatAuditEntry(
     ts: formatTimestamp(createdAt),
     tsIso: createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toISOString() : null,
     who: displayName(row, viewerUserId),
+    actorId: row.userId ?? null,
+    avatarUrl: row.userAvatarUrl ?? null,
     msg,
     reason,
     warned,
