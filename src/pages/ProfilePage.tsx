@@ -1,8 +1,26 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Icon, PageError, PageLoading } from '@/caliper/ui'
+import {
+  BarChart3,
+  BriefcaseBusiness,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  FileText,
+  History,
+  LockKeyhole,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  UserRoundCheck,
+  type LucideIcon,
+} from 'lucide-react'
+import { Badge, PageError, PageHeader, PageLoading } from '@/caliper/ui'
 import { ActivityLogList } from '@/caliper/components/ActivityLogList'
 import { AppearanceCard } from '@/components/AppearanceCard'
+import { ConfirmModal } from '@/components/ConfirmModal'
 import { useAuth } from '@/contexts/AuthContext'
 import { creditsStatusLabel } from '@/lib/credits-display'
 import { labelForRole } from '@/lib/roles'
@@ -45,6 +63,96 @@ function formatPct(pct: number | null): string {
   return `${pct}%`
 }
 
+function initialsFor(name: string, email?: string): string {
+  return (name || email || '?')
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || '?'
+}
+
+function ProfileAvatar({
+  name,
+  email,
+  avatarUrl,
+}: {
+  name: string
+  email?: string
+  avatarUrl: string | null
+}) {
+  const [failed, setFailed] = React.useState(false)
+
+  React.useEffect(() => setFailed(false), [avatarUrl])
+
+  return (
+    <div className="profile-avatar">
+      {avatarUrl && !failed ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          className="profile-avatar__image"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span className="profile-avatar__fallback" aria-hidden>
+          {initialsFor(name, email)}
+        </span>
+      )}
+      <span className="profile-avatar__status" aria-label="Active" />
+    </div>
+  )
+}
+
+const PROFILE_STATS = [
+  { key: 'screenings', label: 'Screenings', icon: Sparkles },
+  { key: 'cvs_processed', label: 'CVs processed', icon: FileText },
+  { key: 'jobs_screened', label: 'Jobs screened', icon: BriefcaseBusiness },
+  { key: 'activity_30d', label: 'Activity (30d)', icon: BarChart3 },
+] as const
+
+function ProfileStatCards({ stats }: { stats: ProfileResponse['stats'] | undefined }) {
+  return (
+    <div className="profile-stat-grid" aria-label="Profile statistics">
+      {PROFILE_STATS.map(({ key, label, icon: StatIcon }) => (
+        <div className="profile-stat-card" key={key}>
+          <span className="profile-stat-card__icon" aria-hidden>
+            <StatIcon size={17} strokeWidth={1.8} />
+          </span>
+          <strong className="profile-stat-card__value">{formatCount(stats?.[key] ?? 0)}</strong>
+          <span className="profile-stat-card__label">{label}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ProfileCardHeading({
+  icon: HeadingIcon,
+  title,
+  subtitle,
+  trailing,
+}: {
+  icon: LucideIcon
+  title: string
+  subtitle?: string
+  trailing?: React.ReactNode
+}) {
+  return (
+    <div className="profile-card-heading">
+      <span className="profile-card-heading__icon" aria-hidden>
+        <HeadingIcon size={18} strokeWidth={1.8} />
+      </span>
+      <span className="profile-card-heading__copy">
+        <strong>{title}</strong>
+        {subtitle && <span>{subtitle}</span>}
+      </span>
+      {trailing && <span className="profile-card-heading__trailing">{trailing}</span>}
+    </div>
+  )
+}
+
 function statusTone(status: BudgetStatus): string {
   if (status === 'blocked') return 'bad'
   if (status === 'warn') return 'warn'
@@ -66,56 +174,6 @@ function budgetRemaining(spent: number, budget: number | null): number | null {
   return Math.max(0, budget - spent)
 }
 
-function UsageMeter({
-  spent,
-  budget,
-  status,
-  size = 'md',
-}: {
-  spent: number
-  budget: number | null
-  status: BudgetStatus
-  size?: 'md' | 'lg'
-}) {
-  const pct = usagePct(spent, budget)
-  const fillColor =
-    status === 'blocked'
-      ? 'var(--bad)'
-      : status === 'warn'
-        ? 'var(--warn-ink, #b45309)'
-        : 'var(--accent)'
-
-  return (
-    <div className={`usage-meter usage-meter--${size}`}>
-      <div
-        className="usage-meter__track"
-        role="progressbar"
-        aria-valuenow={pct ?? 0}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div
-          className="usage-meter__fill"
-          style={{
-            width: pct != null ? `${Math.min(100, pct)}%` : spent > 0 ? '4%' : '0%',
-            background: fillColor,
-          }}
-        />
-      </div>
-      {pct != null && <span className="usage-meter__pct mono muted">{pct}%</span>}
-    </div>
-  )
-}
-
-function StatCell({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="stats__cell">
-      <div className="stats__lbl">{label}</div>
-      <div className="stats__val">{value}</div>
-    </div>
-  )
-}
-
 function permissionBullets(role: string | null, isAdmin: boolean, canEdit: boolean): string[] {
   const bullets = ['View jobs, runs, and results']
   if (canEdit) bullets.push('Run screenings and manage candidates')
@@ -129,42 +187,51 @@ function ProfileUsageCard({ usage }: { usage: ProfileResponse['usage'] }) {
 
   const remaining = usage.remaining_usd ?? budgetRemaining(usage.spent_usd, usage.budget_usd)
   const hasCap = usage.budget_usd != null && usage.budget_usd > 0
+  const pct = usagePct(usage.spent_usd, usage.budget_usd)
+  const ringColor =
+    usage.status === 'blocked'
+      ? 'var(--bad)'
+      : usage.status === 'warn'
+        ? 'var(--warn-ink)'
+        : 'var(--brand-primary)'
 
   return (
-    <div
-      className={`card usage-budget profile-usage${usage.status === 'blocked' ? ' usage-budget--blocked' : ''}${usage.status === 'warn' ? ' usage-budget--warn' : ''}`}
-    >
-      <div className="card__head">
-        <Icon name="sparkle" size={14} className="muted" />
-        <span className="card__title">AI credits</span>
-        <div className="spacer" />
-        <Badge tone={statusTone(usage.status)} dot={false}>{statusLabel(usage.status)}</Badge>
-      </div>
-      <div className="card__body">
-        <div className="usage-budget__main" style={{ marginBottom: hasCap ? 12 : 0 }}>
-          <div>
-            <div className="usage-budget__label mono">Spent</div>
-            <div className="usage-budget__amount">
-              <span className="usage-budget__spent">{formatUsd(usage.spent_usd)}</span>
-              {hasCap && (
-                <span className="muted usage-budget__of"> of {formatUsd(usage.budget_usd as number)} allocated</span>
-              )}
+    <section className={`card profile-panel profile-usage${usage.status === 'blocked' ? ' usage-budget--blocked' : ''}`}>
+      <ProfileCardHeading
+        icon={Sparkles}
+        title="AI credits"
+        trailing={<Badge tone={statusTone(usage.status)} dot={false}>{statusLabel(usage.status)}</Badge>}
+      />
+      <div className="profile-panel__body">
+        <div className={`profile-usage__summary${hasCap ? '' : ' profile-usage__summary--uncapped'}`}>
+          {hasCap && (
+            <div
+              className="profile-usage__ring"
+              style={{
+                background: `conic-gradient(${ringColor} 0 ${pct ?? 0}%, var(--bg-sunk) ${pct ?? 0}% 100%)`,
+              }}
+              role="img"
+              aria-label={`${pct ?? 0}% of credits used`}
+            >
+              <span className="profile-usage__ring-inner">
+                <strong>{formatPct(pct)}</strong>
+                <span>used</span>
+              </span>
             </div>
-            {hasCap && remaining != null && (
-              <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>
-                {formatUsd(remaining)} remaining credits
-              </div>
-            )}
-            {!hasCap && (
-              <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>
-                Pay as you go — no internal credit cap
-              </div>
+          )}
+          <div className="profile-usage__amounts">
+            <span className="profile-usage__label">Spent this cycle</span>
+            <strong>
+              {formatUsd(usage.spent_usd)}
+              {hasCap && <small> / {formatUsd(usage.budget_usd as number)}</small>}
+            </strong>
+            {hasCap && remaining != null ? (
+              <span className="profile-usage__remaining">{formatUsd(remaining)} remaining</span>
+            ) : (
+              <span className="profile-usage__uncapped">Pay as you go · no internal cap</span>
             )}
           </div>
         </div>
-        {hasCap && (
-          <UsageMeter spent={usage.spent_usd} budget={usage.budget_usd} status={usage.status} size="lg" />
-        )}
         {usage.status === 'blocked' && (
           <p className="usage-budget__note usage-budget__note--bad">
             Credits exhausted. New screenings are blocked until an admin adds credits in Settings.
@@ -175,24 +242,25 @@ function ProfileUsageCard({ usage }: { usage: ProfileResponse['usage'] }) {
             You&apos;ve used {formatPct(usage.pct_used)} of your allocated credits — pace upcoming runs accordingly.
           </p>
         )}
+        <Link to="/usage" className="profile-primary-link">
+          <BarChart3 size={16} aria-hidden />
+          View usage
+        </Link>
       </div>
-    </div>
+    </section>
   )
 }
 
 function ViewerAccessCard() {
   return (
-    <div className="card profile-perms-card">
-      <div className="card__head">
-        <Icon name="eye" size={14} className="muted" />
-        <span className="card__title">Access</span>
-      </div>
-      <div className="card__body">
+    <section className="card profile-panel profile-perms-card">
+      <ProfileCardHeading icon={UserRoundCheck} title="Access" />
+      <div className="profile-panel__body">
         <p className="profile-perms-card__lead muted">
           View-only access. You can browse jobs, screening runs, and results but cannot start new screenings.
         </p>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -201,6 +269,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = React.useState<ProfileResponse | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
+  const [showSignOutConfirm, setShowSignOutConfirm] = React.useState(false)
 
   const load = React.useCallback(() => {
     let cancelled = false
@@ -245,127 +314,212 @@ export default function ProfilePage() {
 
   const stats = profile?.stats
   const bullets = permissionBullets(role, isAdmin, canEdit)
+  const roleLabel = role ? labelForRole(role) : 'Member'
 
   return (
     <div className="page profile-page">
-      <div className="stats stats--4 profile-stats">
-        <StatCell label="Screenings" value={formatCount(stats?.screenings ?? 0)} />
-        <StatCell label="CVs processed" value={formatCount(stats?.cvs_processed ?? 0)} />
-        <StatCell label="Jobs screened" value={formatCount(stats?.jobs_screened ?? 0)} />
-        <StatCell label="Activity (30d)" value={formatCount(stats?.activity_30d ?? 0)} />
-      </div>
-
-      <div className="profile-quick-links">
-        <Link to="/activity" className="profile-quick-links__item">
-          <Icon name="history" size={14} />
-          Activity Log
-        </Link>
-        {canEdit && (
-          <Link to="/usage" className="profile-quick-links__item">
-            <Icon name="sparkle" size={14} />
-            Usage
-          </Link>
+      <PageHeader
+        eyebrow="Account"
+        title="Profile"
+        subtitle="Manage your identity, access and workspace usage."
+        actions={(
+          <div className="profile-quick-links">
+            <Link to="/activity" className="profile-quick-links__item">
+              <History size={16} aria-hidden />
+              Activity log
+            </Link>
+            {canEdit && (
+              <Link to="/usage" className="profile-quick-links__item">
+                <BarChart3 size={16} aria-hidden />
+                Usage
+              </Link>
+            )}
+            {isAdmin && (
+              <Link to="/settings" className="profile-quick-links__item profile-quick-links__item--primary">
+                <Settings size={16} aria-hidden />
+                Settings
+              </Link>
+            )}
+          </div>
         )}
-        {isAdmin && (
-          <Link to="/settings" className="profile-quick-links__item">
-            <Icon name="shield" size={14} />
-            Settings
-          </Link>
-        )}
-      </div>
+      />
 
       <div className="profile-main">
-        <div className="card profile-identity">
-          <div className="card__head">
-            <span className="card__title">Profile</span>
-          </div>
-          <div className="card__body">
+      <div className="profile-main__primary">
+        <section className="card profile-identity">
+          <div className="profile-identity__glow" aria-hidden />
+          <div className="profile-identity__body">
             <div className="profile-identity__header">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="" className="profile-identity__avatar" />
-              ) : (
-                <div className="profile-identity__avatar profile-identity__avatar--fallback">
-                  {(displayName ?? '?').slice(0, 1).toUpperCase()}
+              <ProfileAvatar name={displayName} email={user?.email} avatarUrl={avatarUrl} />
+              <div className="profile-identity__copy">
+                <div className="profile-identity__name-row">
+                  <h2 className="profile-identity__name">{displayName || user?.email || 'User'}</h2>
+                  <span className="profile-role-badge">
+                    <ShieldCheck size={13} aria-hidden />
+                    {roleLabel}
+                  </span>
                 </div>
-              )}
-              <div>
-                <div className="profile-identity__name">{displayName}</div>
-                <div className="profile-identity__email muted">{user?.email}</div>
-                {role && (
-                  <div className="profile-identity__role">
-                    <Badge tone="ghost" dot={false}>{labelForRole(role)}</Badge>
-                  </div>
-                )}
+                <p className="profile-identity__email">{user?.email}</p>
               </div>
             </div>
 
-            <dl className="profile-meta-list">
-              <div className="profile-meta-list__row">
+            <dl className="profile-meta-grid">
+              <div>
                 <dt>Workspace</dt>
                 <dd>{profile?.workspace.name ?? '—'}</dd>
               </div>
-              <div className="profile-meta-list__row">
+              <div>
                 <dt>Member since</dt>
                 <dd>{profile?.joined_at ? formatDate(profile.joined_at) : '—'}</dd>
               </div>
-              <div className="profile-meta-list__row">
-                <dt>Activity</dt>
-                <dd>{profile?.last_seen_at ? formatRelativeActive(profile.last_seen_at) : '—'}</dd>
+              <div>
+                <dt>Last active</dt>
+                <dd className="profile-meta-grid__active">
+                  <span aria-hidden />
+                  {profile?.last_seen_at ? formatRelativeActive(profile.last_seen_at).replace('Last active ', '') : '—'}
+                </dd>
               </div>
-              <div className="profile-meta-list__row">
+              <div>
                 <dt>Sign-in</dt>
-                <dd>Google account</dd>
+                <dd className="profile-meta-grid__signin">
+                  <span className="profile-google-mark" aria-hidden>G</span>
+                  Google
+                </dd>
               </div>
             </dl>
-
-            <div className="profile-perms">
-              <div className="profile-perms__label">Permissions</div>
-              <ul className="profile-perms__list">
-                {bullets.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
           </div>
-        </div>
+        </section>
 
-        <div className="profile-main__side">
-          <AppearanceCard />
+        <ProfileStatCards stats={stats} />
 
-          {canEdit && profile?.usage ? (
-            <ProfileUsageCard usage={profile.usage} />
-          ) : (
-            <ViewerAccessCard />
-          )}
+        <section className="card profile-panel profile-permissions">
+          <ProfileCardHeading
+            icon={UserRoundCheck}
+            title="Permissions & access"
+            subtitle={`Granted by your ${roleLabel} role`}
+            trailing={<span className="profile-role-badge">{roleLabel}</span>}
+          />
+          <div className="profile-permissions__list">
+            {bullets.map((item) => (
+              <div className="profile-permission" key={item}>
+                <span className="profile-permission__check" aria-hidden>
+                  <Check size={13} strokeWidth={2.6} />
+                </span>
+                <span>
+                  <strong>{item}</strong>
+                  <small>
+                    {item.startsWith('View')
+                      ? 'Browse screening data available to your workspace role.'
+                      : item.startsWith('Run')
+                        ? 'Start runs and manage candidates through the screening workflow.'
+                        : 'Invite members, assign roles, and control workspace configuration.'}
+                  </small>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
 
-          <div className="card profile-activity">
-            <div className="card__head">
-              <Icon name="history" size={14} className="muted" />
-              <span className="card__title">Recent activity</span>
-              <div className="spacer" />
-              <Link to="/activity" className="linkish profile-activity__view-all">
-                View all →
+        <section className="card profile-panel profile-activity">
+          <ProfileCardHeading
+            icon={Clock3}
+            title="Recent activity"
+            trailing={(
+              <Link to="/activity" className="profile-text-link">
+                View all <ChevronRight size={14} aria-hidden />
               </Link>
-            </div>
-            <div className="card__body profile-activity__body">
-              <ActivityLogList
-                entries={profile?.recent_activity ?? []}
-                compact
-                emptyMessage={canEdit
-                  ? 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs are recorded here automatically.'
-                  : 'Activity from shared runs and workspace events appears here when available.'}
-              />
-            </div>
+            )}
+          />
+          <div className="profile-panel__body profile-activity__body">
+            <ActivityLogList
+              entries={profile?.recent_activity ?? []}
+              compact
+              emptyMessage={canEdit
+                ? 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs are recorded here automatically.'
+                : 'Activity from shared runs and workspace events appears here when available.'}
+            />
           </div>
-        </div>
+        </section>
       </div>
 
-      <div className="profile-footer">
-        <p className="profile-footer__note muted">Profile details are managed by your Google account.</p>
-        <button type="button" className="profile-footer__signout" onClick={() => signOut()}>
-          Sign out
-        </button>
+      <aside className="profile-main__side" aria-label="Profile settings and usage">
+        {canEdit && profile?.usage ? (
+          <ProfileUsageCard usage={profile.usage} />
+        ) : (
+          <ViewerAccessCard />
+        )}
+
+        <AppearanceCard />
+
+        <section className="card profile-panel profile-account-actions">
+          <div className="profile-account-actions__label">Account</div>
+          <div className="profile-account-actions__list">
+            {isAdmin && (
+              <Link to="/settings" className="profile-account-action">
+                <span className="profile-account-action__icon"><Settings size={17} aria-hidden /></span>
+                <span><strong>Settings</strong><small>Preferences and integrations</small></span>
+                <ChevronRight size={17} aria-hidden />
+              </Link>
+            )}
+            <Link to="/activity" className="profile-account-action">
+              <span className="profile-account-action__icon"><History size={17} aria-hidden /></span>
+              <span><strong>Activity log</strong><small>Full history of your actions</small></span>
+              <ChevronRight size={17} aria-hidden />
+            </Link>
+            {canEdit && (
+              <Link to="/usage" className="profile-account-action">
+                <span className="profile-account-action__icon"><BarChart3 size={17} aria-hidden /></span>
+                <span><strong>Usage</strong><small>Credits, runs and limits</small></span>
+                <ChevronRight size={17} aria-hidden />
+              </Link>
+            )}
+          </div>
+          <div className="profile-account-actions__divider" />
+          <button
+            type="button"
+            className="profile-account-action profile-account-action--danger"
+            onClick={() => setShowSignOutConfirm(true)}
+          >
+            <span className="profile-account-action__icon"><LogOut size={17} aria-hidden /></span>
+            <span><strong>Sign out</strong><small>End this session</small></span>
+          </button>
+          <p className="profile-account-actions__note">Profile details are managed by your Google account.</p>
+        </section>
+
+        <section className="card profile-panel profile-security">
+          <ProfileCardHeading icon={LockKeyhole} title="Security" />
+          <div className="profile-security__list">
+            <div className="profile-security__item">
+              <span className="profile-security__icon profile-security__icon--ok">
+                <CheckCircle2 size={16} aria-hidden />
+              </span>
+              <span><strong>Sign-in security</strong><small>Managed by your Google account</small></span>
+              <span className="profile-security__status">Protected</span>
+            </div>
+            <div className="profile-security__item">
+              <span className="profile-security__icon">
+                <Clock3 size={16} aria-hidden />
+              </span>
+              <span><strong>Current session</strong><small>This browser</small></span>
+            </div>
+          </div>
+        </section>
+      </aside>
       </div>
+
+      <ConfirmModal
+        open={showSignOutConfirm}
+        onClose={() => setShowSignOutConfirm(false)}
+        onConfirm={() => {
+          setShowSignOutConfirm(false)
+          void signOut()
+        }}
+        title="Sign out?"
+        message="Are you sure you want to sign out?"
+        confirmLabel="Sign out"
+        cancelLabel="Cancel"
+        variant="danger"
+      />
     </div>
   )
 }

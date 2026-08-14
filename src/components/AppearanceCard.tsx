@@ -13,12 +13,15 @@ export function AppearanceCard() {
   const { preference, theme, setPreference } = useTheme()
 
   return (
-    <div className="card appearance-card">
+    <section className="card profile-panel appearance-card">
       <div className="card__head">
-        <Palette size={14} strokeWidth={1.75} className="muted" aria-hidden />
+        <span className="profile-card-heading__icon" aria-hidden>
+          <Palette size={18} strokeWidth={1.75} />
+        </span>
         <span className="card__title">Appearance</span>
       </div>
       <div className="card__body">
+        <p className="appearance-card__intro">Choose how Caliper looks to you.</p>
         <div className="appearance-card__options" role="radiogroup" aria-label="Colour theme">
           {OPTIONS.map(({ value, label, icon: OptionIcon }) => {
             const selected = preference === value
@@ -40,9 +43,9 @@ export function AppearanceCard() {
         <p className="appearance-card__note muted">
           {preference === 'system'
             ? `Matching your device, which is currently ${theme}.`
-            : 'Saved for this browser.'}
+            : `${preference === 'dark' ? 'Dark' : 'Light'} theme is active.`}
         </p>
       </div>
-    </div>
+    </section>
   )
 }
