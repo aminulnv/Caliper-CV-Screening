@@ -302,7 +302,7 @@ function JobCandidatesPane({
                                   variant="ghost"
                                   icon="play"
                                   style={{ marginLeft: 'auto' }}
-                                  onClick={() => onOpenRunSheet(stage.name)}
+                                  onClick={() => onOpenRunSheet(stage.id)}
                                 >
                                   Screen stage
                                 </Btn>

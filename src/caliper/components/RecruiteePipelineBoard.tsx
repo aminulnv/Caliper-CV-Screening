@@ -4,6 +4,7 @@ import { Icon } from '@/caliper/ui';
 import { RecruiteeEvalBadge } from '@/caliper/components/RecruiteeEvalBadge';
 import { DispositionBadge } from '@/caliper/components/DispositionBadge';
 import { sortApplicantsByEval, type EvalSortMode } from '@/lib/recruitee-eval-sort';
+import { buildPipelineColumns } from '@/lib/recruitee-pipeline';
 import type { CandidateDisposition } from '@/services/api';
 
 export type { EvalSortMode };
@@ -109,7 +110,7 @@ export function RecruiteePipelineBoard({
   canEdit?: boolean;
   dispositionByApplicantId?: Map<string, ApplicantDispositionOverlay>;
   onView: (applicant: RecruiteeApplicant) => void;
-  onScreenStage?: (stageName: string) => void;
+  onScreenStage?: (stageId: string) => void;
 }) {
   const visibleApplicants = React.useMemo(
     () =>
@@ -121,12 +122,9 @@ export function RecruiteePipelineBoard({
 
   const columns = React.useMemo(
     () =>
-      stages.map((stage) => ({
+      buildPipelineColumns(stages, visibleApplicants).map(({ stage, items }) => ({
         stage,
-        items: sortApplicantsByEval(
-          visibleApplicants.filter((a) => a.stage_id === stage.id),
-          sortMode,
-        ),
+        items: sortApplicantsByEval(items, sortMode),
       })),
     [stages, visibleApplicants, sortMode],
   );
@@ -167,7 +165,7 @@ export function RecruiteePipelineBoard({
                 <button
                   type="button"
                   className="cand-col__screen"
-                  onClick={() => onScreenStage(stage.name)}
+                  onClick={() => onScreenStage(stage.id)}
                   title={`Run screening on the ${items.length} applicant${items.length === 1 ? '' : 's'} in “${stage.name}”`}
                 >
                   <Icon name="play" size={11} /> Screen
@@ -293,11 +291,8 @@ export function buildPipelineListGroups(
   sortMode: EvalSortMode = 'default',
 ): { stage: RecruiteePipelineStage; items: RecruiteeApplicant[] }[] {
   const visible = filterApplicantsByPipelineView(applicants, pipelineView);
-  return stages.map((stage) => ({
+  return buildPipelineColumns(stages, visible).map(({ stage, items }) => ({
     stage,
-    items: sortApplicantsByEval(
-      visible.filter((a) => a.stage_id === stage.id),
-      sortMode,
-    ),
+    items: sortApplicantsByEval(items, sortMode),
   }));
 }

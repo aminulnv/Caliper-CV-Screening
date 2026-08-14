@@ -41,6 +41,57 @@ export function groupPipelineStages(
     }));
 }
 
+export const UNASSIGNED_STAGE_ID = '__unassigned__';
+
+/** Applicants whose placement stage is absent from this offer's pipeline still need a home. */
+export const UNASSIGNED_STAGE: RecruiteePipelineStage = {
+  id: UNASSIGNED_STAGE_ID,
+  name: 'Unassigned',
+  category: null,
+  position: Number.MAX_SAFE_INTEGER,
+};
+
+export type StagedApplicant = { stage_id: string | null };
+
+export type PipelineColumn<T extends StagedApplicant> = {
+  stage: RecruiteePipelineStage;
+  items: T[];
+};
+
+export function pipelineStageIdSet(stages: RecruiteePipelineStage[]): ReadonlySet<string> {
+  return new Set(stages.map((stage) => stage.id));
+}
+
+export function resolveStageBucketId(
+  stageId: string | null | undefined,
+  pipelineStageIds: ReadonlySet<string>,
+): string {
+  return stageId && pipelineStageIds.has(stageId) ? stageId : UNASSIGNED_STAGE_ID;
+}
+
+/** Every applicant lands in exactly one column, so column sums always equal the input length. */
+export function buildPipelineColumns<T extends StagedApplicant>(
+  stages: RecruiteePipelineStage[],
+  applicants: T[],
+): PipelineColumn<T>[] {
+  const buckets = new Map<string, T[]>();
+  for (const stage of stages) buckets.set(stage.id, []);
+  const unassigned: T[] = [];
+
+  for (const applicant of applicants) {
+    const bucket = applicant.stage_id ? buckets.get(applicant.stage_id) : undefined;
+    if (bucket) bucket.push(applicant);
+    else unassigned.push(applicant);
+  }
+
+  const columns: PipelineColumn<T>[] = stages.map((stage) => ({
+    stage,
+    items: buckets.get(stage.id) ?? [],
+  }));
+  if (unassigned.length > 0) columns.push({ stage: UNASSIGNED_STAGE, items: unassigned });
+  return columns;
+}
+
 export function candidateTargetStageId(candidate: {
   target_stage_id?: string | null;
   targetStageId?: string | null;

@@ -5,6 +5,11 @@ import { api } from '@/services/api'
 import type { JobPriorScreening } from '@/services/api'
 import { labelForModel, resolveRunnableModel } from '@/lib/screening-models'
 import { getCachedApplicants, loadRecruiteeApplicants } from '@/lib/applicants-cache'
+import {
+  buildPipelineColumns,
+  pipelineStageIdSet,
+  resolveStageBucketId,
+} from '@/lib/recruitee-pipeline'
 import { shapeJobRow } from '@/lib/job-profile'
 import { ChecklistRow } from '@/caliper/components/CriteriaChecklist'
 import { RerunConflictAlert, formatPriorScreeningMeta } from '@/caliper/components/RerunConflictAlert'
@@ -46,11 +51,6 @@ function isPriorScreenedRow(row, priorIndex) {
   return priorIndex.byRecruiteeId.has(applicantIdForRow(row));
 }
 
-/** Already-screened applicants stay visible but are excluded from bulk selection. */
-function isRunSheetRowVisible() {
-  return true;
-}
-
 function lookupPriorConflict(row, rowIndex, priorIndex) {
   const hit = lookupPriorForRow(row, priorIndex);
   if (!hit?.latest?.run_id) return null;
@@ -67,16 +67,14 @@ function lookupPriorConflict(row, rowIndex, priorIndex) {
 }
 
 /** null = every selectable applicant in the current list is selected. */
-function pickInitialApplicantSelection(apps, initialStage) {
-  if (!initialStage || initialStage === 'all') return null;
+function pickInitialApplicantSelection(applicants, stages, initialStageId) {
+  if (!initialStageId || initialStageId === 'all') return null;
+  const pipelineStageIds = pipelineStageIdSet(stages);
   const ids = new Set();
-  for (const a of apps) {
-    const stage = a.status || a.stage_name || 'No stage set';
-    const stageName = a.stage_name || '';
-    const status = a.status || '';
-    if (stage === initialStage || stageName === initialStage || status === initialStage) {
-      ids.add(String(a.id));
-    }
+  for (const applicant of applicants) {
+    if (applicant.disqualified) continue;
+    if (resolveStageBucketId(applicant.stage_id, pipelineStageIds) !== initialStageId) continue;
+    ids.add(String(applicant.id));
   }
   return ids;
 }
@@ -91,10 +89,10 @@ function effectiveApplicantIdSet(selectedIds, rows) {
 }
 
 /** Build selection for run sheet, skipping applicants already screened on this job. */
-function buildRunSheetSelection(rows, priorIndex, mode, stage) {
+function buildRunSheetSelection({ rows, priorIndex, stageId = null, pipelineStageIds }) {
   const next = new Set();
   for (const row of rows) {
-    if (mode === 'stage' && row.stage !== stage) continue;
+    if (stageId && resolveStageBucketId(row.stage_id, pipelineStageIds) !== stageId) continue;
     if (isPriorScreenedRow(row, priorIndex)) continue;
     next.add(applicantIdForRow(row));
   }
@@ -156,6 +154,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
   }, [initialStage]);
   const [uploadedFiles, setUploadedFiles] = React.useState([]);
   const [recruiteeApplicants, setRecruiteeApplicants] = React.useState([]);
+  const [pipelineStages, setPipelineStages] = React.useState([]);
   const [recruiteeLoading, setRecruiteeLoading] = React.useState(false);
   const [runProcessing, setRunProcessing] = React.useState(null);
   const [runError, setRunError] = React.useState(null);
@@ -211,20 +210,27 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
   React.useEffect(() => {
     if (!profile.sourceRef || profile.source !== 'recruitee') {
       setRecruiteeApplicants([]);
+      setPipelineStages([]);
       setRecruiteeLoading(false);
       return;
     }
-    const pickInitial = (apps) => pickInitialApplicantSelection(apps, initialStage);
-    const seedApplicantSelection = (apps) => {
+    const applyPayload = (data) => {
+      setRecruiteeApplicants(data.applicants ?? []);
+      setPipelineStages(data.pipeline?.stages ?? []);
       if (applicantSelectionInitializedRef.current) return;
       applicantSelectionInitializedRef.current = true;
-      setSelectedApplicantIds(pickInitial(apps));
+      setSelectedApplicantIds(
+        pickInitialApplicantSelection(
+          data.applicants ?? [],
+          data.pipeline?.stages ?? [],
+          initialStage,
+        ),
+      );
     };
     let cancelled = false;
     const cached = getCachedApplicants(profile.sourceRef);
     if (cached?.applicants?.length) {
-      setRecruiteeApplicants(cached.applicants);
-      seedApplicantSelection(cached.applicants);
+      applyPayload(cached);
       setRecruiteeLoading(false);
     } else {
       setRecruiteeLoading(true);
@@ -232,11 +238,13 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     loadRecruiteeApplicants(profile.sourceRef)
       .then((data) => {
         if (cancelled) return;
-        setRecruiteeApplicants(data.applicants);
-        seedApplicantSelection(data.applicants);
+        applyPayload(data);
       })
       .catch(() => {
-        if (!cancelled) setRecruiteeApplicants([]);
+        if (!cancelled) {
+          setRecruiteeApplicants([]);
+          setPipelineStages([]);
+        }
       })
       .finally(() => {
         if (!cancelled) setRecruiteeLoading(false);
@@ -244,23 +252,37 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     return () => { cancelled = true; };
   }, [profile.id, profile.sourceRef, profile.source, initialStage]);
 
-  const rows = recruiteeApplicants.map((a) => {
-    const hasDirectCv = Boolean(a.cv_url?.startsWith('http'));
-    const hasFetchableCv =
-      hasDirectCv || Boolean(a.cv_url?.startsWith('recruitee-applicant:'));
-    return {
-      id: a.id,
-      placement_id: a.placement_id ?? null,
-      name: a.name || 'Unknown',
-      email: a.email ?? null,
-      loc: a.location || '—',
-      stage: a.status || a.stage_name || 'No stage set',
-      cv_url: a.cv_url,
-      status: hasFetchableCv ? 'ok' : 'warn',
-      cvLabel: hasDirectCv ? 'Attached' : hasFetchableCv ? 'On Recruitee' : 'Missing',
-      reason: hasFetchableCv ? '' : 'No CV attached in Recruitee',
-    };
-  });
+  /** Disqualified applicants are never screenable, so they never reach the sheet. */
+  const rows = React.useMemo(
+    () =>
+      recruiteeApplicants
+        .filter((a) => !a.disqualified)
+        .map((a) => {
+          const hasDirectCv = Boolean(a.cv_url?.startsWith('http'));
+          const hasFetchableCv =
+            hasDirectCv || Boolean(a.cv_url?.startsWith('recruitee-applicant:'));
+          return {
+            id: a.id,
+            placement_id: a.placement_id ?? null,
+            name: a.name || 'Unknown',
+            email: a.email ?? null,
+            loc: a.location || '—',
+            stage_id: a.stage_id ?? null,
+            cv_url: a.cv_url,
+            status: hasFetchableCv ? 'ok' : 'warn',
+            cvLabel: hasDirectCv ? 'Attached' : hasFetchableCv ? 'On Recruitee' : 'Missing',
+            reason: hasFetchableCv ? '' : 'No CV attached in Recruitee',
+          };
+        }),
+    [recruiteeApplicants],
+  );
+
+  const pipelineStageIds = React.useMemo(() => pipelineStageIdSet(pipelineStages), [pipelineStages]);
+
+  const disqualifiedExcludedCount = React.useMemo(
+    () => recruiteeApplicants.filter((a) => a.disqualified).length,
+    [recruiteeApplicants],
+  );
 
   const priorIndex = React.useMemo(
     () => buildPriorScreeningIndex(priorScreenings),
@@ -281,22 +303,6 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
   const nWarnSelected = rows.filter((c, i) => rowSel[i] && c.status === 'warn').length;
   const selectableApplicantCount = rows.filter((r) => !isPriorScreenedRow(r, priorIndex)).length;
   const recruiteeScreenableCount = rows.filter((r) => r.status === 'ok' && !isPriorScreenedRow(r, priorIndex)).length;
-
-  const runSheetVisibleRows = React.useMemo(
-    () => rows.map((r, i) => isRunSheetRowVisible(r, i, rowSel, priorIndex)),
-    [rows, rowSel, priorIndex],
-  );
-
-  const runSheetVisibleCount = runSheetVisibleRows.filter(Boolean).length;
-
-  const visibleStageCounts = React.useMemo(() => {
-    const counts = {};
-    rows.forEach((r, i) => {
-      if (!runSheetVisibleRows[i]) return;
-      counts[r.stage] = (counts[r.stage] ?? 0) + 1;
-    });
-    return counts;
-  }, [rows, runSheetVisibleRows]);
 
   const nExcludedScreened = React.useMemo(
     () => rows.filter((r) => isPriorScreenedRow(r, priorIndex)).length,
@@ -330,32 +336,44 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     selectedApplicantIds,
   ]);
 
-  // Pipeline stages (segments), preserving the incoming order from Recruitee.
-  const stageOrder = [];
-  const stageCounts = {};
-  rows.forEach((r) => {
-    if (!(r.stage in stageCounts)) { stageCounts[r.stage] = 0; stageOrder.push(r.stage); }
-    stageCounts[r.stage] += 1;
-  });
-  const sheetGroups = stageOrder.map((stage) => ({
-    stage,
-    rows: rows
-      .map((r, i) => ({ r, i }))
-      .filter((x) => x.r.stage === stage && runSheetVisibleRows[x.i]),
-  }));
+  const rowIndexById = React.useMemo(() => {
+    const map = new Map();
+    rows.forEach((row, index) => map.set(applicantIdForRow(row), index));
+    return map;
+  }, [rows]);
+
+  const stageColumns = React.useMemo(
+    () => buildPipelineColumns(pipelineStages, rows),
+    [pipelineStages, rows],
+  );
+
+  const sheetGroups = React.useMemo(
+    () =>
+      stageColumns.map(({ stage, items }) => ({
+        stage,
+        rows: items.map((row) => ({ r: row, i: rowIndexById.get(applicantIdForRow(row)) })),
+      })),
+    [stageColumns, rowIndexById],
+  );
 
   const visibleSheetGroups =
     stageScope === 'all' || stageScope === 'custom'
       ? sheetGroups
-      : sheetGroups.filter((g) => g.stage === stageScope);
+      : sheetGroups.filter((g) => g.stage.id === stageScope);
 
-  const applyStageScope = (stage) => {
-    setStageScope(stage);
-    if (stage === 'all') {
-      setSelectedApplicantIds(buildRunSheetSelection(rows, priorIndex, 'all'));
-      return;
-    }
-    setSelectedApplicantIds(buildRunSheetSelection(rows, priorIndex, 'stage', stage));
+  const scopedStageName =
+    stageColumns.find((col) => col.stage.id === stageScope)?.stage.name ?? null;
+
+  const applyStageScope = (stageId) => {
+    setStageScope(stageId);
+    setSelectedApplicantIds(
+      buildRunSheetSelection({
+        rows,
+        priorIndex,
+        stageId: stageId === 'all' ? null : stageId,
+        pipelineStageIds,
+      }),
+    );
   };
   const toggleRecruiteeRow = (i) => {
     const row = rows[i];
@@ -370,15 +388,15 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     });
     setStageScope('custom');
   };
-  const toggleStageRows = (stage, select) => {
+  const toggleStageRows = (stageId, select) => {
     setSelectedApplicantIds((prev) => {
       const next = effectiveApplicantIdSet(prev, rows);
-      for (let idx = 0; idx < rows.length; idx++) {
-        if (rows[idx].stage !== stage) continue;
-        const id = applicantIdForRow(rows[idx]);
+      for (const row of rows) {
+        if (resolveStageBucketId(row.stage_id, pipelineStageIds) !== stageId) continue;
+        const id = applicantIdForRow(row);
         if (!id || id === 'undefined') continue;
         if (select) {
-          if (!isPriorScreenedRow(rows[idx], priorIndex)) next.add(id);
+          if (!isPriorScreenedRow(row, priorIndex)) next.add(id);
         } else {
           next.delete(id);
         }
@@ -721,7 +739,11 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                   {recruiteeLoading ? (
                     <div className="muted" style={{ padding: 24, textAlign: 'center', fontSize: 13 }}>Loading applicants from Recruitee…</div>
                   ) : rows.length === 0 ? (
-                    <div className="callout">No applicants found in Recruitee for this position.</div>
+                    <div className="callout">
+                      {disqualifiedExcludedCount > 0
+                        ? `All ${disqualifiedExcludedCount} applicants for this position are disqualified in Recruitee, so none can be screened.`
+                        : 'No applicants found in Recruitee for this position.'}
+                    </div>
                   ) : (
                     <>
                       <div className="wiz__pane-sub" style={{ marginBottom: 2 }}>
@@ -733,26 +755,27 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                           className={`seg-chip${stageScope === 'all' ? ' is-active' : ''}`}
                           onClick={() => applyStageScope('all')}
                         >
-                          All stages <span className="seg-chip__n">{runSheetVisibleCount}</span>
+                          All stages <span className="seg-chip__n">{rows.length}</span>
                         </button>
-                        {stageOrder.map((stage) => (
+                        {stageColumns.map(({ stage, items }) => (
                           <button
-                            key={stage}
+                            key={stage.id}
                             type="button"
-                            className={`seg-chip${stageScope === stage ? ' is-active' : ''}`}
-                            onClick={() => applyStageScope(stage)}
+                            className={`seg-chip${stageScope === stage.id ? ' is-active' : ''}`}
+                            onClick={() => applyStageScope(stage.id)}
+                            disabled={items.length === 0}
                           >
-                            {stage} <span className="seg-chip__n">{visibleStageCounts[stage] ?? 0}</span>
+                            {stage.name} <span className="seg-chip__n">{items.length}</span>
                           </button>
                         ))}
                       </div>
                       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <span className="muted" style={{ fontSize: 12 }}>
                           {stageScope === 'all'
-                            ? 'Screening every applicant.'
+                            ? 'Screening every qualified applicant.'
                             : stageScope === 'custom'
                               ? 'Custom selection.'
-                              : <>Screening the <strong>{stageScope}</strong> stage.</>}
+                              : <>Screening the <strong>{scopedStageName ?? 'selected'}</strong> stage.</>}
                           {' '}<span className="mono">{nSelectedRec}</span> of <span className="mono">{selectableApplicantCount}</span> selected.
                         </span>
                         {nWarnSelected > 0
@@ -761,7 +784,12 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                       </div>
                       {nExcludedScreened > 0 && (
                         <div className="callout" style={{ fontSize: 12, marginBottom: 0 }}>
-                          <strong>{nExcludedScreened}</strong> applicants were already screened on this job and are hidden from this list.
+                          <strong>{nExcludedScreened}</strong> applicants were already screened on this job and are left unselected.
+                        </div>
+                      )}
+                      {disqualifiedExcludedCount > 0 && (
+                        <div className="callout" style={{ fontSize: 12, marginBottom: 0 }}>
+                          <strong>{disqualifiedExcludedCount}</strong> disqualified applicants are not screenable and are excluded from these counts.
                         </div>
                       )}
                       {rerunConflicts.length > 0 && (
@@ -788,20 +816,20 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                               const groupSel = g.rows.filter((x) => rowSel[x.i]).length;
                               const allSel = groupSel === g.rows.length;
                               return (
-                                <React.Fragment key={g.stage}>
+                                <React.Fragment key={g.stage.id}>
                                   <tr className="tbl-group">
                                     <td colSpan={4}>
                                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                                         <span className="tbl-group__label">
                                           <span className="tbl-group__dot" />
-                                          {g.stage}
+                                          {g.stage.name}
                                         </span>
                                         <span className="tbl-group__count">{groupSel}/{g.rows.length} selected</span>
                                         <Btn
                                           size="sm"
                                           variant="ghost"
                                           style={{ marginLeft: 'auto' }}
-                                          onClick={() => toggleStageRows(g.stage, !allSel)}
+                                          onClick={() => toggleStageRows(g.stage.id, !allSel)}
                                         >
                                           {allSel ? 'Clear' : 'Select stage'}
                                         </Btn>
