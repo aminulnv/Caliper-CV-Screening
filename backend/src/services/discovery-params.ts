@@ -20,14 +20,14 @@ export interface ExtractDiscoveryParamsInput {
   keys: WorkspaceKeys;
 }
 
-const SYSTEM_PROMPT = `You extract LinkedIn search parameters from a job description for finding candidate profiles on LinkedIn.
+const SYSTEM_PROMPT = `You extract search parameters from a job description for finding candidate profiles on professional networks and job boards (LinkedIn, Indeed, Xing, Wellfound, GitHub, and similar).
 Return ONLY valid JSON with this schema:
 {
-  "role_title": "string — target job title as it appears on LinkedIn (include Senior/Lead/Director only if the JD is that level)",
+  "role_title": "string — target job title as it appears on public profiles (include Senior/Lead/Director only if the JD is that level)",
   "keywords": ["string", ...], // 3-6 skill/domain/industry terms from the JD (not the role title repeated)
   "location_query": "string or null", // city/region/country; null if remote/unspecified
   "seniority_level": "string — target seniority band in plain English, e.g. mid-level individual contributor, senior IC, director level",
-  "seniority_exclude": ["string", ...] // LinkedIn title words indicating OVERqualification, e.g. Principal, Director, VP when hiring a mid-level PM
+  "seniority_exclude": ["string", ...] // title words indicating OVERqualification, e.g. Principal, Director, VP when hiring a mid-level PM
 }
 
 Rules:

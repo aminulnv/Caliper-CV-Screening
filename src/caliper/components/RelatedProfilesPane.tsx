@@ -19,6 +19,7 @@ import {
   displayLocation,
   displayTitle,
 } from '@/lib/linkedin-profile-display'
+import { foundOnLabel } from '@/lib/profile-source'
 
 const FILTER_DEBOUNCE_MS = 250
 const DISCOVER_HINTS = [
@@ -174,7 +175,7 @@ function JdFitHeader() {
 function buildIntroText(count: number, jobName: string, scope: string | null) {
   const isGlobal = scope?.toLowerCase().includes('global')
   const locPart = scope && !isGlobal ? ` from ${scope}` : ''
-  return `${count} LinkedIn profile${count === 1 ? '' : 's'} matched to ${jobName}${locPart}.`
+  return `${count} profile${count === 1 ? '' : 's'} matched to ${jobName}${locPart}.`
 }
 
 function configuredModels(settings) {
@@ -256,7 +257,7 @@ function SearchPromptEditor({
         )}
       </div>
       <p className="related-profiles-query-field__hint muted">
-        AI-recommended LinkedIn search terms — edit before running Suggest profiles.
+        AI-recommended search terms — edit before running Suggest profiles.
       </p>
       <textarea
         id="related-profiles-search-prompt"
@@ -374,6 +375,7 @@ function RelatedProfileCard({
 }) {
   const linkedinUrl = profileField(profile, 'linkedin_url', 'linkedinUrl')
   const displayName = displayProfileName(profile.name, linkedinUrl)
+  const foundOn = foundOnLabel(profileField(profile, 'source', 'source'), linkedinUrl)
   const title = currentTitle(profile, jobName)
   const company = inferredCompany(profile)
   const location = inferredLocation(profile)
@@ -422,6 +424,10 @@ function RelatedProfileCard({
         <div>
           <dt>Location</dt>
           <dd>{location || 'Not listed'}</dd>
+        </div>
+        <div>
+          <dt>Found on</dt>
+          <dd>{foundOn ? foundOn.replace(/^Found on /i, '') : 'Not listed'}</dd>
         </div>
       </dl>
       {bg !== '—' && (
@@ -728,7 +734,7 @@ export function RelatedProfilesPane({
           </div>
           <div className="related-profiles-hero-empty__title">Suggested Profiles for This Job</div>
           <p className="related-profiles-hero-empty__copy muted">
-            Open a real job to search LinkedIn for candidates matching your job description.
+            Open a real job to search professional networks and job boards for candidates matching your job description.
           </p>
         </div>
       </div>
@@ -747,7 +753,7 @@ export function RelatedProfilesPane({
         <div className="callout related-profiles-callout related-profiles-callout--readonly">
           <Icon name="lock" size={14} aria-hidden />
           <span>
-            View-only access. Review saved LinkedIn suggestions for this job; discovering or removing profiles requires editor or admin access.
+            View-only access. Review saved profile suggestions for this job; discovering or removing profiles requires editor or admin access.
           </span>
         </div>
       )}
@@ -798,7 +804,7 @@ export function RelatedProfilesPane({
               <div className="related-profiles-toolbar__compact">
                 <p className="related-profiles-toolbar__compact-lead muted">
                   {suggesting
-                    ? 'Generating LinkedIn search terms from your job description…'
+                    ? 'Generating search terms from your job description…'
                     : 'Search terms are ready. Run Suggest profiles or refine the query first.'}
                 </p>
                 {draftQuery.trim() && !suggesting && (
@@ -851,7 +857,7 @@ export function RelatedProfilesPane({
               <div className="related-profiles-pane__status related-profiles-pane__status--active" role="status">
                 <span className="related-profiles-pane__pulse" aria-hidden />
                 <Icon name="sparkle" size={13} />
-                <span>Searching LinkedIn for matching profiles…</span>
+                <span>Searching professional networks and job boards for matching profiles…</span>
               </div>
             )}
             {showSearchMeta && !discovering && (
@@ -913,8 +919,8 @@ export function RelatedProfilesPane({
               {discoverAttempted
                 ? 'Try broader titles or locations, then run Suggest profiles again.'
                 : canEdit
-                  ? <>Run <strong>Suggest profiles</strong> to discover LinkedIn candidates aligned with this job description.</>
-                  : 'Editors and admins can discover LinkedIn candidates for this job from the job description.'}
+                  ? <>Run <strong>Suggest profiles</strong> to discover candidates aligned with this job description.</>
+                  : 'Editors and admins can discover candidates for this job from the job description.'}
             </p>
             {canEdit && discoverAttempted && (
               <div className="related-profiles-empty__hints">
@@ -1022,6 +1028,7 @@ export function RelatedProfilesPane({
                     <tr>
                       <th className="col-num" style={{ width: 40 }}>#</th>
                       <th style={{ minWidth: 168 }}>Name</th>
+                      <th style={{ minWidth: 120 }}>Source</th>
                       <th style={{ minWidth: 160 }}>Current title</th>
                       <th style={{ minWidth: 120 }}>Company</th>
                       <th style={{ minWidth: 108 }}>Location</th>
@@ -1038,6 +1045,10 @@ export function RelatedProfilesPane({
                     {filteredProfiles.map((p, index) => {
                       const linkedinUrl = profileField(p, 'linkedin_url', 'linkedinUrl')
                       const displayName = displayProfileName(p.name, linkedinUrl)
+                      const foundOn = foundOnLabel(
+                        profileField(p, 'source', 'source'),
+                        linkedinUrl,
+                      )
                       const title = currentTitle(p, jobName)
                       const company = inferredCompany(p)
                       const location = inferredLocation(p)
@@ -1073,6 +1084,9 @@ export function RelatedProfilesPane({
                                 )}
                               </div>
                             </div>
+                          </td>
+                          <td className="related-profiles-table__source">
+                            {foundOn ? foundOn : <EmptyCell label="Unknown" />}
                           </td>
                           <td className="related-profiles-table__title">
                             {title ? title : <EmptyCell />}

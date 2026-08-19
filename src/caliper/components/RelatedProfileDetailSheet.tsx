@@ -8,6 +8,7 @@ import {
   displayLocation,
   displayTitle,
 } from '@/lib/linkedin-profile-display'
+import { foundOnLabel, openProfileCta } from '@/lib/profile-source'
 
 function profileField(profile: RelatedProfileRow, snake: string, camel: string) {
   return profile[snake] ?? profile[camel] ?? null
@@ -62,7 +63,9 @@ export function RelatedProfileDetailSheet({
   if (!profile) return null
 
   const linkedinUrl = profileField(profile, 'linkedin_url', 'linkedinUrl')
+  const source = profileField(profile, 'source', 'source')
   const displayName = displayProfileName(profile.name, linkedinUrl)
+  const foundOn = foundOnLabel(source, linkedinUrl)
   const headline = profileField(profile, 'headline', 'headline')
   const title = profileField(profile, 'title', 'title')
   const summary = profileField(profile, 'profile_summary', 'profileSummary')
@@ -89,6 +92,9 @@ export function RelatedProfileDetailSheet({
             </h2>
             {currentTitle && (
               <p className="related-profiles-detail__subtitle muted">{currentTitle}</p>
+            )}
+            {foundOn && (
+              <p className="related-profiles-detail__found-on muted">{foundOn}</p>
             )}
             <div className="related-profiles-detail__meta">
               {company && <span>{company}</span>}
@@ -140,7 +146,7 @@ export function RelatedProfileDetailSheet({
               size="sm"
               onClick={() => window.open(linkedinUrl, '_blank', 'noopener,noreferrer')}
             >
-              Open LinkedIn
+              {openProfileCta(source, linkedinUrl)}
             </Btn>
           )}
           {canEdit && onRemove && (

@@ -278,7 +278,7 @@ export async function relatedProfilesRoutes(app: FastifyInstance) {
               ${jobId}, ${req.workspaceId}, ${discovery.id}, ${profile.name},
               ${profile.title ?? null}, ${profile.company ?? null}, ${profile.location ?? null},
               ${profile.linkedinUrl ?? null}, ${profile.headline ?? null},
-              ${profile.profileSummary}, ${stars}, ${rationale}, 'linkedin'
+              ${profile.profileSummary}, ${stars}, ${rationale}, ${profile.source || 'web'}
             )
             ON CONFLICT (job_id, linkedin_url) WHERE linkedin_url IS NOT NULL
             DO UPDATE SET

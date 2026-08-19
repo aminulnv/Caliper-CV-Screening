@@ -1,5 +1,6 @@
 /**
- * LinkedIn people discovery via Exa (semantic search).
+ * People discovery via Exa (semantic search) across job boards and
+ * professional networks — LinkedIn plus Indeed, Xing, Wellfound, GitHub, etc.
  * https://docs.exa.ai/reference/search-api-guide-for-coding-agents
  */
 
@@ -16,11 +17,8 @@ import {
   sanitizeCompany,
   sanitizeRoleTitle,
 } from './linkedin-profile-parse.js';
-import {
-  normalizeLinkedInProfileUrl,
-  type LinkedInSearchHit,
-  type LinkedInUrlSearchResult,
-} from './serper-linkedin-search.js';
+import { normalizePeopleProfileUrl, resolveExaPeopleIncludeDomains } from './people-profile-url.js';
+import type { LinkedInSearchHit, LinkedInUrlSearchResult } from './serper-linkedin-search.js';
 
 const EXA_SEARCH = 'https://api.exa.ai/search';
 
@@ -43,7 +41,7 @@ export function buildExaPeopleSearchQuery(params: DiscoverySearchParams): string
   if (exclude.length) {
     parts.push(`not ${exclude.join(', ')} level`);
   }
-  parts.push('on LinkedIn');
+  parts.push('candidate profiles');
 
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
@@ -96,7 +94,7 @@ function personFromEntity(entities: unknown): Partial<LinkedInSearchHit> {
 
 function mapExaResult(row: Record<string, unknown>): LinkedInSearchHit | null {
   const link = typeof row.url === 'string' ? row.url : '';
-  const normalized = normalizeLinkedInProfileUrl(link);
+  const normalized = normalizePeopleProfileUrl(link);
   if (!normalized) return null;
 
   const pageTitle = typeof row.title === 'string' ? row.title : undefined;
@@ -148,7 +146,8 @@ export async function searchLinkedInProfilesWithExa(
   }
 
   const query = queryOverride?.trim() || buildExaPeopleSearchQuery(params);
-  const numResults = Math.max(1, Math.min(limit, 25));
+  const numResults = Math.max(1, Math.min(Math.max(limit * 2, limit), 25));
+  const includeDomains = resolveExaPeopleIncludeDomains();
 
   const res = await fetch(EXA_SEARCH, {
     method: 'POST',
@@ -160,7 +159,7 @@ export async function searchLinkedInProfilesWithExa(
       query,
       type: 'auto',
       category: 'people',
-      includeDomains: ['linkedin.com'],
+      ...(includeDomains?.length ? { includeDomains } : {}),
       numResults,
       contents: {
         highlights: { numSentences: 4, highlightsPerUrl: 4 },
@@ -201,7 +200,7 @@ export async function searchLinkedInProfilesWithExa(
 
   if (hits.length === 0) {
     throw new Error(
-      `No LinkedIn profiles found via Exa for: ${query}. Try refining the job description or location.`,
+      `No candidate profiles found via Exa for: ${query}. Try refining the job description or location.`,
     );
   }
 

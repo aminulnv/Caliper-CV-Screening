@@ -1,8 +1,9 @@
 /**
- * LinkedIn related-profile discovery.
+ * Related-profile discovery across professional networks and job boards.
  *
- * Pipeline: JD → AI keywords → Exa or Serper search → profile text from Exa
- * → optional Nubela enrich when Exa fields are thin → AI star scoring (when enabled)
+ * Pipeline: JD → AI keywords → Exa people search (LinkedIn + other boards)
+ * or Serper LinkedIn fallback → profile text from Exa → optional Nubela
+ * enrich for LinkedIn URLs when Exa fields are thin → AI star scoring
  */
 
 import type { WorkspaceKeys } from './model-router.js';
@@ -28,6 +29,11 @@ import {
   NeedsCountryError,
 } from '../lib/search-location.js';
 import type { SeniorityBand } from './seniority-match.js';
+import {
+  isLinkedInProfileUrl,
+  nameHintFromProfileUrl,
+  profileSourceFromUrl,
+} from './people-profile-url.js';
 import {
   normalizeLinkedInProfileUrl,
   parseSerperApiKeys,
@@ -63,6 +69,8 @@ export interface DiscoveredProfile {
   education: ProfileEducation[];
   /** Where structured profile fields came from. */
   dataSource: 'exa' | 'nubela' | 'search' | 'manual' | 'mock';
+  /** Site key for related_profiles.source (linkedin, indeed, github, …). */
+  source: string;
 }
 
 export interface DiscoveryOptions {
@@ -159,8 +167,11 @@ function profileFromSearchHit(
     'searchTitle' | 'snippet' | 'company' | 'location' | 'roleTitle' | 'profileText'
   >,
 ): DiscoveredProfile {
-  const slug = linkedInSlugFromUrl(url);
-  const name = (hit?.searchTitle && nameFromSerperTitle(hit.searchTitle)) || nameFromSlug(slug);
+  const slugHint = isLinkedInProfileUrl(url)
+    ? linkedInSlugFromUrl(url)
+    : nameHintFromProfileUrl(url);
+  const name =
+    (hit?.searchTitle && nameFromSerperTitle(hit.searchTitle)) || nameFromSlug(slugHint);
   const headline =
     sanitizeRoleTitle(hit?.roleTitle) ??
     sanitizeRoleTitle(hit?.searchTitle ? headlineFromSerperTitle(hit.searchTitle) : undefined);
@@ -169,7 +180,7 @@ function profileFromSearchHit(
   const profileSummary =
     hit?.profileText?.trim() ||
     hit?.snippet?.trim() ||
-    'Found via LinkedIn search.';
+    'Found via candidate search.';
 
   return {
     name,
@@ -182,6 +193,7 @@ function profileFromSearchHit(
     education: [],
     profileSummary,
     dataSource: hit?.profileText ? 'exa' : 'search',
+    source: profileSourceFromUrl(url),
   };
 }
 
@@ -291,6 +303,7 @@ function profileFromLinkedInData(data: Record<string, unknown>, url: string): Di
     education,
     profileSummary: buildProfileSummary(data, workExperience, education),
     dataSource: 'nubela',
+    source: 'linkedin',
   };
 }
 
@@ -335,6 +348,7 @@ function mockProfiles(jobTitle: string, jobDescription: string, limit: number): 
       .filter(Boolean)
       .join(' '),
     dataSource: 'mock' as const,
+    source: 'linkedin',
   }));
 }
 
@@ -364,7 +378,7 @@ async function searchForProfiles(
   if (!hasSerper) {
     throw new Error(
       tryExa && !hasExa
-        ? 'LinkedIn search is not configured. Add EXA_API_KEY or SERPER_API_KEY to the backend environment.'
+        ? 'Candidate search is not configured. Add EXA_API_KEY or SERPER_API_KEY to the backend environment.'
         : 'Serper is not configured. Add SERPER_API_KEY or SERPER_API_KEYS from https://serper.dev/api-keys.',
     );
   }
@@ -461,7 +475,7 @@ async function discoverFromJobDescription(opts: DiscoveryOptions, limit: number)
 
   if (hits.length === 0) {
     throw new Error(
-      `No LinkedIn profiles found for search: ${searchQuery}. Try adding location or skills to the job description.`,
+      `No candidate profiles found for search: ${searchQuery}. Try adding location or skills to the job description.`,
     );
   }
 
@@ -472,7 +486,11 @@ async function discoverFromJobDescription(opts: DiscoveryOptions, limit: number)
   for (const hit of hits) {
     let profile = profileFromSearchHit(hit.url, hit);
 
-    if (useNubelaFallback && exaProfileNeedsNubelaFallback(profile, hit)) {
+    if (
+      useNubelaFallback &&
+      isLinkedInProfileUrl(hit.url) &&
+      exaProfileNeedsNubelaFallback(profile, hit)
+    ) {
       const enriched = await fetchLinkedInProfile(hit.url, nubelaKey!);
       if (enriched) {
         console.info(
@@ -506,6 +524,7 @@ export async function discoverSimilarProfiles(opts: DiscoveryOptions): Promise<D
     const profiles = manualUrls.slice(0, limit).map((url) => ({
       ...profileFromSearchHit(url),
       dataSource: 'manual' as const,
+      source: 'linkedin',
     }));
     return { profiles, searchQuery: '(manual LinkedIn URLs)', urlsFound: manualUrls.length, searchProvider: 'manual' };
   }
