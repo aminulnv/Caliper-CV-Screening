@@ -290,6 +290,7 @@ export async function relatedProfilesRoutes(app: FastifyInstance) {
               profile_summary = EXCLUDED.profile_summary,
               discovery_id = EXCLUDED.discovery_id,
               discovered_at = now(),
+              source = EXCLUDED.source,
               alignment_stars = COALESCE(related_profiles.alignment_stars, EXCLUDED.alignment_stars),
               alignment_rationale = COALESCE(related_profiles.alignment_rationale, EXCLUDED.alignment_rationale)
           `;

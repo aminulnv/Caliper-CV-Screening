@@ -115,8 +115,8 @@ function sortProfiles(profiles: RelatedProfileRow[], sortBy: SortKey, jobName: s
   }
   if (sortBy === 'recent') {
     next.sort((a, b) => {
-      const aTs = Date.parse(a.created_at || a.discovered_at || '') || 0
-      const bTs = Date.parse(b.created_at || b.discovered_at || '') || 0
+      const aTs = Date.parse(a.discovered_at || a.created_at || '') || 0
+      const bTs = Date.parse(b.discovered_at || b.created_at || '') || 0
       return bTs - aTs
     })
     return next
@@ -258,6 +258,7 @@ function SearchPromptEditor({
       </div>
       <p className="related-profiles-query-field__hint muted">
         AI-recommended search terms — edit before running Suggest profiles.
+        Say “outside LinkedIn” to skip LinkedIn, or “outside LinkedIn as well” to mix other job boards.
       </p>
       <textarea
         id="related-profiles-search-prompt"
@@ -631,6 +632,7 @@ export function RelatedProfilesPane({
       })
       setProfiles(res.profiles)
       onProfilesChange?.(res.profiles.length)
+      setSortBy('recent')
       setDraftQuery(res.search_query)
       setQueryTouched(false)
       setLastSearchQuery(res.search_query)

@@ -17,7 +17,16 @@ import {
   sanitizeCompany,
   sanitizeRoleTitle,
 } from './linkedin-profile-parse.js';
-import { normalizePeopleProfileUrl, resolveExaPeopleIncludeDomains } from './people-profile-url.js';
+import {
+  linkedinSearchIntent,
+  queryForLinkedInExaSearch,
+  queryForOtherBoardsExaSearch,
+} from './linkedin-search-intent.js';
+import {
+  DEFAULT_EXA_PEOPLE_DOMAINS,
+  normalizePeopleProfileUrl,
+  resolveExaPeopleIncludeDomains,
+} from './people-profile-url.js';
 import type { LinkedInSearchHit, LinkedInUrlSearchResult } from './serper-linkedin-search.js';
 
 const EXA_SEARCH = 'https://api.exa.ai/search';
@@ -41,7 +50,9 @@ export function buildExaPeopleSearchQuery(params: DiscoverySearchParams): string
   if (exclude.length) {
     parts.push(`not ${exclude.join(', ')} level`);
   }
-  parts.push('candidate profiles');
+  parts.push(
+    'candidate profiles on LinkedIn and other job boards such as Indeed, Xing, Wellfound, and GitHub',
+  );
 
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
@@ -135,37 +146,17 @@ function mapExaResult(row: Record<string, unknown>): LinkedInSearchHit | null {
   };
 }
 
-export async function searchLinkedInProfilesWithExa(
-  params: DiscoverySearchParams,
-  limit: number,
-  queryOverride?: string,
-): Promise<LinkedInUrlSearchResult> {
-  const apiKey = exaApiKey();
-  if (!apiKey) {
-    throw new Error('EXA_API_KEY is not configured. Add it to the backend environment.');
-  }
-
-  const query = queryOverride?.trim() || buildExaPeopleSearchQuery(params);
-  const numResults = Math.max(1, Math.min(Math.max(limit * 2, limit), 25));
-  const includeDomains = resolveExaPeopleIncludeDomains();
-
+async function fetchExaResults(
+  apiKey: string,
+  body: Record<string, unknown>,
+): Promise<Record<string, unknown>[]> {
   const res = await fetch(EXA_SEARCH, {
     method: 'POST',
     headers: {
       'x-api-key': apiKey,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      query,
-      type: 'auto',
-      category: 'people',
-      ...(includeDomains?.length ? { includeDomains } : {}),
-      numResults,
-      contents: {
-        highlights: { numSentences: 4, highlightsPerUrl: 4 },
-        text: { maxCharacters: 4000 },
-      },
-    }),
+    body: JSON.stringify(body),
   });
 
   const raw = await res.text();
@@ -187,16 +178,137 @@ export async function searchLinkedInProfilesWithExa(
     throw new Error(`Exa search failed (${res.status}): ${errorMsg}`);
   }
 
-  const results = Array.isArray(data.results) ? data.results : [];
+  return Array.isArray(data.results) ? (data.results as Record<string, unknown>[]) : [];
+}
+
+function hitsFromExaRows(results: Record<string, unknown>[]): LinkedInSearchHit[] {
   const hits: LinkedInSearchHit[] = [];
   const seen = new Set<string>();
-
   for (const row of results) {
-    const hit = mapExaResult(row as Record<string, unknown>);
+    const hit = mapExaResult(row);
     if (!hit || seen.has(hit.url)) continue;
     seen.add(hit.url);
     hits.push(hit);
   }
+  return hits;
+}
+
+function isLinkedInHit(hit: LinkedInSearchHit): boolean {
+  try {
+    return new URL(hit.url).hostname.replace(/^www\./, '').toLowerCase().includes('linkedin.com');
+  } catch {
+    return false;
+  }
+}
+
+function mergeExaHits(
+  other: LinkedInSearchHit[],
+  linkedin: LinkedInSearchHit[],
+  limit: number,
+  intent: ReturnType<typeof linkedinSearchIntent>,
+): LinkedInSearchHit[] {
+  const seen = new Set<string>();
+  const out: LinkedInSearchHit[] = [];
+  const take = (hit: LinkedInSearchHit | undefined) => {
+    if (!hit || seen.has(hit.url) || out.length >= limit) return;
+    seen.add(hit.url);
+    out.push(hit);
+  };
+
+  if (intent === 'exclude') {
+    for (const hit of other) take(hit);
+    return out;
+  }
+  if (intent === 'linkedin-only') {
+    for (const hit of linkedin) take(hit);
+    return out;
+  }
+
+  let otherIndex = 0;
+  let linkedinIndex = 0;
+  while (out.length < limit && (otherIndex < other.length || linkedinIndex < linkedin.length)) {
+    if (otherIndex < other.length) take(other[otherIndex++]);
+    if (out.length >= limit) break;
+    if (linkedinIndex < linkedin.length) take(linkedin[linkedinIndex++]);
+  }
+  return out;
+}
+
+function otherBoardDomains(includeDomains: string[] | undefined): string[] {
+  const source = includeDomains ?? [...DEFAULT_EXA_PEOPLE_DOMAINS];
+  return source.filter((domain) => domain !== 'linkedin.com' && !domain.endsWith('.linkedin.com'));
+}
+
+export async function searchLinkedInProfilesWithExa(
+  params: DiscoverySearchParams,
+  limit: number,
+  queryOverride?: string,
+): Promise<LinkedInUrlSearchResult> {
+  const apiKey = exaApiKey();
+  if (!apiKey) {
+    throw new Error('EXA_API_KEY is not configured. Add it to the backend environment.');
+  }
+
+  const query = queryOverride?.trim() || buildExaPeopleSearchQuery(params);
+  const cap = Math.max(1, Math.min(Math.max(limit * 2, limit), 25));
+  const intent = linkedinSearchIntent(query);
+  const includeDomains = resolveExaPeopleIncludeDomains();
+  const otherDomains = otherBoardDomains(includeDomains);
+  const contents = {
+    highlights: { numSentences: 4, highlightsPerUrl: 4 },
+    text: { maxCharacters: 4000 },
+  };
+
+  const linkedinQuery = queryForLinkedInExaSearch(query) || query;
+  const otherQuery = queryForOtherBoardsExaSearch(query) || query;
+
+  const searches: Array<Promise<LinkedInSearchHit[]>> = [];
+
+  if (intent !== 'exclude') {
+    searches.push(
+      fetchExaResults(apiKey, {
+        query: linkedinQuery,
+        type: 'auto',
+        category: 'people',
+        includeDomains: ['linkedin.com'],
+        numResults: cap,
+        contents,
+      }).then(hitsFromExaRows),
+    );
+  } else {
+    searches.push(Promise.resolve([]));
+  }
+
+  if (intent !== 'linkedin-only') {
+    const otherBody: Record<string, unknown> = {
+      query: otherQuery,
+      type: 'auto',
+      excludeDomains: ['linkedin.com', 'lnkd.in'],
+      numResults: cap,
+      contents,
+    };
+    if (includeDomains !== undefined && otherDomains.length) {
+      otherBody.includeDomains = otherDomains;
+    }
+    searches.push(
+      fetchExaResults(apiKey, otherBody)
+        .then(hitsFromExaRows)
+        .catch((err) => {
+          if (intent === 'exclude') throw err;
+          console.warn(
+            '[discovery] non-LinkedIn Exa search failed:',
+            err instanceof Error ? err.message : err,
+          );
+          return [] as LinkedInSearchHit[];
+        }),
+    );
+  } else {
+    searches.push(Promise.resolve([]));
+  }
+
+  const [linkedinHits, otherHits] = await Promise.all(searches);
+  const otherOnly = otherHits.filter((hit) => !isLinkedInHit(hit));
+  const hits = mergeExaHits(otherOnly, linkedinHits, Math.max(1, Math.min(limit, 25)), intent);
 
   if (hits.length === 0) {
     throw new Error(
