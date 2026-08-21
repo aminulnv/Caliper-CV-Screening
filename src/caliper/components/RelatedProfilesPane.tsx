@@ -238,6 +238,9 @@ function SearchPromptEditor({
   needsCountry,
   selectedCountry,
   onCountryChange,
+  suggestDisabled,
+  suggestingProfiles,
+  onSuggest,
 }) {
   return (
     <div className="related-profiles-query-field">
@@ -293,27 +296,73 @@ function SearchPromptEditor({
           </p>
         </div>
       )}
-      <div id="related-profiles-search-prompt-hint" className="related-profiles-query-field__footer">
-        {suggesting ? (
-          <span className="related-profiles-query-field__status" role="status">
-            <span className="related-profiles-pane__pulse" aria-hidden />
-            Generating search terms…
-          </span>
-        ) : meta ? (
-          <div className="related-profiles-meta related-profiles-query-field__meta">
-            {meta.searchProvider && (
-              <span className="related-profiles-meta__pill">{meta.searchProvider}</span>
-            )}
-            {meta.locationScope && (
-              <span className="related-profiles-meta__pill">{meta.locationScope}</span>
-            )}
-            {meta.seniorityLevel && (
-              <span className="related-profiles-meta__pill" title="Target seniority band for this search">
-                {meta.seniorityLevel}
-              </span>
-            )}
-          </div>
-        ) : null}
+      <div id="related-profiles-search-prompt-hint" className="related-profiles-query-field__actions">
+        <div className="related-profiles-query-field__footer">
+          {suggesting ? (
+            <span className="related-profiles-query-field__status" role="status">
+              <span className="related-profiles-pane__pulse" aria-hidden />
+              Generating search terms…
+            </span>
+          ) : meta ? (
+            <div className="related-profiles-meta related-profiles-query-field__meta">
+              {meta.searchProvider && (
+                <span className="related-profiles-meta__pill">{meta.searchProvider}</span>
+              )}
+              {meta.locationScope && (
+                <span className="related-profiles-meta__pill">{meta.locationScope}</span>
+              )}
+              {meta.seniorityLevel && (
+                <span className="related-profiles-meta__pill" title="Target seniority band for this search">
+                  {meta.seniorityLevel}
+                </span>
+              )}
+            </div>
+          ) : null}
+        </div>
+        {onSuggest && (
+          <Btn
+            variant="primary"
+            icon="sparkle"
+            size="sm"
+            className="related-profiles-query-field__suggest"
+            disabled={suggestDisabled}
+            onClick={onSuggest}
+          >
+            {suggestingProfiles ? 'Finding profiles…' : 'Suggest profiles'}
+          </Btn>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const DISCOVER_STATUS_MESSAGES = [
+  'Searching LinkedIn…',
+  'Checking job boards…',
+  'Scanning GitHub…',
+  'Scoring fit to the job description…',
+]
+
+function DiscoveringOverlay({ active }) {
+  const [messageIndex, setMessageIndex] = React.useState(0)
+  React.useEffect(() => {
+    if (!active) return undefined
+    setMessageIndex(0)
+    const timer = window.setInterval(() => {
+      setMessageIndex((i) => (i + 1) % DISCOVER_STATUS_MESSAGES.length)
+    }, 2200)
+    return () => window.clearInterval(timer)
+  }, [active])
+  if (!active) return null
+  return (
+    <div className="related-profiles-discover-overlay" role="status" aria-live="polite" aria-busy="true">
+      <div className="related-profiles-discover-overlay__card">
+        <span className="related-profiles-pane__pulse related-profiles-discover-overlay__pulse" aria-hidden />
+        <Icon name="sparkle" size={18} />
+        <p className="related-profiles-discover-overlay__title">Finding profiles</p>
+        <p className="related-profiles-discover-overlay__message muted">
+          {DISCOVER_STATUS_MESSAGES[messageIndex]}
+        </p>
       </div>
     </div>
   )
@@ -779,15 +828,6 @@ export function RelatedProfilesPane({
                 disabled={discovering}
               />
             )}
-            <Btn
-              variant="primary"
-              icon="sparkle"
-              size="sm"
-              disabled={!hasDescription || discovering || suggesting || !draftQuery.trim()}
-              onClick={() => runDiscover()}
-            >
-              {discovering ? 'Finding profiles…' : 'Suggest profiles'}
-            </Btn>
           </div>
           <div className="card__body col related-profiles-toolbar__body">
             {!hasDescription && (
@@ -812,15 +852,27 @@ export function RelatedProfilesPane({
                 {draftQuery.trim() && !suggesting && (
                   <p className="related-profiles-toolbar__preview mono">{draftQuery}</p>
                 )}
-                <button
-                  type="button"
-                  className="related-profiles-toolbar__refine-toggle"
-                  onClick={() => setRefineOpen(true)}
-                  disabled={discovering}
-                >
-                  Refine search
-                  <Icon name="chevron-down" size={12} aria-hidden />
-                </button>
+                <div className="related-profiles-toolbar__compact-actions">
+                  <button
+                    type="button"
+                    className="related-profiles-toolbar__refine-toggle"
+                    onClick={() => setRefineOpen(true)}
+                    disabled={discovering}
+                  >
+                    Refine search
+                    <Icon name="chevron-down" size={12} aria-hidden />
+                  </button>
+                  <Btn
+                    variant="primary"
+                    icon="sparkle"
+                    size="sm"
+                    className="related-profiles-toolbar__suggest"
+                    disabled={!hasDescription || discovering || suggesting || !draftQuery.trim()}
+                    onClick={() => runDiscover()}
+                  >
+                    {discovering ? 'Finding profiles…' : 'Suggest profiles'}
+                  </Btn>
+                </div>
               </div>
             )}
             {hasDescription && refineOpen && (
@@ -852,15 +904,11 @@ export function RelatedProfilesPane({
                   needsCountry={needsCountry}
                   selectedCountry={selectedCountry}
                   onCountryChange={handleCountryChange}
+                  suggestDisabled={!hasDescription || discovering || suggesting || !draftQuery.trim()}
+                  suggestingProfiles={discovering}
+                  onSuggest={() => runDiscover()}
                 />
               </>
-            )}
-            {discovering && (
-              <div className="related-profiles-pane__status related-profiles-pane__status--active" role="status">
-                <span className="related-profiles-pane__pulse" aria-hidden />
-                <Icon name="sparkle" size={13} />
-                <span>Searching professional networks and job boards for matching profiles…</span>
-              </div>
             )}
             {showSearchMeta && !discovering && (
               <div className="related-profiles-pane__status related-profiles-pane__status--done" role="status">
@@ -906,6 +954,8 @@ export function RelatedProfilesPane({
         <div className="related-profiles-error" role="alert">{error}</div>
       )}
 
+      <div className="related-profiles-pane__results-wrap">
+        <DiscoveringOverlay active={discovering} />
       {loading ? (
         <RelatedProfilesLoading />
       ) : profiles.length === 0 ? (
@@ -1158,6 +1208,7 @@ export function RelatedProfilesPane({
           )}
         </div>
       )}
+      </div>
 
       <ConfirmModal
         open={Boolean(pendingRemove)}
@@ -1169,6 +1220,7 @@ export function RelatedProfilesPane({
         cancelLabel="Cancel"
         variant="danger"
       />
+
 
       <RelatedProfileDetailSheet
         profile={detailProfile}

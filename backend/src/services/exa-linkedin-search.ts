@@ -1,6 +1,6 @@
 /**
- * People discovery via Exa (semantic search) across job boards and
- * professional networks — LinkedIn plus Indeed, Xing, Wellfound, GitHub, etc.
+ * People discovery via Exa across LinkedIn, other job boards, and GitHub.
+ * Three parallel Exa passes with per-source quotas and hostname diversification.
  * https://docs.exa.ai/reference/search-api-guide-for-coding-agents
  */
 
@@ -18,9 +18,13 @@ import {
   sanitizeRoleTitle,
 } from './linkedin-profile-parse.js';
 import {
+  isTechRole,
   linkedinSearchIntent,
+  queryForGithubExaSearch,
   queryForLinkedInExaSearch,
   queryForOtherBoardsExaSearch,
+  sourceQuotas,
+  type SourceQuota,
 } from './linkedin-search-intent.js';
 import {
   DEFAULT_EXA_PEOPLE_DOMAINS,
@@ -47,11 +51,9 @@ export function buildExaPeopleSearchQuery(params: DiscoverySearchParams): string
   const parts: string[] = [subject];
   if (skills.length) parts.push(`with experience in ${skills.join(', ')}`);
   if (location) parts.push(`in ${location}`);
-  if (exclude.length) {
-    parts.push(`not ${exclude.join(', ')} level`);
-  }
+  if (exclude.length) parts.push(`not ${exclude.join(', ')} level`);
   parts.push(
-    'candidate profiles on LinkedIn and other job boards such as Indeed, Xing, Wellfound, and GitHub',
+    'candidate profiles on LinkedIn, job boards such as Indeed and Wellfound, and GitHub',
   );
 
   return parts.join(' ').replace(/\s+/g, ' ').trim();
@@ -128,7 +130,9 @@ function mapExaResult(row: Record<string, unknown>): LinkedInSearchHit | null {
   const roleTitle = merged.role;
   const company = merged.company;
   const location = normalizeLocation(
-    entityFields.location ?? parseLocationFromText(combinedText) ?? parseLocationFromText(pageTitle ?? ''),
+    entityFields.location ??
+      parseLocationFromText(combinedText) ??
+      parseLocationFromText(pageTitle ?? ''),
   );
 
   return {
@@ -193,51 +197,101 @@ function hitsFromExaRows(results: Record<string, unknown>[]): LinkedInSearchHit[
   return hits;
 }
 
-function isLinkedInHit(hit: LinkedInSearchHit): boolean {
+function hostnameOf(url: string): string {
   try {
-    return new URL(hit.url).hostname.replace(/^www\./, '').toLowerCase().includes('linkedin.com');
+    return new URL(url).hostname.replace(/^www\./, '').toLowerCase();
   } catch {
-    return false;
+    return '';
   }
 }
 
-function mergeExaHits(
-  other: LinkedInSearchHit[],
-  linkedin: LinkedInSearchHit[],
-  limit: number,
-  intent: ReturnType<typeof linkedinSearchIntent>,
-): LinkedInSearchHit[] {
-  const seen = new Set<string>();
+function isLinkedInHit(hit: LinkedInSearchHit): boolean {
+  return hostnameOf(hit.url).includes('linkedin.com');
+}
+
+function isGithubHit(hit: LinkedInSearchHit): boolean {
+  const host = hostnameOf(hit.url);
+  return host === 'github.com' || host.endsWith('.github.com');
+}
+
+/** Round-robin by hostname so one board (e.g. Xing) cannot fill the whole bucket. */
+export function diversifyByHostname(hits: LinkedInSearchHit[], limit: number): LinkedInSearchHit[] {
+  if (limit <= 0 || hits.length === 0) return [];
+  const buckets = new Map<string, LinkedInSearchHit[]>();
+  for (const hit of hits) {
+    const host = hostnameOf(hit.url) || 'unknown';
+    const list = buckets.get(host) ?? [];
+    list.push(hit);
+    buckets.set(host, list);
+  }
+  const queues = Array.from(buckets.values());
   const out: LinkedInSearchHit[] = [];
-  const take = (hit: LinkedInSearchHit | undefined) => {
-    if (!hit || seen.has(hit.url) || out.length >= limit) return;
-    seen.add(hit.url);
-    out.push(hit);
-  };
-
-  if (intent === 'exclude') {
-    for (const hit of other) take(hit);
-    return out;
-  }
-  if (intent === 'linkedin-only') {
-    for (const hit of linkedin) take(hit);
-    return out;
-  }
-
-  let otherIndex = 0;
-  let linkedinIndex = 0;
-  while (out.length < limit && (otherIndex < other.length || linkedinIndex < linkedin.length)) {
-    if (otherIndex < other.length) take(other[otherIndex++]);
-    if (out.length >= limit) break;
-    if (linkedinIndex < linkedin.length) take(linkedin[linkedinIndex++]);
+  const seen = new Set<string>();
+  let progressed = true;
+  while (out.length < limit && progressed) {
+    progressed = false;
+    for (const queue of queues) {
+      while (queue.length > 0 && out.length < limit) {
+        const hit = queue.shift()!;
+        if (seen.has(hit.url)) continue;
+        seen.add(hit.url);
+        out.push(hit);
+        progressed = true;
+        break;
+      }
+    }
   }
   return out;
 }
 
-function otherBoardDomains(includeDomains: string[] | undefined): string[] {
-  const source = includeDomains ?? [...DEFAULT_EXA_PEOPLE_DOMAINS];
-  return source.filter((domain) => domain !== 'linkedin.com' && !domain.endsWith('.linkedin.com'));
+export function mergeSourceHits(
+  linkedin: LinkedInSearchHit[],
+  boards: LinkedInSearchHit[],
+  github: LinkedInSearchHit[],
+  quotas: SourceQuota,
+): LinkedInSearchHit[] {
+  const seen = new Set<string>();
+  const out: LinkedInSearchHit[] = [];
+  const total = quotas.linkedin + quotas.boards + quotas.github;
+  const takeFrom = (pool: LinkedInSearchHit[], max: number) => {
+    let taken = 0;
+    for (const hit of pool) {
+      if (taken >= max || out.length >= total) break;
+      if (seen.has(hit.url)) continue;
+      seen.add(hit.url);
+      out.push(hit);
+      taken += 1;
+    }
+  };
+
+  takeFrom(github, quotas.github);
+  takeFrom(boards, quotas.boards);
+  takeFrom(linkedin, quotas.linkedin);
+
+  for (const hit of [...github, ...boards, ...linkedin]) {
+    if (out.length >= total) break;
+    if (seen.has(hit.url)) continue;
+    seen.add(hit.url);
+    out.push(hit);
+  }
+  return out;
 }
+
+function jobBoardDomains(includeDomains: string[] | undefined): string[] {
+  const source = includeDomains ?? [...DEFAULT_EXA_PEOPLE_DOMAINS];
+  return source.filter(
+    (domain) =>
+      domain !== 'linkedin.com' &&
+      !domain.endsWith('.linkedin.com') &&
+      domain !== 'github.com' &&
+      !domain.endsWith('.github.com'),
+  );
+}
+
+const EXA_CONTENTS = {
+  highlights: { numSentences: 4, highlightsPerUrl: 4 },
+  text: { maxCharacters: 4000 },
+};
 
 export async function searchLinkedInProfilesWithExa(
   params: DiscoverySearchParams,
@@ -250,65 +304,92 @@ export async function searchLinkedInProfilesWithExa(
   }
 
   const query = queryOverride?.trim() || buildExaPeopleSearchQuery(params);
-  const cap = Math.max(1, Math.min(Math.max(limit * 2, limit), 25));
   const intent = linkedinSearchIntent(query);
+  const tech = isTechRole(params.roleTitle, undefined, query);
+  const quotas = sourceQuotas(limit, intent, tech);
+  const fetchCap = Math.max(1, Math.min(Math.max(limit * 2, limit), 25));
   const includeDomains = resolveExaPeopleIncludeDomains();
-  const otherDomains = otherBoardDomains(includeDomains);
-  const contents = {
-    highlights: { numSentences: 4, highlightsPerUrl: 4 },
-    text: { maxCharacters: 4000 },
-  };
+  const boardDomains = jobBoardDomains(includeDomains);
 
   const linkedinQuery = queryForLinkedInExaSearch(query) || query;
-  const otherQuery = queryForOtherBoardsExaSearch(query) || query;
+  const boardsQuery = queryForOtherBoardsExaSearch(query) || query;
+  const githubQuery = queryForGithubExaSearch(query) || query;
 
-  const searches: Array<Promise<LinkedInSearchHit[]>> = [];
+  const linkedinPromise: Promise<LinkedInSearchHit[]> =
+    quotas.linkedin > 0
+      ? fetchExaResults(apiKey, {
+          query: linkedinQuery,
+          type: 'auto',
+          category: 'people',
+          includeDomains: ['linkedin.com'],
+          numResults: fetchCap,
+          contents: EXA_CONTENTS,
+        }).then(hitsFromExaRows)
+      : Promise.resolve([]);
 
-  if (intent !== 'exclude') {
-    searches.push(
-      fetchExaResults(apiKey, {
-        query: linkedinQuery,
-        type: 'auto',
-        category: 'people',
-        includeDomains: ['linkedin.com'],
-        numResults: cap,
-        contents,
-      }).then(hitsFromExaRows),
-    );
-  } else {
-    searches.push(Promise.resolve([]));
-  }
+  const boardsPromise: Promise<LinkedInSearchHit[]> =
+    quotas.boards > 0
+      ? (() => {
+          const body: Record<string, unknown> = {
+            query: boardsQuery,
+            type: 'auto',
+            excludeDomains: ['linkedin.com', 'lnkd.in', 'github.com'],
+            numResults: fetchCap,
+            contents: EXA_CONTENTS,
+          };
+          if (includeDomains !== undefined && boardDomains.length) {
+            body.includeDomains = boardDomains;
+          }
+          return fetchExaResults(apiKey, body)
+            .then(hitsFromExaRows)
+            .catch((err) => {
+              if (intent === 'exclude' && quotas.github === 0) throw err;
+              console.warn(
+                '[discovery] job-board Exa search failed:',
+                err instanceof Error ? err.message : err,
+              );
+              return [] as LinkedInSearchHit[];
+            });
+        })()
+      : Promise.resolve([]);
 
-  if (intent !== 'linkedin-only') {
-    const otherBody: Record<string, unknown> = {
-      query: otherQuery,
-      type: 'auto',
-      excludeDomains: ['linkedin.com', 'lnkd.in'],
-      numResults: cap,
-      contents,
-    };
-    if (includeDomains !== undefined && otherDomains.length) {
-      otherBody.includeDomains = otherDomains;
-    }
-    searches.push(
-      fetchExaResults(apiKey, otherBody)
-        .then(hitsFromExaRows)
-        .catch((err) => {
-          if (intent === 'exclude') throw err;
-          console.warn(
-            '[discovery] non-LinkedIn Exa search failed:',
-            err instanceof Error ? err.message : err,
-          );
-          return [] as LinkedInSearchHit[];
-        }),
-    );
-  } else {
-    searches.push(Promise.resolve([]));
-  }
+  const githubPromise: Promise<LinkedInSearchHit[]> =
+    quotas.github > 0
+      ? fetchExaResults(apiKey, {
+          query: githubQuery,
+          type: 'auto',
+          includeDomains: ['github.com'],
+          excludeDomains: ['linkedin.com', 'lnkd.in'],
+          numResults: fetchCap,
+          contents: EXA_CONTENTS,
+        })
+          .then(hitsFromExaRows)
+          .catch((err) => {
+            console.warn(
+              '[discovery] GitHub Exa search failed:',
+              err instanceof Error ? err.message : err,
+            );
+            return [] as LinkedInSearchHit[];
+          })
+      : Promise.resolve([]);
 
-  const [linkedinHits, otherHits] = await Promise.all(searches);
-  const otherOnly = otherHits.filter((hit) => !isLinkedInHit(hit));
-  const hits = mergeExaHits(otherOnly, linkedinHits, Math.max(1, Math.min(limit, 25)), intent);
+  const [linkedinRaw, boardsRaw, githubRaw] = await Promise.all([
+    linkedinPromise,
+    boardsPromise,
+    githubPromise,
+  ]);
+
+  const linkedinHits = linkedinRaw.filter(isLinkedInHit);
+  const boardsHits = diversifyByHostname(
+    boardsRaw.filter((hit) => !isLinkedInHit(hit) && !isGithubHit(hit)),
+    Math.max(quotas.boards * 2, quotas.boards),
+  );
+  const githubHits = githubRaw.filter(isGithubHit);
+
+  const hits = mergeSourceHits(linkedinHits, boardsHits, githubHits, quotas).slice(
+    0,
+    Math.max(1, Math.min(limit, 25)),
+  );
 
   if (hits.length === 0) {
     throw new Error(

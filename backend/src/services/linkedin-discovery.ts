@@ -17,6 +17,11 @@ import {
 import { buildExaPeopleSearchQuery } from './exa-linkedin-search.js';
 import { searchLinkedInProfilesWithExa, exaApiKey } from './exa-linkedin-search.js';
 import {
+  appendOpenSourceSection,
+  enrichGithubProfile,
+  githubLoginFromUrl,
+} from './github-profile-enrich.js';
+import {
   headlineFromPageTitle,
   nameFromPageTitle,
   normalizeLocation,
@@ -497,6 +502,26 @@ async function discoverFromJobDescription(opts: DiscoveryOptions, limit: number)
           `[discovery] Nubela fallback for ${hit.url} (Exa fields: title=${Boolean(profile.title)}, company=${Boolean(profile.company)}, summary=${profile.profileSummary.length} chars)`,
         );
         profile = enriched;
+      }
+    }
+
+    if (githubLoginFromUrl(hit.url)) {
+      try {
+        const github = await enrichGithubProfile(hit.url);
+        if (github) {
+          profile = {
+            ...profile,
+            company: profile.company || github.company,
+            location: profile.location || github.location,
+            profileSummary: appendOpenSourceSection(profile.profileSummary, github.sectionMarkdown),
+            source: 'github',
+          };
+        }
+      } catch (err) {
+        console.warn(
+          `[discovery] GitHub enrich failed for ${hit.url}:`,
+          err instanceof Error ? err.message : err,
+        );
       }
     }
 

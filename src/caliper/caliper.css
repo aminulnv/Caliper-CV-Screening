@@ -2950,10 +2950,19 @@ button.wiz__step {
   border-radius: var(--radius);
 }
 
+/* Recruitee HTML often ships inline dark colors — force theme tokens so body
+   text stays readable on dark surfaces. */
 .job-desc-html {
   font-size: 13px;
   line-height: 1.6;
-  color: var(--ink-soft);
+  color: var(--ink-soft) !important;
+}
+
+/* :where() keeps specificity low so heading/link rules below can win. */
+.job-desc-html :where(*:not(a)) {
+  color: var(--ink-soft) !important;
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 .job-desc-html p,
@@ -2964,14 +2973,31 @@ button.wiz__step {
 
 .job-desc-html h1,
 .job-desc-html h2,
-.job-desc-html h3 {
+.job-desc-html h3,
+.job-desc-html h4,
+.job-desc-html strong,
+.job-desc-html b {
+  color: var(--ink) !important;
+}
+
+.job-desc-html h1,
+.job-desc-html h2,
+.job-desc-html h3,
+.job-desc-html h4 {
   font-size: 14px;
   font-weight: 600;
   margin: 1em 0 0.5em;
-  color: var(--ink);
 }
 
-.job-desc-html ul {
+.job-desc-html a {
+  color: var(--brand-primary-ink, var(--brand-primary)) !important;
+  text-decoration: underline;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.job-desc-html ul,
+.job-desc-html ol {
   padding-left: 1.25em;
 }
 
@@ -5456,12 +5482,12 @@ button.wiz__step {
   color: var(--on-brand);
 }
 
-/* ─── Job editor layout ─────────────────────────────────────── */
+/* ─── Job editor layout (base; detailed Overview rules later) ─ */
 .overview-pane-grid {
   display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 24px;
-  align-items: flex-start;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.9fr);
+  gap: 20px;
+  align-items: start;
 }
 .job-editor-tabs {
   display: flex;
@@ -7697,21 +7723,29 @@ button.wiz__step {
   margin-bottom: 20px;
 }
 
-/* Title on the left, status chips pinned right; meta row and the primary
-   action sit on the line below. */
+/* Badges above the title; primary Run screening CTA pins to the title row
+   top-right so it stays discoverable without crowding the meta tiles. */
+.job-detail-hero__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
 .job-detail-hero__titlerow {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .job-detail-hero__main {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: 20px;
   flex-wrap: wrap;
   min-width: 0;
@@ -7838,20 +7872,12 @@ button.wiz__step {
   color: var(--muted);
 }
 
-.job-detail-hero__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  flex-shrink: 0;
-  padding-top: 6px;
-}
-
 .job-detail-hero__actions {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
-  align-items: flex-end;
+  align-items: flex-start;
+  padding-top: 4px;
 }
 
 .run-screening-locked {
@@ -8048,9 +8074,155 @@ button.wiz__step {
 
 .overview-pane-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.9fr);
   gap: 20px;
   align-items: start;
+}
+
+.overview-pane-grid__main,
+.overview-pane-grid__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.overview-pane-grid__aside {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 8px;
+}
+
+/* Scrollable job description — keeps Overview usable for long Recruitee HTML. */
+.jobs-panel--job-desc {
+  display: flex;
+  flex-direction: column;
+  max-height: min(72vh, 760px);
+  min-height: 280px;
+}
+
+.jobs-panel--job-desc .jobs-panel__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.job-desc-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+}
+
+.jobs-panel--ready .overview-ready__copy {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.overview-ready__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.overview-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overview-facts__row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.overview-facts__label {
+  font-size: 11px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--muted);
+}
+
+.overview-facts__value {
+  font-size: 12.5px;
+  color: var(--ink);
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.overview-stat-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.overview-stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg, var(--radius));
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color var(--motion-fast, 120ms ease),
+    background var(--motion-fast, 120ms ease);
+}
+
+.overview-stat-tile:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+}
+
+.overview-stat-tile__value {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.overview-stat-tile__label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.overview-runs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px;
+  text-align: center;
+}
+
+.overview-runs-empty__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.overview-runs-empty__copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-width: 32ch;
 }
 
 .run-sheet {
@@ -8220,6 +8392,12 @@ button.wiz__step {
 
   .overview-pane-grid {
     grid-template-columns: 1fr;
+  }
+
+  .overview-pane-grid__aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -9351,3 +9529,88 @@ button.wiz__step {
   .screening-loading__bar-fill { width: 100%; opacity: 0.5; }
 }
 
+/* Talent Suggest UX — prompt footer CTA + discovering overlay */
+.related-profiles-query-field__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.related-profiles-query-field__suggest {
+  margin-left: auto;
+}
+
+.related-profiles-toolbar__compact-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.related-profiles-toolbar__suggest {
+  margin-left: auto;
+}
+
+.related-profiles-pane__results-wrap {
+  position: relative;
+  min-height: 160px;
+}
+
+.related-profiles-discover-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--surface, #fff) 55%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.related-profiles-discover-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 20px 28px;
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+  max-width: 320px;
+}
+
+.related-profiles-discover-overlay__title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.related-profiles-discover-overlay__message {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.related-profiles-discover-overlay__pulse {
+  margin-bottom: 4px;
+}
+
+.related-profiles-detail__section--opensource .related-profiles-detail__opensource-list {
+  margin: 8px 0 0;
+  padding-left: 1.1rem;
+}
+
+.related-profiles-detail__opensource-list li {
+  margin: 0.35rem 0;
+}
+
+.related-profiles-detail__opensource-head {
+  margin-bottom: 0.25rem;
+}

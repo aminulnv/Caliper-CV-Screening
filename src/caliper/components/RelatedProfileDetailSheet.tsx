@@ -9,6 +9,7 @@ import {
   displayTitle,
 } from '@/lib/linkedin-profile-display'
 import { foundOnLabel, openProfileCta } from '@/lib/profile-source'
+import { extractOpenSourceSection, parseOpenSourceBullets } from '@/lib/open-source-section'
 
 function profileField(profile: RelatedProfileRow, snake: string, camel: string) {
   return profile[snake] ?? profile[camel] ?? null
@@ -74,7 +75,12 @@ export function RelatedProfileDetailSheet({
   const location = displayLocation(profileField(profile, 'location', 'location'), summary)
   const rationale = profileField(profile, 'alignment_rationale', 'alignmentRationale')
   const stars = profileField(profile, 'alignment_stars', 'alignmentStars')
-  const background = rationale || displayBackground(summary)
+  const { background: summaryBackground, openSource } = extractOpenSourceSection(summary)
+  const openSourceParts = openSource ? parseOpenSourceBullets(openSource) : null
+  const background =
+    rationale ||
+    displayBackground(summaryBackground) ||
+    displayBackground(summary)
 
   return (
     <div className="related-profiles-detail" onClick={onClose} role="presentation">
@@ -124,10 +130,29 @@ export function RelatedProfileDetailSheet({
               {background && background !== '—' ? background : 'No summary available for this profile.'}
             </p>
           </section>
-          {rationale && summary && rationale !== summary && (
+          {openSourceParts && (
+            <section className="related-profiles-detail__section related-profiles-detail__section--opensource">
+              <h3 className="related-profiles-detail__section-title">Open source</h3>
+              {openSourceParts.header && (
+                <p className="related-profiles-detail__text related-profiles-detail__opensource-head">
+                  {openSourceParts.header}
+                </p>
+              )}
+              {openSourceParts.bullets.length > 0 ? (
+                <ul className="related-profiles-detail__opensource-list">
+                  {openSourceParts.bullets.map((bullet) => (
+                    <li key={bullet}>{bullet}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="related-profiles-detail__text">{openSource}</p>
+              )}
+            </section>
+          )}
+          {rationale && summaryBackground && rationale !== summaryBackground && rationale !== summary && (
             <section className="related-profiles-detail__section">
               <h3 className="related-profiles-detail__section-title">Profile summary</h3>
-              <p className="related-profiles-detail__text">{displayBackground(summary)}</p>
+              <p className="related-profiles-detail__text">{displayBackground(summaryBackground)}</p>
             </section>
           )}
           {stars != null && rationale && (

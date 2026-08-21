@@ -15,6 +15,7 @@ import { RelatedProfilesPane } from '@/caliper/components/RelatedProfilesPane'
 import { JobDetailMeta } from '@/caliper/components/jobs/JobDetailMeta'
 import { JobTabNav } from '@/caliper/components/jobs/JobTabNav'
 import { JobsPanel } from '@/caliper/components/jobs/JobsPanel'
+import { withViewTransition } from '@/lib/view-transition'
 import {
   Icon,
   Badge,
@@ -338,16 +339,20 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
           Jobs
         </button>
 
+        <div className="job-detail-hero__badges">
+          {profile.source === 'recruitee'
+            ? <Badge tone="info"><Icon name="database" size={11} aria-hidden /> Recruitee · {profile.sourceRef}</Badge>
+            : <Badge tone="ghost"><Icon name="edit" size={11} aria-hidden /> Manually added</Badge>}
+          <Badge tone={profile.status === 'open' ? 'ok' : 'ghost'} dot={profile.status === 'open'}>
+            {profile.status === 'open' ? 'Open' : profile.status === 'closed' ? 'Closed' : 'Archived'}
+          </Badge>
+          <span className="job-detail-hero__id mono" title={profile.id}>{profile.id}</span>
+        </div>
+
         <div className="job-detail-hero__titlerow">
           <h1 className="job-detail-hero__title">{jobTitle}</h1>
-          <div className="job-detail-hero__badges">
-            {profile.source === 'recruitee'
-              ? <Badge tone="info"><Icon name="database" size={11} aria-hidden /> Recruitee · {profile.sourceRef}</Badge>
-              : <Badge tone="ghost"><Icon name="edit" size={11} aria-hidden /> Manually added</Badge>}
-            <Badge tone={profile.status === 'open' ? 'ok' : 'ghost'} dot={profile.status === 'open'}>
-              {profile.status === 'open' ? 'Open' : profile.status === 'closed' ? 'Closed' : 'Archived'}
-            </Badge>
-            <span className="job-detail-hero__id mono" title={profile.id}>{profile.id}</span>
+          <div className="job-detail-hero__actions">
+            <RunScreeningBtn canEdit={canEdit} onClick={() => onOpenRunSheet && onOpenRunSheet()} />
           </div>
         </div>
 
@@ -358,9 +363,6 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
             runsCount={runsCount}
             lastUpdated={profile.lastUpdated}
           />
-          <div className="job-detail-hero__actions">
-            <RunScreeningBtn canEdit={canEdit} onClick={() => onOpenRunSheet && onOpenRunSheet()} />
-          </div>
         </div>
       </header>
 
@@ -414,11 +416,25 @@ function ProfileTabs({
   onSaveProfile, saveState, isHero,
   go, onOpenRunSheet, criteriaGenState, onGenerateCriteria, canEdit = true,
 }) {
-  const [tab, setTab] = React.useState(() => resolveProfileTab(initialTab));
+  const [tab, setTabState] = React.useState(() => resolveProfileTab(initialTab));
   const [calibration, setCalibration] = React.useState(null);
 
+  const setTab = React.useCallback((next) => {
+    withViewTransition(() => {
+      setTabState(next);
+      try {
+        const url = new URL(window.location.href);
+        if (next === 'overview') url.searchParams.delete('tab');
+        else url.searchParams.set('tab', next);
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      } catch {
+        // ignore URL sync failures
+      }
+    });
+  }, []);
+
   React.useLayoutEffect(() => {
-    setTab(resolveProfileTab(initialTab));
+    setTabState(resolveProfileTab(initialTab));
   }, [profile.id, initialTab]);
 
   React.useEffect(() => {
@@ -612,19 +628,22 @@ function ProfileTabs({
         }}
       />
 
+      <div className="job-tab-panel" style={{ viewTransitionName: 'job-tab-panel' }}>
       {tab === 'overview' && (
         <OverviewPane
           profile={profile}
           desc={desc}
           setDesc={setDesc}
-          savedMustHave={profile.mustHave}
-          savedNiceToHave={profile.niceToHave}
-          savedRedFlags={profile.redFlags}
+          savedMustHave={mh}
+          savedNiceToHave={nh}
+          savedRedFlags={rf}
           screeningModel={screeningModel}
           runsToShow={runsToShow}
           go={go}
           canEdit={canEdit}
           onGoToCriteria={() => setTab('criteria')}
+          onGoToCandidates={() => setTab('candidates')}
+          onOpenRunSheet={onOpenRunSheet}
         />
       )}
       {tab === 'criteria' && (
@@ -689,6 +708,7 @@ function ProfileTabs({
           onGoToOverview={() => setTab('overview')}
         />
       )}
+      </div>
     </>
   );
 }
