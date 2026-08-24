@@ -1,4 +1,5 @@
 import React from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import type { RecruiteeApplicant, RecruiteePipelineStage } from '@/services/api';
 import { Icon } from '@/caliper/ui';
 import { RecruiteeEvalBadge } from '@/caliper/components/RecruiteeEvalBadge';
@@ -90,6 +91,176 @@ export type ApplicantDispositionOverlay = {
   target_stage_name?: string | null;
   recruitee_sync_status?: string | null;
 };
+
+const CARD_ESTIMATE_PX = 108;
+const VIRTUALIZE_THRESHOLD = 40;
+
+function ApplicantCard({
+  applicant: a,
+  pipelineView,
+  disposition,
+  onView,
+}: {
+  applicant: RecruiteeApplicant;
+  pipelineView: PipelineView;
+  disposition?: ApplicantDispositionOverlay;
+  onView: (applicant: RecruiteeApplicant) => void;
+}) {
+  const age = formatRelativeDays(a.created_at);
+  return (
+    <article className="cand-card">
+      <div className="cand-card__top">
+        <ApplicantAvatar name={a.name || 'Unknown'} photoUrl={a.photo_url} />
+        <div className="cand-card__main">
+          <div className="cand-card__name-row">
+            <div className="cand-card__name">{a.name || 'Unknown'}</div>
+            {disposition && (
+              <DispositionBadge
+                disposition={disposition.disposition}
+                targetStageName={disposition.target_stage_name}
+                syncStatus={disposition.recruitee_sync_status}
+                compact
+                recruiteePipeline
+              />
+            )}
+            {age && pipelineView === 'qualified' && (
+              <span className={`cand-card__age${age === 'NEW' ? ' is-new' : ''}`}>
+                {age}
+              </span>
+            )}
+          </div>
+          {pipelineView === 'disqualified' && a.disqualify_reason && (
+            <div className="cand-card__disqualify">
+              <Icon name="ban" size={11} />
+              {a.disqualify_reason}
+            </div>
+          )}
+          <div className="cand-card__meta">
+            <span className="cand-card__loc">
+              {a.location ? (
+                <>
+                  <Icon name="map-pin" size={11} />
+                  {a.location}
+                </>
+              ) : (
+                '—'
+              )}
+            </span>
+            {pipelineView === 'qualified' && (
+              <button
+                type="button"
+                className="cand-card__cv"
+                onClick={() => onView(a)}
+                aria-label={`View CV for ${a.name || 'applicant'}`}
+              >
+                <Icon name="eye" size={11} /> CV
+              </button>
+            )}
+          </div>
+          {a.evaluation_score != null && (
+            <div className="cand-card__eval-row">
+              <RecruiteeEvalBadge score={a.evaluation_score} />
+            </div>
+          )}
+        </div>
+      </div>
+      {pipelineView === 'disqualified' && a.cv_url && (
+        <div className="cand-card__footer">
+          <button
+            type="button"
+            className="cand-card__cv"
+            onClick={() => onView(a)}
+            aria-label={`View CV for ${a.name || 'applicant'}`}
+          >
+            <Icon name="eye" size={11} /> CV
+          </button>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function PipelineColumnBody({
+  items,
+  pipelineView,
+  dispositionByApplicantId,
+  onView,
+}: {
+  items: RecruiteeApplicant[];
+  pipelineView: PipelineView;
+  dispositionByApplicantId?: Map<string, ApplicantDispositionOverlay>;
+  onView: (applicant: RecruiteeApplicant) => void;
+}) {
+  const parentRef = React.useRef<HTMLDivElement>(null);
+  const shouldVirtualize = items.length > VIRTUALIZE_THRESHOLD;
+  const virtualizer = useVirtualizer({
+    count: shouldVirtualize ? items.length : 0,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => CARD_ESTIMATE_PX,
+    overscan: 8,
+    enabled: shouldVirtualize,
+  });
+
+  if (items.length === 0) {
+    return (
+      <div className="cand-col__body">
+        <div className="cand-col__empty">No applicants</div>
+      </div>
+    );
+  }
+
+  if (!shouldVirtualize) {
+    return (
+      <div className="cand-col__body">
+        {items.map((a) => (
+          <ApplicantCard
+            key={a.id}
+            applicant={a}
+            pipelineView={pipelineView}
+            disposition={dispositionByApplicantId?.get(String(a.id))}
+            onView={onView}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="cand-col__body cand-col__body--virtual" ref={parentRef}>
+      <div
+        className="cand-col__virtual-spacer"
+        style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
+      >
+        {virtualizer.getVirtualItems().map((row) => {
+          const a = items[row.index];
+          return (
+            <div
+              key={a.id}
+              className="cand-col__virtual-row"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${row.start}px)`,
+                paddingBottom: 8,
+              }}
+              ref={virtualizer.measureElement}
+              data-index={row.index}
+            >
+              <ApplicantCard
+                applicant={a}
+                pipelineView={pipelineView}
+                disposition={dispositionByApplicantId?.get(String(a.id))}
+                onView={onView}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function RecruiteePipelineBoard({
   stages,
@@ -188,87 +359,12 @@ export function RecruiteePipelineBoard({
               )
             )}
           </header>
-          <div className="cand-col__body">
-            {items.length === 0 ? (
-              <div className="cand-col__empty">No applicants</div>
-            ) : (
-              items.map((a) => {
-                const age = formatRelativeDays(a.created_at);
-                const caliperDisposition = dispositionByApplicantId?.get(String(a.id));
-                return (
-                  <article className="cand-card" key={a.id}>
-                    <div className="cand-card__top">
-                      <ApplicantAvatar name={a.name || 'Unknown'} photoUrl={a.photo_url} />
-                      <div className="cand-card__main">
-                        <div className="cand-card__name-row">
-                          <div className="cand-card__name">{a.name || 'Unknown'}</div>
-                          {caliperDisposition && (
-                            <DispositionBadge
-                              disposition={caliperDisposition.disposition}
-                              targetStageName={caliperDisposition.target_stage_name}
-                              syncStatus={caliperDisposition.recruitee_sync_status}
-                              compact
-                              recruiteePipeline
-                            />
-                          )}
-                          {age && pipelineView === 'qualified' && (
-                            <span className={`cand-card__age${age === 'NEW' ? ' is-new' : ''}`}>
-                              {age}
-                            </span>
-                          )}
-                        </div>
-                        {pipelineView === 'disqualified' && a.disqualify_reason && (
-                          <div className="cand-card__disqualify">
-                            <Icon name="ban" size={11} />
-                            {a.disqualify_reason}
-                          </div>
-                        )}
-                        <div className="cand-card__meta">
-                          <span className="cand-card__loc">
-                            {a.location ? (
-                              <>
-                                <Icon name="map-pin" size={11} />
-                                {a.location}
-                              </>
-                            ) : (
-                              '—'
-                            )}
-                          </span>
-                          {pipelineView === 'qualified' && (
-                            <button
-                              type="button"
-                              className="cand-card__cv"
-                              onClick={() => onView(a)}
-                              aria-label={`View CV for ${a.name || 'applicant'}`}
-                            >
-                              <Icon name="eye" size={11} /> CV
-                            </button>
-                          )}
-                        </div>
-                        {a.evaluation_score != null && (
-                          <div className="cand-card__eval-row">
-                            <RecruiteeEvalBadge score={a.evaluation_score} />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    {pipelineView === 'disqualified' && a.cv_url && (
-                      <div className="cand-card__footer">
-                        <button
-                          type="button"
-                          className="cand-card__cv"
-                          onClick={() => onView(a)}
-                          aria-label={`View CV for ${a.name || 'applicant'}`}
-                        >
-                          <Icon name="eye" size={11} /> CV
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                );
-              })
-            )}
-          </div>
+          <PipelineColumnBody
+            items={items}
+            pipelineView={pipelineView}
+            dispositionByApplicantId={dispositionByApplicantId}
+            onView={onView}
+          />
         </section>
       ))}
     </div>

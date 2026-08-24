@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { CvViewer } from '@/caliper/components/CvViewer'
 import {
   RecruiteePipelineBoard,
@@ -19,6 +20,120 @@ import {
   Segmented,
   PageEmpty,
 } from '@/caliper/ui'
+
+const LIST_ROW_PX = 44
+const LIST_VIRTUALIZE_THRESHOLD = 40
+
+function ApplicantListRows({
+  items,
+  pipelineView,
+  listColSpan,
+  onView,
+}) {
+  const parentRef = React.useRef(null)
+  const shouldVirtualize = items.length > LIST_VIRTUALIZE_THRESHOLD
+  const virtualizer = useVirtualizer({
+    count: shouldVirtualize ? items.length : 0,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => LIST_ROW_PX,
+    overscan: 12,
+    enabled: shouldVirtualize,
+  })
+
+  if (!shouldVirtualize) {
+    return items.map((a) => (
+      <tr key={a.id}>
+        <td>
+          <div style={{ fontWeight: 500, fontSize: 13.5 }}>{a.name || 'Unknown'}</div>
+        </td>
+        <td className="muted">{a.location || '—'}</td>
+        <td>
+          <RecruiteeEvalBadge score={a.evaluation_score} inline />
+        </td>
+        {pipelineView === 'disqualified' && (
+          <td>
+            {a.disqualify_reason ? (
+              <span className="cand-card__disqualify cand-card__disqualify--inline">
+                {a.disqualify_reason}
+              </span>
+            ) : (
+              <span className="muted">—</span>
+            )}
+          </td>
+        )}
+        <td onClick={(e) => e.stopPropagation()}>
+          <Btn size="sm" variant="ghost" icon="eye" onClick={() => onView(a)}>
+            View
+          </Btn>
+        </td>
+      </tr>
+    ))
+  }
+
+  return (
+    <tr>
+      <td colSpan={listColSpan} style={{ padding: 0 }}>
+        <div
+          ref={parentRef}
+          className="pipeline-list-virtual"
+          style={{ maxHeight: 420, overflowY: 'auto' }}
+        >
+          <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
+            {virtualizer.getVirtualItems().map((row) => {
+              const a = items[row.index]
+              return (
+                <div
+                  key={a.id}
+                  data-index={row.index}
+                  ref={virtualizer.measureElement}
+                  className="pipeline-list-virtual__row"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${row.start}px)`,
+                    display: 'grid',
+                    gridTemplateColumns: pipelineView === 'disqualified'
+                      ? 'minmax(0,1fr) 160px 88px 200px 100px'
+                      : 'minmax(0,1fr) 160px 88px 100px',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 14px',
+                    borderBottom: '1px solid var(--line)',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <div style={{ fontWeight: 500, fontSize: 13.5 }}>{a.name || 'Unknown'}</div>
+                  <div className="muted">{a.location || '—'}</div>
+                  <div>
+                    <RecruiteeEvalBadge score={a.evaluation_score} inline />
+                  </div>
+                  {pipelineView === 'disqualified' && (
+                    <div>
+                      {a.disqualify_reason ? (
+                        <span className="cand-card__disqualify cand-card__disqualify--inline">
+                          {a.disqualify_reason}
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </div>
+                  )}
+                  <div>
+                    <Btn size="sm" variant="ghost" icon="eye" onClick={() => onView(a)}>
+                      View
+                    </Btn>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </td>
+    </tr>
+  )
+}
 
 function RecruiteeCvModal({ candidateId, candidateName, onClose }) {
   React.useEffect(() => {
@@ -335,38 +450,12 @@ function JobCandidatesPane({
                           </td>
                         </tr>
                       ) : (
-                        items.map((a) => (
-                          <tr key={a.id}>
-                            <td>
-                              <div style={{ fontWeight: 500, fontSize: 13.5 }}>{a.name || 'Unknown'}</div>
-                            </td>
-                            <td className="muted">{a.location || '—'}</td>
-                            <td>
-                              <RecruiteeEvalBadge score={a.evaluation_score} inline />
-                            </td>
-                            {pipelineView === 'disqualified' && (
-                              <td>
-                                {a.disqualify_reason ? (
-                                  <span className="cand-card__disqualify cand-card__disqualify--inline">
-                                    {a.disqualify_reason}
-                                  </span>
-                                ) : (
-                                  <span className="muted">—</span>
-                                )}
-                              </td>
-                            )}
-                            <td onClick={(e) => e.stopPropagation()}>
-                              <Btn
-                                size="sm"
-                                variant="ghost"
-                                icon="eye"
-                                onClick={() => setCvPreview({ id: a.id, name: a.name || 'Applicant' })}
-                              >
-                                View
-                              </Btn>
-                            </td>
-                          </tr>
-                        ))
+                        <ApplicantListRows
+                          items={items}
+                          pipelineView={pipelineView}
+                          listColSpan={listColSpan}
+                          onView={(a) => setCvPreview({ id: a.id, name: a.name || 'Applicant' })}
+                        />
                       )}
                     </React.Fragment>
                   ))}

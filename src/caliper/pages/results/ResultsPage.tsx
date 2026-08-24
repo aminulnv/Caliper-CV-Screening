@@ -424,7 +424,27 @@ function ResultsPage({ tweaks, route, go }) {
           flashDisposition(candidateIds);
         } else {
           setDispositionSuccess(baseLabel);
-          showToast({ message: baseLabel, tone: 'ok' });
+          const previous = candidateSnapshot?.find((c) => c.id === candidateIds[0]);
+          showToast({
+            message: baseLabel,
+            tone: 'ok',
+            actionLabel: previous?.disposition ? 'Undo' : undefined,
+            onAction: previous?.disposition
+              ? () => {
+                  dismissToast();
+                  void applyDisposition(
+                    candidateIds,
+                    {
+                      disposition: previous.disposition,
+                      target_stage_id: previous.target_stage_id ?? null,
+                      target_stage_name: previous.target_stage_name ?? null,
+                      note: previous.disposition_note ?? undefined,
+                    },
+                    false,
+                  );
+                }
+              : undefined,
+          });
           flashDisposition(candidateIds);
         }
       } else {

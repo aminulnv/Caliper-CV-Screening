@@ -21,7 +21,9 @@ function smtpConfig() {
     user,
     pass,
     from,
-    tlsInsecure: process.env.SMTP_TLS_INSECURE === '1' || process.env.SMTP_TLS_INSECURE === 'true',
+    tlsInsecure:
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.SMTP_TLS_INSECURE === '1' || process.env.SMTP_TLS_INSECURE === 'true'),
   };
 }
 

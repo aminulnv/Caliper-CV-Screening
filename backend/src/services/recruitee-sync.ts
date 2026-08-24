@@ -1,5 +1,5 @@
 import { isPlatformRecruiteeConfigured } from '../config/recruitee.js';
-import { sql } from './db.js';
+import { sql, withRlsBypass } from './db.js';
 import { writeAuditLogDirect } from '../middleware/audit.js';
 import { fetchRecruiteeJobs } from './recruitee.js';
 import { getRecruiteeCredentials } from './workspace.js';
@@ -127,6 +127,7 @@ export type ScheduledRecruiteeSyncStats = {
 
 /** Background sync for every workspace with Recruitee configured. */
 export async function runScheduledRecruiteeJobSync(): Promise<ScheduledRecruiteeSyncStats> {
+  return withRlsBypass(async () => {
   const workspaceIds = await workspacesWithRecruitee();
   let workspacesFailed = 0;
   let totalOffers = 0;
@@ -145,4 +146,5 @@ export async function runScheduledRecruiteeJobSync(): Promise<ScheduledRecruitee
     workspacesFailed,
     totalOffers,
   };
+  });
 }

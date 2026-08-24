@@ -1,6 +1,7 @@
 // @ts-nocheck
 import React from 'react'
 import { Icon } from '@/caliper/ui'
+import { ProgressBar } from '@/components/ui/progress-bar'
 
 export function ScreeningLoadingScreen({ jobName, queued = false }) {
   const title = queued ? 'Screening queued' : 'Screening in progress'
@@ -22,8 +23,13 @@ export function ScreeningLoadingScreen({ jobName, queued = false }) {
       <div className="screening-loading__title">{title}</div>
       <p className="screening-loading__sub">{sub}</p>
 
-      <div className="screening-loading__bar" aria-hidden="true">
-        <span className="screening-loading__bar-fill" />
+      <div className="screening-loading__progress">
+        <ProgressBar
+          value={null}
+          label={queued ? 'Waiting in queue' : 'Scoring candidates'}
+          pendingLabel={queued ? 'Queued' : 'Working'}
+          completeLabel="Complete"
+        />
       </div>
 
       <div className="screening-loading__skeletons" aria-hidden="true">

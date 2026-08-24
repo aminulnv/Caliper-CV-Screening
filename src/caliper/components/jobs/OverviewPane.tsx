@@ -2,7 +2,8 @@
 import React from 'react'
 import { labelForModel } from '@/lib/screening-models'
 import { JobsPanel } from '@/caliper/components/jobs/JobsPanel'
-import { Btn, Icon, RunScreeningBtn, RunStatusBadge } from '@/caliper/ui'
+import { Btn, Icon, RunStatusBadge } from '@/caliper/ui'
+import { ProgressBar } from '@/components/ui/progress-bar'
 
 function looksLikeHtml(text) {
   return typeof text === 'string' && /<[a-z][\s\S]*>/i.test(text)
@@ -20,7 +21,6 @@ function OverviewPane({
   go,
   onGoToCriteria,
   onGoToCandidates,
-  onOpenRunSheet,
   canEdit = true,
 }) {
   const recentRuns = (runsToShow ?? []).slice(0, 5)
@@ -78,17 +78,16 @@ function OverviewPane({
         >
           <p className="overview-ready__copy muted">
             {criteriaCount > 0
-              ? `${criteriaCount} screening criteria ready. Start a run when you want to score CVs.`
-              : 'Add criteria first, then run screening to score applicants.'}
+              ? `${criteriaCount} screening criteria ready. Use Run screening in the header when you want to score CVs.`
+              : 'Add criteria first, then use Run screening in the header to score applicants.'}
           </p>
-          <div className="overview-ready__actions">
-            {criteriaCount === 0 && canEdit ? (
+          {criteriaCount === 0 && canEdit ? (
+            <div className="overview-ready__actions">
               <Btn size="sm" variant="ghost" icon="sliders" onClick={() => onGoToCriteria?.()}>
                 Add criteria
               </Btn>
-            ) : null}
-            <RunScreeningBtn canEdit={canEdit} onClick={() => onOpenRunSheet?.()} />
-          </div>
+            </div>
+          ) : null}
         </JobsPanel>
 
         <JobsPanel icon="info" title="Quick facts">
@@ -150,13 +149,6 @@ function OverviewPane({
           title="Recent runs"
           sub="Latest screening runs for this job."
           flush
-          actions={
-            canEdit ? (
-              <Btn size="sm" variant="ghost" onClick={() => onOpenRunSheet?.()}>
-                Run screening
-              </Btn>
-            ) : null
-          }
         >
           {recentRuns.length === 0 ? (
             <div className="overview-runs-empty">
@@ -164,14 +156,9 @@ function OverviewPane({
               <p className="overview-runs-empty__title">No runs yet</p>
               <p className="muted overview-runs-empty__copy">
                 {canEdit
-                  ? 'Start a screening run to score CVs against this job.'
+                  ? 'Use Run screening in the header to score CVs against this job.'
                   : 'Editors and admins can start screening runs for this job.'}
               </p>
-              {canEdit ? (
-                <Btn size="sm" variant="primary" icon="play" onClick={() => onOpenRunSheet?.()}>
-                  Run screening
-                </Btn>
-              ) : null}
             </div>
           ) : (
             recentRuns.map((r, i) => (
@@ -197,7 +184,15 @@ function OverviewPane({
                   <span className="mono tnum" style={{ fontSize: 13 }}>{r.date}</span>
                   <span className="muted" style={{ fontSize: 13 }}>· {r.cvs} CVs</span>
                 </div>
-                {r.scoreRange ? (
+                {r.status === 'in_progress' || r.status === 'queued' ? (
+                  <div className="overview-run-row__progress" onClick={(e) => e.stopPropagation()}>
+                    <ProgressBar
+                      value={null}
+                      label={r.status === 'queued' ? 'Queued' : 'Scoring'}
+                      pendingLabel={r.status === 'queued' ? 'Waiting' : 'Working'}
+                    />
+                  </div>
+                ) : r.scoreRange ? (
                   <div className="row" style={{ marginTop: 6, gap: 6 }}>
                     <span className="mono tnum" style={{ fontSize: 12 }}>{r.scoreRange[0]}</span>
                     <span

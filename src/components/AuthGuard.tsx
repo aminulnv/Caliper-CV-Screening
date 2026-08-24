@@ -1,8 +1,8 @@
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import Login from '@/pages/Login'
 import AccessDenied from '@/pages/AccessDenied'
 
-function SessionLoading() {
+export function SessionLoading() {
   return (
     <div
       className="access-denied__loading"
@@ -19,7 +19,7 @@ function SessionLoading() {
   )
 }
 
-function SessionUnavailable({
+export function SessionUnavailable({
   message,
   onRetry,
 }: {
@@ -66,6 +66,7 @@ function SessionUnavailable({
   )
 }
 
+/** Signed-in app only. Unauthenticated visitors are sent to the marketing landing. */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, loading, accessStatus, sessionError, refreshSession } = useAuth()
 
@@ -74,7 +75,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    return <Login />
+    return <Navigate to="/" replace />
   }
 
   if (accessStatus === 'loading') {
@@ -95,4 +96,36 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>
+}
+
+/** If the visitor is already an active member, send them into Jobs. */
+export function RedirectIfSignedIn({ children }: { children: React.ReactNode }) {
+  const { user, loading, accessStatus, sessionError, refreshSession } = useAuth()
+
+  if (loading) {
+    return <SessionLoading />
+  }
+
+  if (!user) {
+    return <>{children}</>
+  }
+
+  if (accessStatus === 'loading') {
+    return <SessionLoading />
+  }
+
+  if (accessStatus === 'unavailable') {
+    return (
+      <SessionUnavailable
+        message={sessionError ?? 'Request failed'}
+        onRetry={() => void refreshSession()}
+      />
+    )
+  }
+
+  if (accessStatus === 'denied') {
+    return <AccessDenied />
+  }
+
+  return <Navigate to="/jobs" replace />
 }

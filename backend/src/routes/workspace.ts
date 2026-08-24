@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { authenticate, verifyGoogleJwt, upsertUserFromIdentity, NO_WORKSPACE_ACCESS } from '../middleware/auth.js';
+import { restoreRequestSql } from '../middleware/request-db.js';
 import { requireRole } from '../middleware/rbac.js';
-import { sql } from '../services/db.js';
+import { sql, setAppIdentity } from '../services/db.js';
 import {
   resolveWorkspaceAccess,
   countWorkspaceAdmins,
@@ -67,10 +68,12 @@ function formatInvite(row: Record<string, unknown>) {
 
 export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
   app.get('/me', async (req, reply) => {
+    restoreRequestSql(req);
     const identity = await verifyGoogleJwt(req, reply);
     if (!identity) return;
 
     try {
+      await setAppIdentity({ userId: identity.sub, userEmail: identity.email });
       await upsertUserFromIdentity(identity);
       const access = await resolveWorkspaceAccess(identity.sub, identity.email);
 
@@ -83,6 +86,12 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           },
         });
       }
+
+      await setAppIdentity({
+        userId: identity.sub,
+        userEmail: identity.email,
+        workspaceId: access.workspaceId,
+      });
 
       const [workspace] = await sql`
         SELECT id, name FROM workspaces WHERE id = ${access.workspaceId} LIMIT 1

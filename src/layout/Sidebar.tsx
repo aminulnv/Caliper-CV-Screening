@@ -1,37 +1,37 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import { SidebarBrand } from './SidebarBrand'
 import { SidebarNav } from './SidebarNav'
 import { SidebarProfile, type SidebarAccount } from './SidebarProfile'
 import type { BrandConfig, NavItem } from './types'
+import {
+  SidebarExpandProvider,
+  SIDEBAR_WIDTH_COLLAPSED_PX,
+  SIDEBAR_WIDTH_EXPANDED_PX,
+  SIDEBAR_WIDTH_SPRING,
+  useSidebarExpand,
+} from './SidebarExpandContext'
 
 export interface SidebarProps {
   navItems: NavItem[]
   brand: BrandConfig
   account: SidebarAccount
-  /** Appended to the primary nav list. */
   bottomNavItem?: NavItem
-  /** Rendered above the footer tools (e.g. workspace switcher). */
   bottomContent?: ReactNode
-  /** Footer tools row, typically the notification bell. */
   toolsSlot?: ReactNode
   languageLabel?: string
   onLanguageClick?: () => void
-  /** Head-aligned control: collapse on desktop, close on the mobile drawer. */
   headAction?: ReactNode
-  /** Drawer slides over the content and closes when a link is followed. */
   variant?: 'fixed' | 'drawer'
   isOpen?: boolean
   onNavigate?: () => void
+  /** Desktop hover rail: collapsed until pointer enters the sidebar. */
+  hoverExpand?: boolean
 }
 
-/**
- * Workspace chrome: brand, primary nav, and the account footer.
- *
- * Owns its own full-viewport height (see .app-shell-sidebar) so the footer
- * stays reachable no matter how tall the routed page grows — only the nav list
- * scrolls internally.
- */
-export function Sidebar({
+const LEAVE_DELAY_MS = 90
+
+function SidebarChrome({
   navItems,
   brand,
   account,
@@ -44,22 +44,60 @@ export function Sidebar({
   variant = 'fixed',
   isOpen = true,
   onNavigate,
+  hoverExpand = false,
 }: SidebarProps) {
   const isDrawer = variant === 'drawer'
+  const reducedMotion = useReducedMotion()
+  const expandCtx = useSidebarExpand()
+  const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const hoverExpanded = hoverExpand && !isDrawer && expandCtx?.expanded
+  const isExpanded = isDrawer || reducedMotion || !hoverExpand || hoverExpanded
+
+  const clearLeaveTimer = () => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current)
+      leaveTimerRef.current = null
+    }
+  }
+
+  const handleMouseEnter = () => {
+    if (!hoverExpand || isDrawer || !expandCtx) return
+    clearLeaveTimer()
+    expandCtx.setHovered(true)
+  }
+
+  const handleMouseLeave = () => {
+    if (!hoverExpand || isDrawer || !expandCtx) return
+    clearLeaveTimer()
+    leaveTimerRef.current = setTimeout(() => {
+      expandCtx.setHovered(false)
+      leaveTimerRef.current = null
+    }, LEAVE_DELAY_MS)
+  }
+
+  const widthPx = isExpanded ? SIDEBAR_WIDTH_EXPANDED_PX : SIDEBAR_WIDTH_COLLAPSED_PX
 
   return (
-    <aside
+    <motion.aside
       className={[
         'app-shell-sidebar',
         isDrawer ? 'app-shell-sidebar--drawer' : '',
         isDrawer && isOpen ? 'is-open' : '',
+        hoverExpand && !isDrawer ? 'app-shell-sidebar--hover-rail' : '',
+        isExpanded ? 'is-expanded' : 'is-collapsed',
       ].filter(Boolean).join(' ')}
       aria-label="Application"
       aria-hidden={isDrawer ? !isOpen : undefined}
+      initial={false}
+      animate={{ width: isDrawer ? undefined : widthPx }}
+      transition={reducedMotion ? { duration: 0 } : SIDEBAR_WIDTH_SPRING}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <div className="app-shell-sidebar__head">
         <SidebarBrand brand={brand} onNavigate={onNavigate} />
-        {headAction}
+        {isExpanded && headAction}
       </div>
 
       <div className="app-shell-sidebar__nav">
@@ -71,11 +109,11 @@ export function Sidebar({
       </div>
 
       <div className="app-shell-sidebar__footer">
-        {bottomContent}
+        {isExpanded && bottomContent}
         <div className="app-shell-sidebar__account">
           <SidebarProfile {...account} />
           <div className="app-shell-sidebar__tools">
-            {languageLabel != null && onLanguageClick && (
+            {languageLabel != null && onLanguageClick && isExpanded && (
               <button type="button" className="shell-icon-btn" onClick={onLanguageClick}>
                 {languageLabel}
               </button>
@@ -84,6 +122,20 @@ export function Sidebar({
           </div>
         </div>
       </div>
-    </aside>
+    </motion.aside>
+  )
+}
+
+export function Sidebar(props: SidebarProps) {
+  const needsProvider = props.hoverExpand && props.variant !== 'drawer'
+
+  if (!needsProvider) {
+    return <SidebarChrome {...props} />
+  }
+
+  return (
+    <SidebarExpandProvider>
+      <SidebarChrome {...props} />
+    </SidebarExpandProvider>
   )
 }

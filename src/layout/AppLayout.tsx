@@ -1,6 +1,5 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { PanelLeft } from 'lucide-react'
 import { AppNavBar } from './AppNavBar'
 import { ContentHeader } from './TopBar'
 import { useBreakpoint } from './useBreakpoint'
@@ -8,16 +7,6 @@ import type { AppLayoutConfig, NavItem } from './types'
 import { applyBrandTheme } from '@/config/brand-theme'
 import { assets } from '@/config/assets'
 import { usePageTitle } from '@/caliper/PageTitleContext'
-
-const SIDEBAR_HIDDEN_KEY = 'caliper.sidebar.hidden'
-
-function readSidebarHidden(): boolean {
-  try {
-    return localStorage.getItem(SIDEBAR_HIDDEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 interface AppLayoutProps extends AppLayoutConfig {
   banner?: React.ReactNode
@@ -60,24 +49,10 @@ export function AppLayout({
   const location = useLocation()
   const { isMobile } = useBreakpoint()
   const { title: pageTitleOverride } = usePageTitle()
-  const [sidebarHidden, setSidebarHidden] = useState(readSidebarHidden)
 
   useEffect(() => {
     applyBrandTheme(assets.layoutBackgroundValue)
   }, [])
-
-  const setHidden = useCallback((hidden: boolean) => {
-    setSidebarHidden(hidden)
-    try {
-      localStorage.setItem(SIDEBAR_HIDDEN_KEY, hidden ? '1' : '0')
-    } catch {
-      /* ignore */
-    }
-  }, [])
-
-  const toggleSidebar = useCallback(() => {
-    setHidden(!sidebarHidden)
-  }, [setHidden, sidebarHidden])
 
   const isFullScreen = fullScreenPaths.some(
     (p) => location.pathname === p || location.pathname.startsWith(p + '/'),
@@ -105,15 +80,12 @@ export function AppLayout({
     )
   }
 
-  const desktopSidebarHidden = !isMobile && sidebarHidden
-
   return (
     <div
       className={[
         'app-shell',
         'app-shell--sidebar',
         isMobile ? 'app-shell--mobile' : '',
-        desktopSidebarHidden ? 'app-shell--sidebar-hidden' : '',
       ].filter(Boolean).join(' ')}
     >
       {banner}
@@ -131,8 +103,6 @@ export function AppLayout({
         onLanguageClick={onLanguageClick}
         showSettingsLink={showSettingsLink}
         isMobile={isMobile}
-        sidebarHidden={desktopSidebarHidden}
-        onToggleSidebar={toggleSidebar}
       />
       <div className="app-shell-body">
         {!hideContentHeader && (
@@ -141,20 +111,7 @@ export function AppLayout({
             titleIcon={titleIcon}
             centerSlot={topBarCenterSlot}
             searchPlaceholder={searchPlaceholder}
-            showSidebarReveal={desktopSidebarHidden}
-            onRevealSidebar={() => setHidden(false)}
           />
-        )}
-        {hideContentHeader && desktopSidebarHidden && (
-          <button
-            type="button"
-            className="app-shell-sidebar-reveal app-shell-sidebar-reveal--floating"
-            onClick={() => setHidden(false)}
-            aria-label="Show sidebar"
-            title="Show sidebar"
-          >
-            <PanelLeft size={16} strokeWidth={2} />
-          </button>
         )}
         <main className={`app-shell-main${isMobile ? ' app-shell-main--mobile' : ''}`}>
           <Outlet />

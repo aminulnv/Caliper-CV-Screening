@@ -31,6 +31,16 @@ function resolveDatabaseUrl() {
 const databaseUrl = resolveDatabaseUrl();
 
 function resolveSsl() {
+  if (process.env.NODE_ENV === 'production') {
+    if (process.env.DATABASE_SSL === 'false') {
+      console.error('DATABASE_SSL=false is not allowed in production');
+      process.exit(1);
+    }
+    if (process.env.DATABASE_TLS_INSECURE === 'true') {
+      console.error('DATABASE_TLS_INSECURE is not allowed in production');
+      process.exit(1);
+    }
+  }
   if (process.env.DATABASE_SSL === 'false') return false;
   const needsTls =
     process.env.DATABASE_SSL === 'true' ||
@@ -44,6 +54,12 @@ const sql = postgres(databaseUrl, {
   ssl: resolveSsl(),
   max: 1,
 });
+
+try {
+  await sql`SELECT set_config('app.rls_bypass', 'on', false)`;
+} catch {
+  /* GUC always exists; ignore if the session cannot set it yet */
+}
 
 const migrations = [
   './migrate-rds.sql',
@@ -68,6 +84,7 @@ const migrations = [
   './migrate-cv-quality.sql',
   './migrate-run-share-user-id.sql',
   './migrate-repair-failed-shares.sql',
+  './migrate-rls.sql',
 ];
 
 let failed = false;

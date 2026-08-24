@@ -59,6 +59,8 @@ These are baked into the static bundle at **build** time. Rebuild the frontend i
 | `S3_BUCKET` | Yes | CV storage bucket |
 | `DEFAULT_WORKSPACE_ID` | Yes | UUID for new SSO users |
 | `CORS_ORIGIN` | Yes (prod) | Frontend origin, e.g. `https://caliper.example.com` |
+| `ALLOWED_IP_CIDRS` | No | Comma-separated CIDRs for internal-tool IP allowlisting. Unset allows any client; production logs a warning |
+| `DATABASE_SSL` / `DATABASE_TLS_INSECURE` | No | Local/dev only. **Refused in production** — RDS TLS with certificate verification is required |
 | `AWS_REGION` | No | Default `ap-south-1` |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | If not using IAM role | S3 access |
 | `PORT` | No | Default `3001` |

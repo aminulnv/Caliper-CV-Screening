@@ -1,4 +1,4 @@
-import { sql } from './db.js';
+import { sql, setAppIdentity } from './db.js';
 import type { UserRole } from '../types/index.js';
 import { alertInviteAccepted } from './alerting.js';
 
@@ -59,6 +59,8 @@ export async function resolveWorkspaceAccess(
     const inviteId = invite.id as string;
     const invitedBy = (invite.invitedBy ?? invite.invited_by) as string;
 
+    await setAppIdentity({ userId: sub, userEmail: normalizedEmail, workspaceId });
+
     await sql.begin(async (tx) => {
       await tx`
         INSERT INTO user_roles (user_id, workspace_id, role)
@@ -96,6 +98,7 @@ export async function resolveWorkspaceAccess(
   if (isBootstrapAdmin(normalizedEmail)) {
     const defaultWorkspaceId = process.env.DEFAULT_WORKSPACE_ID?.trim();
     if (defaultWorkspaceId) {
+      await setAppIdentity({ userId: sub, userEmail: normalizedEmail, workspaceId: defaultWorkspaceId });
       await sql`
         INSERT INTO user_roles (user_id, workspace_id, role)
         VALUES (${sub}, ${defaultWorkspaceId}, 'admin')

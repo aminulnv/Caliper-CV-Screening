@@ -266,6 +266,23 @@
     width var(--duration-slow) var(--ease-emphasized);
 }
 
+/* Hover-expand sidebar rail */
+.app-shell-sidebar--hover-rail .shell-nav__link,
+.app-shell-sidebar--hover-rail .shell-profile-trigger,
+.app-shell-sidebar--hover-rail .shell-icon-btn {
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast),
+    border-color var(--motion-fast),
+    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-shell-sidebar--hover-rail .shell-nav__label,
+.app-shell-sidebar--hover-rail .app-shell-brand__text,
+.app-shell-sidebar--hover-rail .shell-profile-trigger__meta {
+  will-change: transform, opacity, filter;
+}
+
 .app-shell-content-header__title {
   animation: motion-rise-in var(--duration-base) var(--ease-emphasized) both;
 }
@@ -351,6 +368,13 @@
     transform: none !important;
   }
 
+  .jobs-hub__status--glow .jobs-hub__status-dot,
+  .jobs-hub__status--glow .jobs-hub__status-label {
+    animation: none !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+
   .ui-btn:hover:not(:disabled),
   .ui-btn:active:not(:disabled),
   .confirm-modal__btn:hover:not(:disabled),
@@ -388,5 +412,25 @@
   .runs-list-card:active,
   .jobs-list-card:active {
     transform: none !important;
+  }
+}
+
+@supports (view-transition-name: none) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+  }
+
+  ::view-transition-old(job-tab-panel),
+  ::view-transition-new(job-tab-panel) {
+    animation-duration: 160ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

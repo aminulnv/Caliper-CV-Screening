@@ -1,10 +1,10 @@
 // @ts-nocheck
 import React from 'react'
+import { AlertTriangle, Briefcase, Play, Users } from 'lucide-react'
 
 /**
- * Dataset overview for the Jobs page — numbers first, one coverage bar each.
- * Counts describe the whole job list, not the active filter, so they stay
- * stable while the user filters and the "missing criteria" card stays actionable.
+ * Dataset overview for the Jobs page — Nodus-style metric cards.
+ * Counts describe the whole job list, not the active filter.
  */
 export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterChange }) {
   const { openCount, totalApplicants, totalRuns, needsCriteria } = kpis
@@ -22,7 +22,12 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
   return (
     <div className="pro-kpi" role="group" aria-label="Jobs overview">
       <div className="pro-kpi__cell">
-        <div className="pro-kpi__label">Open roles</div>
+        <div className="pro-kpi__top">
+          <div className="pro-kpi__label">Open roles</div>
+          <span className="pro-kpi__icon" aria-hidden>
+            <Briefcase size={16} strokeWidth={1.75} />
+          </span>
+        </div>
         <div className="pro-kpi__value">{openCount.toLocaleString()}</div>
         <div className="pro-kpi__foot">
           {jobs > 0 && <div className="pro-kpi__hint">{openPct}% of {jobs}</div>}
@@ -33,7 +38,12 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
       </div>
 
       <div className="pro-kpi__cell">
-        <div className="pro-kpi__label">Applicants</div>
+        <div className="pro-kpi__top">
+          <div className="pro-kpi__label">Applicants</div>
+          <span className="pro-kpi__icon" aria-hidden>
+            <Users size={16} strokeWidth={1.75} />
+          </span>
+        </div>
         <div className="pro-kpi__value">{totalApplicants.toLocaleString()}</div>
         <div className="pro-kpi__foot">
           <div className="pro-kpi__hint">Across Recruitee roles</div>
@@ -41,7 +51,12 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
       </div>
 
       <div className="pro-kpi__cell">
-        <div className="pro-kpi__label">Screening runs</div>
+        <div className="pro-kpi__top">
+          <div className="pro-kpi__label">Screening runs</div>
+          <span className="pro-kpi__icon" aria-hidden>
+            <Play size={16} strokeWidth={1.75} />
+          </span>
+        </div>
         <div className="pro-kpi__value">{totalRuns.toLocaleString()}</div>
         <div className="pro-kpi__foot">
           <div className="pro-kpi__hint">{lastRun ? `Last run ${lastRun}` : 'No runs yet'}</div>
@@ -55,7 +70,12 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
           onClick={toggleMissing}
           aria-pressed={filteringMissing}
         >
-          <div className="pro-kpi__label">Missing criteria</div>
+          <div className="pro-kpi__top">
+            <div className="pro-kpi__label">Missing criteria</div>
+            <span className="pro-kpi__icon" aria-hidden>
+              <AlertTriangle size={16} strokeWidth={1.75} />
+            </span>
+          </div>
           <div className="pro-kpi__value">{needsCriteria.toLocaleString()}</div>
           <div className="pro-kpi__foot pro-kpi__foot--split">
             <div>
@@ -71,7 +91,12 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
         </button>
       ) : (
         <div className="pro-kpi__cell">
-          <div className="pro-kpi__label">Missing criteria</div>
+          <div className="pro-kpi__top">
+            <div className="pro-kpi__label">Missing criteria</div>
+            <span className="pro-kpi__icon" aria-hidden>
+              <AlertTriangle size={16} strokeWidth={1.75} />
+            </span>
+          </div>
           <div className="pro-kpi__value">{needsCriteria.toLocaleString()}</div>
           <div className="pro-kpi__foot">
             <div className="pro-kpi__hint">All jobs ready to screen</div>

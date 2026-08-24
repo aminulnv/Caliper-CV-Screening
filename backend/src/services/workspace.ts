@@ -3,7 +3,7 @@ import {
   getPlatformRecruiteeBaseUrl,
   isPlatformRecruiteeConfigured,
 } from '../config/recruitee.js';
-import { sql } from './db.js';
+import { sql, withRlsBypass } from './db.js';
 import { decryptKey, encryptKey } from './key-manager.js';
 import type { WorkspaceKeys } from './model-router.js';
 import type { WorkspaceSettings } from '../types/index.js';
@@ -82,7 +82,8 @@ export async function ensurePlatformRecruiteeInWorkspace(): Promise<void> {
   const apiKey = getPlatformRecruiteeApiKey();
   if (!workspaceId || !baseUrl || !apiKey) return;
 
-  await sql`
+  await withRlsBypass(async () => {
+    await sql`
     INSERT INTO workspace_settings (workspace_id, recruitee_base_url, recruitee_key_enc)
     VALUES (${workspaceId}, ${baseUrl}, ${encryptKey(apiKey)})
     ON CONFLICT (workspace_id) DO UPDATE SET
@@ -90,4 +91,5 @@ export async function ensurePlatformRecruiteeInWorkspace(): Promise<void> {
       recruitee_key_enc = EXCLUDED.recruitee_key_enc,
       updated_at = NOW()
   `;
+  });
 }

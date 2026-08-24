@@ -110,7 +110,9 @@ export async function candidatesRoutes(app: FastifyInstance) {
              rc.cv_storage_path, rc.recruitee_applicant_id
       FROM run_candidates rc
       JOIN screening_runs sr ON rc.run_id = sr.id
-      WHERE rc.id = ${req.params.id} AND sr.workspace_id = ${req.workspaceId}
+      WHERE rc.id = ${req.params.id}
+        AND sr.workspace_id = ${req.workspaceId}
+        AND ${screeningRunAccessible(req.userId)}
     `;
     if (!candidate) return reply.status(404).send({ error: 'Candidate not found' });
 
@@ -124,12 +126,12 @@ export async function candidatesRoutes(app: FastifyInstance) {
     `;
 
     const formatted = formatRunCandidateRow(candidate as Record<string, unknown>);
-    const cvStoragePath = formatted.cv_storage_path;
+    const { cv_storage_path: cvStoragePath, ...candidatePublic } = formatted;
     const recruiteeApplicantId = formatted.recruitee_applicant_id;
 
     return {
       candidate: {
-        ...formatted,
+        ...candidatePublic,
         has_cv: Boolean(cvStoragePath || recruiteeApplicantId),
       },
       evaluations: evaluations.map((e) => ({
@@ -280,7 +282,9 @@ export async function candidatesRoutes(app: FastifyInstance) {
         JOIN run_candidates rc ON ce.candidate_id = rc.id
         JOIN screening_runs sr ON rc.run_id = sr.id
         LEFT JOIN job_criteria jc ON ce.criterion_id = jc.id
-        WHERE ce.id = ${req.params.id} AND sr.workspace_id = ${req.workspaceId}
+        WHERE ce.id = ${req.params.id}
+          AND sr.workspace_id = ${req.workspaceId}
+          AND ${screeningRunAccessible(req.userId)}
       `;
       if (!evalRow) return reply.status(404).send({ error: 'Evaluation not found' });
 
@@ -339,7 +343,9 @@ export async function candidatesRoutes(app: FastifyInstance) {
         JOIN run_candidates rc ON ce.candidate_id = rc.id
         JOIN screening_runs sr ON rc.run_id = sr.id
         LEFT JOIN job_criteria jc ON ce.criterion_id = jc.id
-        WHERE ce.id = ${req.params.id} AND sr.workspace_id = ${req.workspaceId}
+        WHERE ce.id = ${req.params.id}
+          AND sr.workspace_id = ${req.workspaceId}
+          AND ${screeningRunAccessible(req.userId)}
       `;
       if (!evalRow) return reply.status(404).send({ error: 'Evaluation not found' });
 

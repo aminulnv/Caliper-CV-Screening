@@ -1,4 +1,4 @@
-import { sql } from './db.js';
+import { sql, withRlsBypass } from './db.js';
 import { storage } from './storage.js';
 
 const DEFAULT_CV_RETENTION_DAYS = 90;
@@ -115,6 +115,7 @@ async function purgeExpiredRuns(
 
 /** Purge expired CV files and screening runs for all workspaces. Safe to run on a schedule. */
 export async function runRetentionCleanup(): Promise<RetentionCleanupStats> {
+  return withRlsBypass(async () => {
   const stats: RetentionCleanupStats = {
     workspacesProcessed: 0,
     cvFilesDeleted: 0,
@@ -140,4 +141,5 @@ export async function runRetentionCleanup(): Promise<RetentionCleanupStats> {
   }
 
   return stats;
+  });
 }

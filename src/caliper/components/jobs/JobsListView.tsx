@@ -7,14 +7,13 @@ import {
   PageEmpty,
   PageToolbar,
   PageToolbarSearch,
-  DataTable,
   RunScreeningBtn,
   Segmented,
 } from '@/caliper/ui'
 import { prefetchRecruiteeApplicants } from '@/lib/applicants-cache'
+import { assets } from '@/config/assets'
 import { JobsKpiStrip } from './JobsKpiStrip'
 import { JobsSortableTh } from './JobsSortableTh'
-import { CriteriaKindCountBadge } from './CriteriaKindCountBadge'
 import {
   JOB_TABLE_SORT_KEYS,
   computeJobListKpis,
@@ -26,6 +25,45 @@ function departmentLabel(dept) {
   return dept?.trim() ? dept : 'Unassigned'
 }
 
+function jobAvatarTone(name) {
+  let hash = 0
+  for (let i = 0; i < name.length; i += 1) hash = (hash + name.charCodeAt(i) * (i + 1)) % 6
+  return `jobs-hub__avatar--tone-${hash}`
+}
+
+function jobInitials(name) {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function screeningProgressLabel(p) {
+  const runs = p.runsCount || 0
+  if (runs === 0) return { label: 'Not screened', tone: 'muted' }
+  if (p.status !== 'open') return { label: 'Closed', tone: 'muted' }
+  return { label: `${runs} run${runs === 1 ? '' : 's'}`, tone: 'track' }
+}
+
+function RecruiteeSourceLogo() {
+  const [failed, setFailed] = React.useState(false)
+  if (failed) {
+    return <span className="jobs-hub__source-manual">Recruitee</span>
+  }
+  return (
+    <img
+      className="jobs-hub__source-logo"
+      src={assets.recruiteeLogoUrl}
+      alt="Recruitee"
+      width={16}
+      height={16}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
 function JobRowCells({ p }) {
   const mc = (p.mustHave || []).length
   const nc = (p.niceToHave || []).length
@@ -34,71 +72,85 @@ function JobRowCells({ p }) {
   const runs = p.runsCount || 0
   const applicants =
     p.source === 'recruitee' && p.applicantsCount != null ? p.applicantsCount : null
-  const neverScreened = runs === 0
   const dept = departmentLabel(p.dept)
+  const criteriaReady = total > 0
+  const screening = screeningProgressLabel(p)
+  const isRecruitee = p.source === 'recruitee'
 
   return (
     <>
-      <td>
-        <div className="jobs-table__title" title={p.id}>{p.name}</div>
-      </td>
-      <td className="jobs-table__posted mono muted">{p.postedOn ?? '—'}</td>
-      <td>
-        {p.source === 'recruitee' ? (
-          <span className="jobs-source-icon" title="Recruitee" aria-label="Recruitee">
-            <Icon name="database" size={14} />
+      <td className="jobs-hub__cell-job">
+        <div className="jobs-hub__person">
+          <span className={`jobs-hub__avatar ${jobAvatarTone(p.name)}`} aria-hidden>
+            {jobInitials(p.name)}
           </span>
-        ) : (
-          <span className="jobs-source-icon jobs-source-icon--manual" title="Manual" aria-label="Manual">
-            <Icon name="edit" size={14} />
-          </span>
-        )}
-      </td>
-      <td className={p.dept?.trim() ? 'muted' : 'muted jobs-table__dept--empty'}>
-        <span className="cell-truncate" title={dept}>{dept}</span>
-      </td>
-      <td className="col-num col-right mono" style={{ fontSize: 14 }}>
-        {applicants != null ? applicants : '—'}
+          <div className="jobs-hub__stack jobs-hub__stack--tight">
+            <span className="jobs-hub__primary" title={p.id}>{p.name}</span>
+            <span className="jobs-hub__secondary">{dept}</span>
+          </div>
+        </div>
       </td>
       <td>
-        {total > 0 ? (
-          <div
-            className="jobs-table__criteria"
-            title={`${mc} must · ${nc} nice · ${fc} flags · ${total} total`}
-          >
-            <CriteriaKindCountBadge count={mc} kind="must" />
-            <CriteriaKindCountBadge count={nc} kind="nice" />
-            <CriteriaKindCountBadge count={fc} kind="flag" />
+        <div className="jobs-hub__applicants">
+          {isRecruitee ? (
+            <RecruiteeSourceLogo />
+          ) : (
+            <span className="jobs-hub__source-manual">Manual</span>
+          )}
+          <span className="jobs-hub__primary mono jobs-hub__applicants-count">
+            {applicants != null ? applicants.toLocaleString() : '—'}
+          </span>
+        </div>
+      </td>
+      <td className="jobs-hub__cell-criteria">
+        {criteriaReady ? (
+          <div className="jobs-hub__stack">
+            <span className="jobs-hub__primary">{total} criteria</span>
+            <span className="jobs-hub__secondary">
+              {mc} must · {nc} nice{fc > 0 ? ` · ${fc} flags` : ''}
+            </span>
           </div>
         ) : (
-          <span className="jobs-table__add-criteria">
-            <Icon name="plus" size={11} aria-hidden /> Add criteria
-          </span>
+          <div className="jobs-hub__stack jobs-hub__stack--needs-setup">
+            <span className="jobs-hub__primary">No criteria</span>
+            <span className="jobs-hub__secondary">Add to enable screening</span>
+          </div>
         )}
       </td>
-      <td className="col-num col-right">
-        {neverScreened ? (
-          <span
-            className="jobs-table__runs-empty"
-            title={applicants > 0 ? `${applicants} applicants · not screened yet` : 'Not screened yet'}
-          >
-            <span className="jobs-table__dot" aria-hidden />
-            Not screened
-          </span>
-        ) : (
-          <span className="mono">{runs}</span>
-        )}
-      </td>
-      <td className="mono muted" style={{ fontSize: 13 }}>{p.lastRun || '—'}</td>
-      <td>
-        <Badge
-          tone={p.status === 'open' ? 'ok' : p.status === 'closed' ? 'warn' : 'default'}
-          dot={p.status === 'open'}
+      <td className="jobs-hub__cell-status jobs-hub__cell-criteria-status">
+        <span
+          className={`jobs-hub__status jobs-hub__status--glow jobs-hub__status--${criteriaReady ? 'ok' : 'warn'}`}
         >
-          {p.status === 'open' ? 'Open' : p.status === 'closed' ? 'Closed' : 'Archived'}
-        </Badge>
+          <span className="jobs-hub__status-dot" aria-hidden />
+          <span className="jobs-hub__status-label">
+            {criteriaReady ? 'Ready' : 'Needs criteria'}
+          </span>
+        </span>
       </td>
-      <td><Icon name="chevron-right" size={14} className="muted" /></td>
+      <td>
+        <span className="jobs-hub__location">{dept}</span>
+      </td>
+      <td className="jobs-hub__cell-status">
+        <span
+          className={`jobs-hub__status jobs-hub__status--glow jobs-hub__status--${
+            p.status === 'open' ? 'ok' : p.status === 'closed' ? 'closed' : 'muted'
+          }`}
+        >
+          <span className="jobs-hub__status-dot" aria-hidden />
+          <span className="jobs-hub__status-label">
+            {p.status === 'open' ? 'Open' : p.status === 'closed' ? 'Closed' : 'Archived'}
+          </span>
+        </span>
+      </td>
+      <td>
+        <span className={`jobs-hub__status jobs-hub__status--${screening.tone}`}>
+          {screening.tone !== 'muted' && <span className="jobs-hub__status-dot" aria-hidden />}
+          {screening.label}
+        </span>
+        {runs > 0 && p.lastRun && (
+          <span className="jobs-hub__secondary jobs-hub__screening-meta">{p.lastRun}</span>
+        )}
+      </td>
     </>
   )
 }
@@ -251,27 +303,43 @@ export function JobsListView({
         </div>
       </PageToolbar>
 
-      <div className="jobs-panel jobs-panel--flush jobs-panel--rows" aria-busy={backgroundRefreshing}>
-        <div className="jobs-table-wrap jobs-table-wrap--desktop">
-          <DataTable variant="hub">
+      <div className="jobs-panel jobs-panel--flush jobs-panel--rows jobs-panel--hub" aria-busy={backgroundRefreshing}>
+        <div className="jobs-hub__head">
+          <h2 className="jobs-hub__title">
+            Jobs ({visibleJobs.length})
+          </h2>
+          {filtered.length !== jobs.length && (
+            <span className="jobs-hub__title-meta muted">
+              {filtered.length} of {jobs.length} matching filters
+            </span>
+          )}
+        </div>
+        <div className="jobs-hub-table-wrap jobs-table-wrap--desktop">
+          <table className="jobs-hub-table">
+            <colgroup>
+              <col className="jobs-hub__col-job" />
+              <col className="jobs-hub__col-applicants" />
+              <col className="jobs-hub__col-criteria" />
+              <col className="jobs-hub__col-criteria-status" />
+              <col className="jobs-hub__col-dept" />
+              <col className="jobs-hub__col-status" />
+              <col className="jobs-hub__col-screening" />
+            </colgroup>
             <thead>
               <tr>
                 <JobsSortableTh label="Job" sortKey={JOB_TABLE_SORT_KEYS.name} sortState={jobTableSort} onSort={onSort} />
-                <JobsSortableTh label="Posted" sortKey={JOB_TABLE_SORT_KEYS.posted} sortState={jobTableSort} onSort={onSort} style={{ width: 128 }} />
-                <JobsSortableTh label="Source" sortKey={JOB_TABLE_SORT_KEYS.source} sortState={jobTableSort} onSort={onSort} style={{ width: 120 }} />
-                <JobsSortableTh label="Department" sortKey={JOB_TABLE_SORT_KEYS.dept} sortState={jobTableSort} onSort={onSort} style={{ width: 140 }} />
-                <JobsSortableTh label="Applicants" sortKey={JOB_TABLE_SORT_KEYS.applicants} sortState={jobTableSort} onSort={onSort} style={{ width: 88 }} className="col-right" />
-                <JobsSortableTh label="Criteria" sortKey={JOB_TABLE_SORT_KEYS.criteria} sortState={jobTableSort} onSort={onSort} style={{ width: 120 }} />
-                <JobsSortableTh label="Runs" sortKey={JOB_TABLE_SORT_KEYS.runs} sortState={jobTableSort} onSort={onSort} style={{ width: 108 }} className="col-right" />
-                <JobsSortableTh label="Last run" sortKey={JOB_TABLE_SORT_KEYS.lastRun} sortState={jobTableSort} onSort={onSort} style={{ width: 120 }} />
-                <JobsSortableTh label="Status" sortKey={JOB_TABLE_SORT_KEYS.status} sortState={jobTableSort} onSort={onSort} style={{ width: 100 }} />
-                <th style={{ width: 36 }}><span className="sr-only">Open</span></th>
+                <JobsSortableTh label="Applicants" sortKey={JOB_TABLE_SORT_KEYS.applicants} sortState={jobTableSort} onSort={onSort} />
+                <JobsSortableTh label="Criteria" sortKey={JOB_TABLE_SORT_KEYS.criteria} sortState={jobTableSort} onSort={onSort} />
+                <th>Criteria status</th>
+                <JobsSortableTh label="Department" sortKey={JOB_TABLE_SORT_KEYS.dept} sortState={jobTableSort} onSort={onSort} />
+                <JobsSortableTh label="Status" sortKey={JOB_TABLE_SORT_KEYS.status} sortState={jobTableSort} onSort={onSort} />
+                <JobsSortableTh label="Screening" sortKey={JOB_TABLE_SORT_KEYS.runs} sortState={jobTableSort} onSort={onSort} />
               </tr>
             </thead>
             <tbody>
               {visibleJobs.length === 0 && (
                 <tr>
-                  <td colSpan={10}>
+                  <td colSpan={7}>
                     <div className="jobs-table__empty">
                       <PageEmpty
                         icon="briefcase"
@@ -309,7 +377,7 @@ export function JobsListView({
                 </tr>
               ))}
             </tbody>
-          </DataTable>
+          </table>
         </div>
 
         <div className="jobs-list-cards jobs-list-cards--mobile">

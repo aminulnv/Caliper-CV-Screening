@@ -15,6 +15,7 @@ import { ChecklistRow } from '@/caliper/components/CriteriaChecklist'
 import { RerunConflictAlert, formatPriorScreeningMeta } from '@/caliper/components/RerunConflictAlert'
 import { getCriteriaListsForProfile } from '@/caliper/components/jobs/jobs-utils'
 import { Icon, Btn, IconBtn, Badge } from '@/caliper/ui'
+import { ProgressBar } from '@/components/ui/progress-bar'
 
 function formatFileSizeJob(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -153,6 +154,8 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     if (initialStage != null) setStageScope(initialStage);
   }, [initialStage]);
   const [uploadedFiles, setUploadedFiles] = React.useState([]);
+  const [activeUploadId, setActiveUploadId] = React.useState(null);
+  const [completedUploadIds, setCompletedUploadIds] = React.useState(() => new Set());
   const [recruiteeApplicants, setRecruiteeApplicants] = React.useState([]);
   const [pipelineStages, setPipelineStages] = React.useState([]);
   const [recruiteeLoading, setRecruiteeLoading] = React.useState(false);
@@ -173,6 +176,8 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     setCvMode(profile.source === 'recruitee' ? 'recruitee' : 'manual');
     setSelectedApplicantIds(null);
     setUploadedFiles([]);
+    setActiveUploadId(null);
+    setCompletedUploadIds(new Set());
     setRunProcessing(null);
     setRunError(null);
     setRunNote('');
@@ -530,13 +535,31 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
       let cvSources = [];
       if (cvMode === 'manual') {
         const total = uploadedFiles.length;
+        setCompletedUploadIds(new Set());
+        setActiveUploadId(null);
         setRunProcessing({ label: 'Uploading CVs…', progress: 5 });
         for (let i = 0; i < uploadedFiles.length; i++) {
-          if (runCancelRef.current) { setRunProcessing(null); return; }
-          const { path, filename } = await api.cv.upload(uploadedFiles[i].file);
+          if (runCancelRef.current) {
+            setActiveUploadId(null);
+            setCompletedUploadIds(new Set());
+            setRunProcessing(null);
+            return;
+          }
+          const file = uploadedFiles[i];
+          setActiveUploadId(file.id);
+          setRunProcessing({
+            label: `Uploading ${file.name}… (${i + 1}/${total})`,
+            progress: Math.max(5, Math.round((i / total) * 75)),
+          });
+          const { path, filename } = await api.cv.upload(file.file);
           cvSources.push({ type: 'storage', path, name: filename });
-          setRunProcessing({ label: `Uploading CVs… (${i + 1}/${total})`, progress: Math.round(((i + 1) / total) * 75) });
+          setCompletedUploadIds((prev) => new Set(prev).add(file.id));
+          setRunProcessing({
+            label: `Uploaded ${filename} (${i + 1}/${total})`,
+            progress: Math.round(((i + 1) / total) * 75),
+          });
         }
+        setActiveUploadId(null);
       } else {
         const sel = rowSel;
         cvSources = rows
@@ -574,6 +597,8 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
       onClose();
       go('results', run_id);
     } catch (err) {
+      setActiveUploadId(null);
+      setCompletedUploadIds(new Set());
       setRunProcessing(null);
       setRunError(err?.message ?? 'Failed to start run. Please try again.');
     }
@@ -723,12 +748,30 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                       </div>
                       <div className="card__body" style={{ paddingTop: 0 }}>
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-                          {uploadedFiles.map((f) => (
-                            <li key={f.id} className="row" style={{ justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--line-soft)' }}>
-                              <span style={{ fontSize: 13 }}>{f.name}</span>
-                              <Btn size="sm" variant="ghost" onClick={() => setUploadedFiles(uploadedFiles.filter((x) => x.id !== f.id))}>Remove</Btn>
-                            </li>
-                          ))}
+                          {uploadedFiles.map((f) => {
+                            const isUploading = Boolean(runProcessing) && activeUploadId === f.id;
+                            const isDone = completedUploadIds.has(f.id);
+                            const showBar = Boolean(runProcessing) && cvMode === 'manual';
+                            return (
+                              <li key={f.id} className="run-sheet__file-row">
+                                <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
+                                  <span style={{ fontSize: 13, minWidth: 0 }} className="cell-truncate">{f.name}</span>
+                                  {!runProcessing ? (
+                                    <Btn size="sm" variant="ghost" onClick={() => setUploadedFiles(uploadedFiles.filter((x) => x.id !== f.id))}>Remove</Btn>
+                                  ) : null}
+                                </div>
+                                {showBar ? (
+                                  <ProgressBar
+                                    className="run-sheet__file-progress"
+                                    value={isDone ? 100 : isUploading ? null : 0}
+                                    label={f.name}
+                                    pendingLabel={isUploading ? 'Uploading' : isDone ? 'Done' : 'Waiting'}
+                                    completeLabel="Uploaded"
+                                  />
+                                ) : null}
+                              </li>
+                            );
+                          })}
                         </ul>
                       </div>
                     </div>
@@ -1070,14 +1113,26 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                 <h2 id="run-progress-title" className="demo-run-overlay__title">Running screening…</h2>
                 <p className="demo-run-overlay__sub">{runProcessing.label}</p>
               </div>
-              <Btn variant="ghost" size="sm" onClick={() => { runCancelRef.current = true; setRunProcessing(null); }}>Cancel</Btn>
+              <Btn
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  runCancelRef.current = true;
+                  setActiveUploadId(null);
+                  setCompletedUploadIds(new Set());
+                  setRunProcessing(null);
+                }}
+              >
+                Cancel
+              </Btn>
             </div>
-            <div className="demo-run-overlay__progress">
-              <div className="demo-run-overlay__progress-track">
-                <div className="demo-run-overlay__progress-fill" style={{ width: `${runProcessing.progress}%` }}/>
-              </div>
-              <span className="mono muted" style={{ fontSize: 11 }}>{runProcessing.progress}%</span>
-            </div>
+            <ProgressBar
+              className="demo-run-overlay__progress-bar"
+              value={runProcessing.progress}
+              label={runProcessing.label}
+              pendingLabel="Working"
+              completeLabel="Run created"
+            />
           </div>
         </div>
       )}

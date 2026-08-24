@@ -5,12 +5,13 @@
  *    same job collapse into a single line instead of many near-identical rows.
  *  - flat: every event as its own row, for when the exact sequence matters.
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { Icon } from '@/caliper/ui'
 import type { JobAuditEntry } from '@/services/api'
 import {
   buildDigest,
-  clockOf,
+  formatRelativeClock,
   groupForKind,
   toneForGroup,
   type ActivityDay,
@@ -32,6 +33,15 @@ function DaySection({ day, children }: { day: ActivityDay; children: ReactNode }
   )
 }
 
+function useRelativeNow(): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+  return now
+}
+
 /* ─── Flat rows ───────────────────────────────────────────────────────── */
 
 function EventRow({
@@ -39,16 +49,20 @@ function EventRow({
   showJob,
   onOpenJob,
   onOpenRun,
+  now,
 }: {
   entry: JobAuditEntry
   showJob: boolean
   onOpenJob: (jobId: string) => void
   onOpenRun: (runId: string) => void
+  now: Date
 }) {
   const tone = toneForGroup(groupForKind(entry.kind))
   return (
     <li className={`activity-row u-tone--${tone}`}>
-      <span className="activity-row__time mono">{clockOf(entry)}</span>
+      <span className="activity-row__time mono" title={entry.ts}>
+        {formatRelativeClock(entry, now)}
+      </span>
       <span className="activity-row__dot" aria-hidden />
       <div className="activity-row__body">
         <p className="activity-row__msg">
@@ -82,6 +96,82 @@ function EventRow({
   )
 }
 
+const FLAT_VIRTUALIZE_THRESHOLD = 50
+const FLAT_ROW_PX = 72
+
+function FlatDayRows({
+  entries,
+  onOpenJob,
+  onOpenRun,
+  now,
+}: {
+  entries: JobAuditEntry[]
+  onOpenJob: (jobId: string) => void
+  onOpenRun: (runId: string) => void
+  now: Date
+}) {
+  const parentRef = useRef<HTMLDivElement>(null)
+  const shouldVirtualize = entries.length > FLAT_VIRTUALIZE_THRESHOLD
+  const virtualizer = useVirtualizer({
+    count: shouldVirtualize ? entries.length : 0,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => FLAT_ROW_PX,
+    overscan: 10,
+    enabled: shouldVirtualize,
+  })
+
+  if (!shouldVirtualize) {
+    return (
+      <ul className="activity-rows">
+        {entries.map((entry) => (
+          <EventRow
+            key={entry.id}
+            entry={entry}
+            showJob
+            onOpenJob={onOpenJob}
+            onOpenRun={onOpenRun}
+            now={now}
+          />
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <div ref={parentRef} className="activity-rows activity-rows--virtual" style={{ maxHeight: 560, overflowY: 'auto' }}>
+      <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
+        {virtualizer.getVirtualItems().map((row) => {
+          const entry = entries[row.index]
+          return (
+            <div
+              key={entry.id}
+              data-index={row.index}
+              ref={virtualizer.measureElement}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${row.start}px)`,
+              }}
+            >
+              <ul className="activity-rows" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+                <EventRow
+                  entry={entry}
+                  showJob
+                  onOpenJob={onOpenJob}
+                  onOpenRun={onOpenRun}
+                  now={now}
+                />
+              </ul>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 /* ─── Digest cards ────────────────────────────────────────────────────── */
 
 function DigestCard({
@@ -90,12 +180,14 @@ function DigestCard({
   onToggle,
   onOpenJob,
   onOpenRun,
+  now,
 }: {
   card: ActivityDigestCard
   expanded: boolean
   onToggle: () => void
   onOpenJob: (jobId: string) => void
   onOpenRun: (runId: string) => void
+  now: Date
 }) {
   const tone = toneForGroup(card.group)
   const single = card.entries.length === 1
@@ -147,6 +239,7 @@ function DigestCard({
               showJob={false}
               onOpenJob={onOpenJob}
               onOpenRun={onOpenRun}
+              now={now}
             />
           ))}
         </ul>
@@ -169,6 +262,7 @@ export function ActivityFeed({
   onOpenRun: (runId: string) => void
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const now = useRelativeNow()
 
   const toggle = (key: string) =>
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -187,21 +281,17 @@ export function ActivityFeed({
                   onToggle={() => toggle(card.key)}
                   onOpenJob={onOpenJob}
                   onOpenRun={onOpenRun}
+                  now={now}
                 />
               ))}
             </ul>
           ) : (
-            <ul className="activity-rows">
-              {day.entries.map((entry) => (
-                <EventRow
-                  key={entry.id}
-                  entry={entry}
-                  showJob
-                  onOpenJob={onOpenJob}
-                  onOpenRun={onOpenRun}
-                />
-              ))}
-            </ul>
+            <FlatDayRows
+              entries={day.entries}
+              onOpenJob={onOpenJob}
+              onOpenRun={onOpenRun}
+              now={now}
+            />
           )}
         </DaySection>
       ))}

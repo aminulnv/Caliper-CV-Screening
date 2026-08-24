@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { AppLayout } from './AppLayout'
 import { useAuth } from '@/contexts/AuthContext'
 import { layoutConfig, getPageTitle } from '@/config/layout'
 import { semanticCvSearchEnabled } from '@/config/features'
 import type { NavItem } from '@/layout/types'
 import { GlobalSearch } from '@/components/GlobalSearch'
+import { CommandPalette } from '@/components/CommandPalette'
 import { PageTitleProvider } from '@/caliper/PageTitleContext'
 
 /**
@@ -13,6 +14,7 @@ import { PageTitleProvider } from '@/caliper/PageTitleContext'
  */
 export default function AuthenticatedLayout() {
   const { user, displayName, avatarUrl, signOut, isAdmin, canEdit } = useAuth()
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   const navItems = useMemo(
     () => layoutConfig.navItems
@@ -43,8 +45,9 @@ export default function AuthenticatedLayout() {
         avatarUrl={avatarUrl}
         onSignOut={signOut}
         showSettingsLink={isAdmin}
-        topBarCenterSlot={<GlobalSearch />}
+        topBarCenterSlot={<GlobalSearch onOpenPalette={() => setPaletteOpen(true)} />}
       />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </PageTitleProvider>
   )
 }

@@ -294,3 +294,18 @@ export function clockOf(entry: JobAuditEntry | undefined): string {
   const comma = (entry.ts ?? '').indexOf(',')
   return comma === -1 ? '' : entry.ts.slice(comma + 1).trim()
 }
+
+/** Short relative clock for feed rows (e.g. "just now", "5m ago", "2h ago"). */
+export function formatRelativeClock(
+  entry: JobAuditEntry | undefined,
+  now: Date = new Date(),
+): string {
+  if (!entry?.tsIso) return clockOf(entry)
+  const at = new Date(entry.tsIso)
+  if (Number.isNaN(at.getTime())) return clockOf(entry)
+  const deltaSec = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 1000))
+  if (deltaSec < 45) return 'just now'
+  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)}m ago`
+  if (deltaSec < 86400) return `${Math.floor(deltaSec / 3600)}h ago`
+  return clockOf(entry)
+}

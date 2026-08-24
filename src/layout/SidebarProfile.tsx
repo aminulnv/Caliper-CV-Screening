@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { SIDEBAR_LABEL_SPRING, useSidebarExpand, useSidebarOverlayLock } from './SidebarExpandContext'
 
 export interface SidebarAccount {
   userName?: string
@@ -28,8 +30,13 @@ export function SidebarProfile({
   const containerRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
+  const expandCtx = useSidebarExpand()
+  const reducedMotion = useReducedMotion()
+  const showMeta = (expandCtx?.expanded ?? true) || Boolean(reducedMotion)
   const initials = userName ? userName.slice(0, 2).toUpperCase() : '?'
   const showAvatarImage = Boolean(avatarUrl) && !avatarFailed
+
+  useSidebarOverlayLock('profile-menu', open)
 
   useEffect(() => {
     setAvatarFailed(false)
@@ -81,20 +88,29 @@ export function SidebarProfile({
             initials
           )}
         </div>
-        <span className="shell-profile-trigger__meta">
-          {userName != null && (
-            <span className="shell-profile-trigger__name">{userName}</span>
-          )}
-          {profileSubtext && (
-            <span className="shell-profile-trigger__email">{profileSubtext}</span>
-          )}
-        </span>
-        <ChevronDown
-          size={12}
-          strokeWidth={2}
-          className="shell-profile-trigger__chevron"
-          style={{ transform: open ? 'rotate(180deg)' : 'none' }}
-        />
+        {showMeta && (
+          <motion.span
+            className="shell-profile-trigger__meta"
+            initial={reducedMotion ? false : { opacity: 0, x: -6, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            transition={reducedMotion ? { duration: 0 } : { ...SIDEBAR_LABEL_SPRING, delay: 0.05 }}
+          >
+            {userName != null && (
+              <span className="shell-profile-trigger__name">{userName}</span>
+            )}
+            {profileSubtext && (
+              <span className="shell-profile-trigger__email">{profileSubtext}</span>
+            )}
+          </motion.span>
+        )}
+        {showMeta && (
+          <ChevronDown
+            size={12}
+            strokeWidth={2}
+            className="shell-profile-trigger__chevron"
+            style={{ transform: open ? 'rotate(180deg)' : 'none' }}
+          />
+        )}
       </button>
 
       {open && (

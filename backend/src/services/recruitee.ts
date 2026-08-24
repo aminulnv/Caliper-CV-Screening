@@ -16,11 +16,6 @@ export const RECRUITEE_APPLICANT_CV_SENTINEL = 'recruitee-applicant';
 
 let cachedNumericCompanyId: string | null = null;
 
-/** Dev only: corporate VPN/proxy SSL inspection (self-signed cert in chain). */
-if (process.env.RECRUITEE_TLS_INSECURE === 'true') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-}
-
 export type RecruiteeConfig = {
   /** e.g. https://api.recruitee.com/c/nextventures */
   apiRoot: string;

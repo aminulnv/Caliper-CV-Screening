@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import { useNotifications } from '@/contexts/NotificationsContext'
+import { useSidebarOverlayLock } from '@/layout/SidebarExpandContext'
 
 function formatWhen(ts: number): string {
   const diff = Date.now() - ts
@@ -19,6 +20,8 @@ export function NotificationBell() {
   const { notifications, unreadCount, loading, markAsRead, markAllRead } = useNotifications()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  useSidebarOverlayLock('notifications', open)
 
   useEffect(() => {
     if (!open) return

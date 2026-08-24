@@ -1,6 +1,7 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { sql } from '../services/db.js';
+import { setAppIdentity, sql, withRlsBypass } from '../services/db.js';
+import { restoreRequestSql } from './request-db.js';
 import { hasPendingInvite, resolveWorkspaceAccess } from '../services/workspace-access.js';
 import type { UserRole } from '../types/index.js';
 
@@ -51,6 +52,7 @@ async function migrateUserSub(
 
   const tempEmail = `${email}.__sub_migrate__`;
 
+  await withRlsBypass(async () => {
   await sql.begin(async (tx) => {
     await tx`
       INSERT INTO users (sub, email, name)
@@ -75,6 +77,7 @@ async function migrateUserSub(
           last_seen_at = NOW()
       WHERE sub = ${newSub}
     `;
+  });
   });
 }
 
@@ -149,12 +152,15 @@ async function passesDomainGate(email: string): Promise<boolean> {
 }
 
 export async function authenticate(req: FastifyRequest, reply: FastifyReply): Promise<void> {
+  restoreRequestSql(req);
   const identity = await verifyGoogleJwt(req, reply);
   if (!identity) return;
 
   const { sub, email, name } = identity;
 
   try {
+    await setAppIdentity({ userId: sub, userEmail: email });
+
     if (!(await passesDomainGate(email))) {
       const domain = email.split('@')[1];
       reply.status(403).send({
@@ -170,6 +176,8 @@ export async function authenticate(req: FastifyRequest, reply: FastifyReply): Pr
       reply.status(403).send(NO_WORKSPACE_ACCESS);
       return;
     }
+
+    await setAppIdentity({ userId: sub, userEmail: email, workspaceId: access.workspaceId });
 
     req.userId = sub;
     req.userEmail = email;

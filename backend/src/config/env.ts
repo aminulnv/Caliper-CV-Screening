@@ -1,4 +1,5 @@
 import { resolveDatabaseUrl } from './database-url.js';
+import { productionSecurityViolations } from './runtime-security.js';
 
 const REQUIRED = [
   'ENCRYPTION_MASTER_KEY',
@@ -56,6 +57,21 @@ export function validateEnv(): void {
     if (prodMissing.length > 0) {
       console.error(`Missing required production environment variables: ${prodMissing.join(', ')}`);
       process.exit(1);
+    }
+
+    const securityViolations = productionSecurityViolations();
+    if (securityViolations.length > 0) {
+      console.error('Production security checks failed (AI Security Standard):');
+      for (const violation of securityViolations) {
+        console.error(`  - ${violation}`);
+      }
+      process.exit(1);
+    }
+
+    if (!process.env.ALLOWED_IP_CIDRS?.trim()) {
+      console.warn(
+        '[security] ALLOWED_IP_CIDRS is unset. Set office/VPN CIDRs (or Cloudflare Access) for internal-tool IP allowlisting.',
+      );
     }
   }
 }

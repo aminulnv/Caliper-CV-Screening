@@ -24,6 +24,7 @@ const brandTheme = getBrandTheme(brandShellGradient)
  */
 export const assets = {
   logoUrl: '/caliper-mark.svg' as string,
+  recruiteeLogoUrl: '/recruitee-logo.webp' as string,
   loginBackgroundValue:
     'https://i.pinimg.com/736x/21/16/59/21165977ebcdc14db9ac23044c721820.jpg',
   layoutBackgroundValue: brandShellGradient,

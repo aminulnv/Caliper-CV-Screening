@@ -5,6 +5,7 @@ import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 
+import { corsOrigins } from './config/runtime-security.js';
 import { runsRoutes } from './routes/runs.js';
 import { candidatesRoutes } from './routes/candidates.js';
 import { cvRoutes } from './routes/cv.js';
@@ -22,18 +23,34 @@ import { dispositionsRoutes } from './routes/dispositions.js';
 import { runRetentionCleanup } from './services/retention.js';
 import { runScheduledRecruiteeJobSync } from './services/recruitee-sync.js';
 import { ensurePlatformRecruiteeInWorkspace } from './services/workspace.js';
+import { attachRequestDb, releaseRequestDb } from './middleware/request-db.js';
+import { requireAllowedIp } from './middleware/ip-allowlist.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
 
-const server = Fastify({ logger: true });
+const server = Fastify({ logger: true, trustProxy: true });
 
+server.addHook('onSend', async (_req, reply) => {
+  void reply.header('X-Content-Type-Options', 'nosniff');
+  void reply.header('X-Frame-Options', 'DENY');
+  void reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  void reply.header('X-DNS-Prefetch-Control', 'off');
+  if (process.env.NODE_ENV === 'production') {
+    void reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+});
 await server.register(cors, {
-  origin: [CORS_ORIGIN, 'http://localhost:5174', 'http://localhost:5173', 'http://localhost:8080'],
+  origin: corsOrigins(CORS_ORIGIN),
   credentials: true,
 });
 await server.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } }); // 10MB max
 await server.register(rateLimit, { max: 100, timeWindow: '1 minute' });
+
+server.addHook('onRequest', requireAllowedIp);
+server.addHook('onRequest', attachRequestDb);
+server.addHook('onResponse', releaseRequestDb);
+server.addHook('onRequestAbort', releaseRequestDb);
 
 // API versioning prefix
 const API_PREFIX = '/api/v1';

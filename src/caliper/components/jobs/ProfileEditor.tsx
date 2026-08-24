@@ -643,7 +643,6 @@ function ProfileTabs({
           canEdit={canEdit}
           onGoToCriteria={() => setTab('criteria')}
           onGoToCandidates={() => setTab('candidates')}
-          onOpenRunSheet={onOpenRunSheet}
         />
       )}
       {tab === 'criteria' && (

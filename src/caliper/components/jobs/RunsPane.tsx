@@ -44,64 +44,86 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
       title="Screening runs"
       sub={`${runs.length} run${runs.length === 1 ? '' : 's'} for this job`}
       flush
+      className="jobs-panel--runs"
     >
-      <div className="col" style={{ gap: 12 }}>
-        <div className="jobs-toolbar__search" style={{ maxWidth: 320 }}>
-          <Icon name="search" size={16} className="jobs-toolbar__search-icon" aria-hidden />
-          <input
-            className="inp"
-            placeholder="Search runs by ID, owner, status…"
-            value={runQuery}
-            onChange={(e) => setRunQuery(e.target.value)}
-            aria-label="Search runs"
-          />
+      <div className="runs-pane">
+        <div className="runs-pane__toolbar">
+          <div className="jobs-toolbar__search runs-pane__search">
+            <Icon name="search" size={16} className="jobs-toolbar__search-icon" aria-hidden />
+            <input
+              className="inp"
+              type="search"
+              placeholder="Search runs by ID, owner, status…"
+              value={runQuery}
+              onChange={(e) => setRunQuery(e.target.value)}
+              aria-label="Search runs"
+            />
+          </div>
+          {runQuery.trim() && filteredRuns.length === 0 && (
+            <p className="muted runs-pane__empty">No runs match “{runQuery.trim()}”.</p>
+          )}
         </div>
-        {runQuery.trim() && filteredRuns.length === 0 && (
-          <p className="muted" style={{ fontSize: 13 }}>No runs match “{runQuery.trim()}”.</p>
-        )}
-        <div className="cal-table-wrap">
-          <table className="cal-table">
-        <thead>
-          <tr>
-            <th style={{ width: 140 }}>Run ID</th>
-            <th style={{ width: 120 }}>Date</th>
-            <th style={{ width: 80 }} className="col-right">CVs</th>
-            <th>Score range</th>
-            <th style={{ width: 100 }}>Duration</th>
-            <th style={{ width: 100 }}>Owner</th>
-            <th style={{ width: 120 }}>Status</th>
-            <th style={{ width: 36 }}/>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredRuns.map(r => (
-            <tr key={r.id} className="is-clickable" onClick={() => go('results', r.id)}>
-              <td className="col-num muted" style={{ fontSize: 11.5 }}>{r.id}</td>
-              <td className="mono muted" style={{ fontSize: 12.5 }}>{r.date}</td>
-              <td className="col-num col-right mono">{r.cvs}</td>
-              <td>
-                {r.scoreRange && (
-                  <div className="runs-table__score">
-                    <span className="mono tnum">{r.scoreRange[0]}</span>
-                    <span
-                      className="runs-table__score-bar"
-                      style={{
-                        background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${r.scoreRange[0]}%, var(--ok) ${r.scoreRange[1]}%, var(--line-soft) ${r.scoreRange[1]}%)`,
-                        maxWidth: 140,
-                      }}
-                    />
-                    <span className="mono tnum">{r.scoreRange[1]}</span>
-                  </div>
-                )}
-              </td>
-              <td className="mono" style={{ fontSize: 11.5 }}>{r.duration}</td>
-              <td className="muted" style={{ fontSize: 12 }}>{r.owner}</td>
-              <td><RunStatusBadge s={r.status}/></td>
-              <td><Icon name="chevron-right" size={14} className="muted"/></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+
+        <div className="tbl-wrap runs-pane__table-wrap">
+          <table className="tbl tbl--fixed runs-pane-table">
+            <colgroup>
+              <col style={{ width: '22%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '18%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '40px' }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Date</th>
+                <th className="col-right">CVs</th>
+                <th>Score range</th>
+                <th>Duration</th>
+                <th>Owner</th>
+                <th>Status</th>
+                <th><span className="sr-only">Open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRuns.map(r => (
+                <tr key={r.id} className="is-clickable" onClick={() => go('results', r.id)}>
+                  <td className="col-num muted runs-pane-table__id">
+                    <span className="cell-truncate">{r.id}</span>
+                  </td>
+                  <td className="mono muted runs-pane-table__date">{r.date}</td>
+                  <td className="col-num col-right mono">{r.cvs}</td>
+                  <td className="runs-pane-table__score-cell">
+                    {r.scoreRange ? (
+                      <div className="runs-pane-table__score">
+                        <span className="mono tnum">{r.scoreRange[0]}</span>
+                        <span
+                          className="runs-pane-table__score-bar"
+                          style={{
+                            background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${r.scoreRange[0]}%, var(--ok) ${r.scoreRange[1]}%, var(--line-soft) ${r.scoreRange[1]}%)`,
+                          }}
+                        />
+                        <span className="mono tnum">{r.scoreRange[1]}</span>
+                      </div>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                  <td className="mono runs-pane-table__duration">{r.duration}</td>
+                  <td className="muted runs-pane-table__owner">
+                    <span className="cell-truncate">{r.owner}</span>
+                  </td>
+                  <td><RunStatusBadge s={r.status}/></td>
+                  <td className="runs-pane-table__open">
+                    <Icon name="chevron-right" size={14} className="muted" aria-hidden />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </JobsPanel>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Menu, PanelLeftClose, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { SidebarBrand } from './SidebarBrand'
 import type { BrandConfig, NavItem } from './types'
@@ -19,8 +19,6 @@ export interface AppNavBarProps {
   onLanguageClick?: () => void
   showSettingsLink?: boolean
   isMobile?: boolean
-  sidebarHidden?: boolean
-  onToggleSidebar?: () => void
 }
 
 /**
@@ -42,8 +40,6 @@ export function AppNavBar({
   onLanguageClick,
   showSettingsLink = true,
   isMobile = false,
-  sidebarHidden = false,
-  onToggleSidebar,
 }: AppNavBarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -113,12 +109,9 @@ export function AppNavBar({
     )
   }
 
-  if (sidebarHidden) {
-    return null
-  }
-
   return (
     <Sidebar
+      hoverExpand
       navItems={navItems}
       brand={brand}
       account={account}
@@ -127,19 +120,6 @@ export function AppNavBar({
       toolsSlot={tools}
       languageLabel={languageLabel}
       onLanguageClick={onLanguageClick}
-      headAction={
-        onToggleSidebar && (
-          <button
-            type="button"
-            className="app-shell-sidebar__collapse"
-            onClick={onToggleSidebar}
-            aria-label="Hide sidebar"
-            title="Hide sidebar"
-          >
-            <PanelLeftClose size={16} strokeWidth={2} />
-          </button>
-        )
-      }
     />
   )
 }
