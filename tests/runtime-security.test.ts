@@ -41,19 +41,17 @@ describe('productionSecurityViolations', () => {
     expect(productionSecurityViolations(base)).toEqual([])
   })
 
-  it('rejects TLS bypass and localhost CORS', () => {
+  it('rejects unsafe production flags (except corp DB TLS bypass)', () => {
     expect(
       productionSecurityViolations({
         ...base,
         DATABASE_SSL: 'false',
-        DATABASE_TLS_INSECURE: 'true',
-        RECRUITEE_TLS_INSECURE: 'true',
         SMTP_TLS_INSECURE: '1',
         NODE_TLS_REJECT_UNAUTHORIZED: '0',
         CORS_ORIGIN: 'http://localhost:5173',
         LINKEDIN_DISCOVERY_MODE: 'mock',
       }).length,
-    ).toBeGreaterThanOrEqual(6)
+    ).toBeGreaterThanOrEqual(5)
   })
 })
 

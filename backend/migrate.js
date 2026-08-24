@@ -31,15 +31,9 @@ function resolveDatabaseUrl() {
 const databaseUrl = resolveDatabaseUrl();
 
 function resolveSsl() {
-  if (process.env.NODE_ENV === 'production') {
-    if (process.env.DATABASE_SSL === 'false') {
-      console.error('DATABASE_SSL=false is not allowed in production');
-      process.exit(1);
-    }
-    if (process.env.DATABASE_TLS_INSECURE === 'true') {
-      console.error('DATABASE_TLS_INSECURE is not allowed in production');
-      process.exit(1);
-    }
+  if (process.env.NODE_ENV === 'production' && process.env.DATABASE_SSL === 'false') {
+    console.error('DATABASE_SSL=false is not allowed in production');
+    process.exit(1);
   }
   if (process.env.DATABASE_SSL === 'false') return false;
   const needsTls =
