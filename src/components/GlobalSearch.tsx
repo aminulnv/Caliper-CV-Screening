@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { AnimatedLucide } from '@/components/AnimatedLucide'
 
 type GlobalSearchProps = {
   onOpenPalette: () => void
@@ -18,10 +19,10 @@ export function GlobalSearch({ onOpenPalette }: GlobalSearchProps) {
         className="shell-search global-search__input-wrap global-search__trigger"
         onClick={onOpenPalette}
         aria-haspopup="dialog"
-        aria-label="Open command palette"
+        aria-label="Open Command Palette"
       >
-        <Search size={13} className="shell-search__icon" aria-hidden />
-        <span className="shell-search__placeholder">Search jobs, runs, candidates…</span>
+        <AnimatedLucide icon={Search} motionKey="search" size={13} strokeWidth={1.5} className="shell-search__icon" />
+        <span className="shell-search__placeholder">Search Jobs, Runs, Candidates…</span>
         <kbd className="global-search__shortcut">{shortcut}</kbd>
       </button>
     </div>

@@ -3,41 +3,39 @@ import React from 'react'
 import { Icon, Btn, IconBtn, PageLoading, PageError, StatusBadge } from '@/caliper/ui'
 import { ScoreTrustCard } from '@/caliper/ui-layout'
 import { api } from '@/services/api'
-import { CriteriaChecklistPanel, ChecklistSummary } from '@/caliper/components/CriteriaChecklist'
+import { CriteriaChecklistPanel } from '@/caliper/components/CriteriaChecklist'
 import { CandidateHistoryPanel } from '@/caliper/components/CandidateHistoryPanel'
 import { CvViewer } from '@/caliper/components/CvViewer'
 import { CvQuotesPanel } from '@/caliper/components/CvQuotesPanel'
-import { countsFromCandidateRow } from '@/lib/criteria-checklist'
 import { DispositionBadge } from '@/caliper/components/DispositionBadge'
 import { candidateMetrics } from '../results-utils'
 import { Modal } from '@/caliper/ui-overlays'
 import { RecruiteeStatusBadge } from './RecruiteeStatusBadge'
-import { ScoreDeductionBreakdown } from './ScoreDeductionBreakdown'
 
 function OverrideDialog({ currentMet, onConfirm, onCancel, saving }) {
   const [met, setMet] = React.useState(!currentMet);
   const [note, setNote] = React.useState('');
   return (
-    <Modal open title="Override criterion" onClose={onCancel}>
+    <Modal open title="Override Criterion" onClose={onCancel}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
           <input type="radio" checked={met === true} onChange={() => setMet(true)} /> Met
         </label>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
-          <input type="radio" checked={met === false} onChange={() => setMet(false)} /> Not met
+          <input type="radio" checked={met === false} onChange={() => setMet(false)} /> Not Met
         </label>
       </div>
       <textarea
         className="inp"
         style={{ width: '100%', height: 72, resize: 'vertical' }}
-        placeholder="Override note (required)"
+        placeholder="Override Note (Required)"
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
       <div className="row" style={{ marginTop: 14, justifyContent: 'flex-end', gap: 8 }}>
         <Btn variant="ghost" size="sm" onClick={onCancel}>Cancel</Btn>
         <Btn variant="primary" size="sm" onClick={() => note.trim() && onConfirm(met, note.trim())} disabled={saving || !note.trim()}>
-          {saving ? 'Saving…' : 'Confirm override'}
+          {saving ? 'Saving…' : 'Confirm Override'}
         </Btn>
       </div>
     </Modal>
@@ -87,7 +85,7 @@ export function CandidateDetailSheet({
       })
       .catch((e) => {
         setEvalData(null);
-        setEvalError(e instanceof Error ? e.message : 'Could not load evaluation');
+        setEvalError(e instanceof Error ? e.message : 'Could Not Load Evaluation');
       })
       .finally(() => setEvalLoading(false));
   }, [candidateId]);
@@ -106,9 +104,9 @@ export function CandidateDetailSheet({
       if (grouped[kind]) grouped[kind].push(e);
     });
     return [
-      { kind: 'must', label: 'Must-have criteria',  items: grouped.must },
+      { kind: 'must', label: 'Must-have Criteria',  items: grouped.must },
       { kind: 'nice', label: 'Nice-to-have',         items: grouped.nice },
-      { kind: 'flag', label: 'Red flags',            items: grouped.flag },
+      { kind: 'flag', label: 'Red Flags',            items: grouped.flag },
     ].filter((s) => s.items.length > 0);
   }, [evalData]);
 
@@ -187,7 +185,7 @@ export function CandidateDetailSheet({
               fontSize: 12, fontWeight: 600,
             }}>{(candidate.name ?? '??').split(' ').map((n) => n[0]).slice(0, 2).join('')}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 17, fontWeight: 500, letterSpacing: '-0.005em' }}>{candidate.name ?? '—'}</div>
+              <div style={{ fontSize: 17, fontWeight: 500, letterSpacing: '-0.005em' }}>{candidate.name ?? '-'}</div>
               <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>
                 #{String(allCandidates.findIndex((c) => c.id === candidateId) + 1).padStart(2, '0')}
                 {' · '}{candidate.title} · {candidate.location}
@@ -205,7 +203,7 @@ export function CandidateDetailSheet({
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <RecruiteeStatusBadge state={recruiteeState} />
                 {candidate.disposition && candidate.recruitee_sync_status === 'failed' && (
-                  <span className="disposition-badge-wrap__sync-failed" title="Last Caliper push to Recruitee failed">!</span>
+                  <span className="disposition-badge-wrap__sync-failed" title="Last Caliper Push to Recruitee Failed">!</span>
                 )}
               </span>
             ) : (
@@ -218,19 +216,16 @@ export function CandidateDetailSheet({
             )}
             <IconBtn name="x" size={16} onClick={onClose}/>
           </div>
-          <div style={{ padding: '0 22px 8px' }}>
-            <ScoreDeductionBreakdown candidate={candidate}/>
-          </div>
 
           {allCandidates.length > 1 && (
             <div style={{ padding: '10px 22px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)' }}>
               <select className="sel" style={{ width: 'min(360px, 100%)', height: 32, fontSize: 12.5 }}
                       value={candidateId} onChange={(e) => onCandidateChange(e.target.value)}>
                 {allCandidates.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name} — {c.score ?? '?'}</option>
+                  <option key={c.id} value={c.id}>{c.name} · {c.score ?? '?'}</option>
                 ))}
               </select>
-              <span className="muted" style={{ fontSize: 11.5 }}>Switch without closing.</span>
+              <span className="muted" style={{ fontSize: 11.5 }}>Switch Without Closing.</span>
             </div>
           )}
 
@@ -246,7 +241,7 @@ export function CandidateDetailSheet({
             <div className="disposition-actions" style={{ padding: '12px 22px', borderBottom: '1px solid var(--line)' }}>
               <div className="col" style={{ gap: 10 }}>
                 <span className="mono muted" style={{ fontSize: 10.5, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  Pipeline decision
+                  Pipeline Decision
                 </span>
                 <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <Btn size="sm" variant="ghost" disabled={dispositionBusy}
@@ -263,7 +258,7 @@ export function CandidateDetailSheet({
 
         <div style={{ minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           {evalLoading ? (
-            <div className="results-eval-skeleton" aria-busy="true" aria-label="Loading evaluation">
+            <div className="results-eval-skeleton" aria-busy="true" aria-label="Loading Evaluation">
               {[1, 2, 3, 4, 5].map((n) => <div key={n} className="results-eval-skeleton__row" />)}
             </div>
           ) : evalError ? (
@@ -280,16 +275,8 @@ export function CandidateDetailSheet({
                 />
               </div>
               <div className="detail__eval">
-                {(candidate.summary || detailMetrics.criteriaMetPct != null) && (
+                {(candidate.summary || candidate.parse_warning) && (
                   <div style={{ padding: '14px 0 8px', borderBottom: '1px solid var(--line)', marginBottom: 12 }}>
-                    {detailMetrics.criteriaMetPct != null && (
-                      <div style={{ marginBottom: candidate.summary ? 10 : 0 }}>
-                        <ChecklistSummary counts={countsFromCandidateRow(candidate)}/>
-                        <div style={{ marginTop: 8 }}>
-                          <ScoreDeductionBreakdown candidate={candidate}/>
-                        </div>
-                      </div>
-                    )}
                     {candidate.summary && (
                       <>
                         <div className="muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 4 }}>Summary</div>
@@ -297,7 +284,7 @@ export function CandidateDetailSheet({
                       </>
                     )}
                     {candidate.parse_warning && (
-                      <div style={{ fontSize: 11.5, color: 'var(--warn-ink)', marginTop: 6 }}>
+                      <div style={{ fontSize: 11.5, color: 'var(--warn-ink)', marginTop: candidate.summary ? 6 : 0 }}>
                         <Icon name="alert" size={11}/> {candidate.parse_warning}
                       </div>
                     )}
@@ -325,7 +312,7 @@ export function CandidateDetailSheet({
                 {canEdit && (
                 <div className="row" style={{ marginTop: 14, padding: '14px 0', borderTop: '1px solid var(--line)', justifyContent: 'space-between' }}>
                   <div className="muted" style={{ fontSize: 11.5 }}>
-                    <Icon name="history" size={11}/> Overrides are logged in the job audit trail.
+                    <Icon name="history" size={11}/> Overrides Are Logged in the Job Audit Trail.
                   </div>
                   <Btn
                     variant="ghost"

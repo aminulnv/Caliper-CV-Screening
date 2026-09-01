@@ -5,7 +5,7 @@ export class NeedsCountryError extends Error {
   readonly needsCountry = true;
 
   constructor() {
-    super('No location found in the job description. Select a country or Global to continue.');
+    super('No Location Found in the Job Description. Select a Country or Global to Continue.');
     this.name = 'NeedsCountryError';
   }
 }

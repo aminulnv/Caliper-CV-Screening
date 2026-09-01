@@ -1,4 +1,5 @@
 import { getPlatformRecruiteeNumericCompanyId } from '../config/recruitee.js';
+import { outboundFetch, formatOutboundFetchError } from '../lib/outbound-fetch.js';
 import type { RecruiteeJob, RecruiteeApplicant, RecruiteeApplicantsPayload, RecruiteePipelineStage } from '../types/index.js';
 
 const TIMEOUT_MS = 10_000;
@@ -45,7 +46,7 @@ export async function resolveNumericCompanyId(
   };
   const companyId = data.hits?.[0]?.company_id;
   if (!companyId) {
-    throw new Error('Could not resolve Recruitee numeric company ID');
+    throw new Error('Could Not Resolve Recruitee Numeric Company ID');
   }
   cachedNumericCompanyId = String(companyId);
   return cachedNumericCompanyId;
@@ -91,7 +92,7 @@ async function recruiteeGet(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, {
+    const res = await outboundFetch(url, {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
@@ -101,9 +102,11 @@ async function recruiteeGet(
 
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(`Recruitee API error: ${res.status}${body ? ` — ${body.slice(0, 120)}` : ''}`);
+      throw new Error(`Recruitee API error: ${res.status}${body ? `: ${body.slice(0, 120)}` : ''}`);
     }
     return res.json();
+  } catch (err) {
+    throw new Error(formatOutboundFetchError(err));
   } finally {
     clearTimeout(timer);
   }
@@ -329,7 +332,7 @@ function formatRecruiteeLocation(loc: LocationRow): string {
   const cityCountry = [loc.city, loc.country_code].filter(Boolean).join(', ');
   if (cityCountry) return cityCountry;
   if (loc.name) return loc.name;
-  return loc.full_address?.trim() || '—';
+  return loc.full_address?.trim() || '-';
 }
 
 function pickAddressFromFields(fields?: CandidateFieldRow[]): string | null {
@@ -624,10 +627,10 @@ export async function fetchRecruiteeCandidateCv(
     candidate?: CandidateRow;
   };
   const detail = data.candidate;
-  if (!detail?.id) throw new Error('Candidate not found');
+  if (!detail?.id) throw new Error('Candidate Not Found');
 
   const cvUrl = resolveCvUrlFromRow(detail);
-  if (!cvUrl) throw new Error('No CV attached for this candidate');
+  if (!cvUrl) throw new Error('No CV Attached for This Candidate');
 
   const buffer = await downloadRecruiteeCV(cvUrl, apiKey);
   const baseName = (detail.name ?? 'candidate').replace(/[^\w\s.-]/g, '').trim() || 'candidate';
@@ -686,7 +689,7 @@ export async function downloadRecruiteeCV(cvUrl: string, apiKey: string): Promis
     throw new Error('SSRF: internal addresses not allowed');
   }
   if (parsed.hostname !== ATS_HOST && !parsed.hostname.endsWith('.amazonaws.com')) {
-    throw new Error('CV download host not allowed');
+    throw new Error('CV Download Host Not Allowed');
   }
 
   // Recruitee returns time-limited S3 pre-signed URLs; Bearer auth conflicts with them.
@@ -694,19 +697,21 @@ export async function downloadRecruiteeCV(cvUrl: string, apiKey: string): Promis
   if (parsed.hostname === ATS_HOST) {
     headers.Authorization = `Bearer ${apiKey}`;
   } else if (!isPresignedS3Url(parsed)) {
-    throw new Error('CV download URL is not a valid pre-signed S3 link');
+    throw new Error('CV Download URL Is Not a Valid Pre-Signed S3 Link');
   }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const res = await fetch(url, {
+    const res = await outboundFetch(url, {
       headers: Object.keys(headers).length > 0 ? headers : undefined,
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`Failed to download CV: ${res.status}`);
+    if (!res.ok) throw new Error(`Failed to Download CV: ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
+  } catch (err) {
+    throw new Error(formatOutboundFetchError(err));
   } finally {
     clearTimeout(timer);
   }

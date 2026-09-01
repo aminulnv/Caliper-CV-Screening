@@ -12,6 +12,7 @@ import {
 } from '@/caliper/ui'
 import { prefetchRecruiteeApplicants } from '@/lib/applicants-cache'
 import { assets } from '@/config/assets'
+import { CTA } from '@/config/copy'
 import { JobsKpiStrip } from './JobsKpiStrip'
 import { JobsSortableTh } from './JobsSortableTh'
 import {
@@ -40,7 +41,7 @@ function jobInitials(name) {
 
 function screeningProgressLabel(p) {
   const runs = p.runsCount || 0
-  if (runs === 0) return { label: 'Not screened', tone: 'muted' }
+  if (runs === 0) return { label: 'Not Screened', tone: 'muted' }
   if (p.status !== 'open') return { label: 'Closed', tone: 'muted' }
   return { label: `${runs} run${runs === 1 ? '' : 's'}`, tone: 'track' }
 }
@@ -98,7 +99,7 @@ function JobRowCells({ p }) {
             <span className="jobs-hub__source-manual">Manual</span>
           )}
           <span className="jobs-hub__primary mono jobs-hub__applicants-count">
-            {applicants != null ? applicants.toLocaleString() : '—'}
+            {applicants != null ? applicants.toLocaleString() : '-'}
           </span>
         </div>
       </td>
@@ -112,8 +113,8 @@ function JobRowCells({ p }) {
           </div>
         ) : (
           <div className="jobs-hub__stack jobs-hub__stack--needs-setup">
-            <span className="jobs-hub__primary">No criteria</span>
-            <span className="jobs-hub__secondary">Add to enable screening</span>
+            <span className="jobs-hub__primary">No Criteria</span>
+            <span className="jobs-hub__secondary">Add to Enable Screening</span>
           </div>
         )}
       </td>
@@ -123,7 +124,7 @@ function JobRowCells({ p }) {
         >
           <span className="jobs-hub__status-dot" aria-hidden />
           <span className="jobs-hub__status-label">
-            {criteriaReady ? 'Ready' : 'Needs criteria'}
+            {criteriaReady ? 'Ready' : 'Needs Criteria'}
           </span>
         </span>
       </td>
@@ -175,7 +176,7 @@ function JobListCard({ p, onOpen }) {
         {[dept, p.postedOn].filter(Boolean).join(' · ')}
       </div>
       <div className="jobs-list-card__stats">
-        <span>{runs === 0 ? 'Not screened' : `${runs} runs`}</span>
+        <span>{runs === 0 ? 'Not Screened' : `${runs} runs`}</span>
         {p.source === 'recruitee' && p.applicantsCount != null && (
           <span>{p.applicantsCount} applicants</span>
         )}
@@ -223,7 +224,7 @@ export function JobsListView({
       {backgroundRefreshing && (
         <div className="jobs-refresh-banner" role="status">
           <Icon name="history" size={14} aria-hidden />
-          Updating job list…
+          Updating Job List…
         </div>
       )}
 
@@ -239,15 +240,15 @@ export function JobsListView({
         <div className="jobs-filter-banner" role="status">
           <Icon name="alert" size={14} aria-hidden />
           <span>
-            Showing <strong>{filtered.length} job{filtered.length === 1 ? '' : 's'}</strong> with no
-            screening criteria — add criteria to enable screening.
+            Showing <strong>{filtered.length} Job{filtered.length === 1 ? '' : 's'}</strong> with No
+            Screening Criteria. Add Criteria to Enable Screening.
           </span>
           <button
             type="button"
             className="jobs-filter-banner__clear"
             onClick={() => onFilterChange('all')}
           >
-            Clear filter
+            Clear Filter
           </button>
         </div>
       )}
@@ -256,18 +257,18 @@ export function JobsListView({
         <PageToolbarSearch
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Search by title, department, or ID…"
-          ariaLabel="Search jobs"
+          placeholder="Search by Title, Department, or ID…"
+          ariaLabel="Search Jobs"
         />
         <Segmented
           value={filter}
           onChange={onFilterChange}
           options={[
-            { value: 'all', label: 'All', count: jobs.length },
-            { value: 'open', label: 'Open', count: openCount },
-            { value: 'closed', label: 'Closed', count: closedCount },
-            { value: 'recruitee', label: 'Recruitee' },
-            { value: 'manual', label: 'Manual' },
+            { value: 'all', label: 'All', count: jobs.length, icon: 'layers' },
+            { value: 'open', label: 'Open', count: openCount, icon: 'briefcase' },
+            { value: 'closed', label: 'Closed', count: closedCount, icon: 'archive' },
+            { value: 'recruitee', label: 'Recruitee', icon: 'database' },
+            { value: 'manual', label: 'Manual', icon: 'edit' },
           ]}
         />
         {(departmentOptions.length > 0 || hasUnassignedDepts) && (
@@ -275,9 +276,9 @@ export function JobsListView({
             className="sel jobs-toolbar__dept-filter"
             value={departmentFilter}
             onChange={(e) => onDepartmentFilterChange(e.target.value)}
-            aria-label="Filter by department"
+            aria-label="Filter by Department"
           >
-            <option value="all">All departments</option>
+            <option value="all">All Departments</option>
             {hasUnassignedDepts && <option value="__unassigned__">Unassigned</option>}
             {departmentOptions.map((dept) => (
               <option key={dept} value={dept}>{dept}</option>
@@ -298,7 +299,7 @@ export function JobsListView({
           )}
           <RunScreeningBtn canEdit={canEdit} variant="default" compact onClick={onRunPicker} />
           {canEdit && (
-            <Btn variant="primary" icon="plus" onClick={onNewJob}>New job</Btn>
+            <Btn variant="primary" icon="plus" onClick={onNewJob}>{CTA.newJob}</Btn>
           )}
         </div>
       </PageToolbar>
@@ -330,7 +331,7 @@ export function JobsListView({
                 <JobsSortableTh label="Job" sortKey={JOB_TABLE_SORT_KEYS.name} sortState={jobTableSort} onSort={onSort} />
                 <JobsSortableTh label="Applicants" sortKey={JOB_TABLE_SORT_KEYS.applicants} sortState={jobTableSort} onSort={onSort} />
                 <JobsSortableTh label="Criteria" sortKey={JOB_TABLE_SORT_KEYS.criteria} sortState={jobTableSort} onSort={onSort} />
-                <th>Criteria status</th>
+                <th>Criteria Status</th>
                 <JobsSortableTh label="Department" sortKey={JOB_TABLE_SORT_KEYS.dept} sortState={jobTableSort} onSort={onSort} />
                 <JobsSortableTh label="Status" sortKey={JOB_TABLE_SORT_KEYS.status} sortState={jobTableSort} onSort={onSort} />
                 <JobsSortableTh label="Screening" sortKey={JOB_TABLE_SORT_KEYS.runs} sortState={jobTableSort} onSort={onSort} />
@@ -344,18 +345,18 @@ export function JobsListView({
                       <PageEmpty
                         icon="briefcase"
                         title={jobs.length === 0
-                          ? 'No jobs yet'
+                          ? 'No Jobs Yet'
                           : filter === 'open' && openCount === 0
-                            ? 'No open roles'
-                            : 'No jobs match your filters'}
+                            ? 'No Open Roles'
+                            : 'No Jobs Match Your Filters'}
                         description={jobs.length === 0
                           ? (canEdit
-                            ? 'Create a job manually or sync open roles from Recruitee to start screening CVs.'
-                            : 'Jobs appear here once an editor or admin adds roles from Recruitee or creates them manually.')
+                            ? 'Create a Job Manually or Sync Open Roles from Recruitee to Start Screening CVs.'
+                            : 'Jobs Appear Here Once an Editor or Admin Adds Roles from Recruitee or Creates Them Manually.')
                           : filter === 'open' && openCount === 0 && closedCount > 0
-                            ? `All ${closedCount} synced roles are closed. Switch to Closed or All to browse them.`
-                            : 'Try a different search or filter to find jobs.'}
-                        actionLabel={jobs.length === 0 && canEdit ? 'New job' : undefined}
+                            ? `All ${closedCount} Synced Roles Are Closed. Switch to Closed or All to Browse Them.`
+                            : 'Try a Different Search or Filter to Find Jobs.'}
+                        actionLabel={jobs.length === 0 && canEdit ? CTA.newJob : undefined}
                         onAction={jobs.length === 0 && canEdit ? onNewJob : undefined}
                       />
                     </div>
@@ -385,16 +386,16 @@ export function JobsListView({
             <PageEmpty
               icon="briefcase"
               title={jobs.length === 0
-                ? 'No jobs yet'
+                ? 'No Jobs Yet'
                 : filter === 'open' && openCount === 0
-                  ? 'No open roles'
-                  : 'No jobs match your filters'}
+                  ? 'No Open Roles'
+                  : 'No Jobs Match Your Filters'}
               description={jobs.length === 0
-                ? 'Try syncing Recruitee or creating a job.'
+                ? 'Try Syncing Recruitee or Creating a Job.'
                 : filter === 'open' && openCount === 0 && closedCount > 0
-                  ? `All ${closedCount} synced roles are closed. Switch to Closed or All to browse them.`
-                  : 'Try a different search or filter.'}
-              actionLabel={jobs.length === 0 && canEdit ? 'New job' : undefined}
+                  ? `All ${closedCount} Synced Roles Are Closed. Switch to Closed or All to Browse Them.`
+                  : 'Try a Different Search or Filter.'}
+              actionLabel={jobs.length === 0 && canEdit ? CTA.newJob : undefined}
               onAction={jobs.length === 0 && canEdit ? onNewJob : undefined}
             />
           ) : (

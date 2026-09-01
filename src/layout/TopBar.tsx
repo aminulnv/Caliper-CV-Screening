@@ -1,14 +1,19 @@
 import { Search, PanelLeft } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
+import { AnimatedLucide } from '@/components/AnimatedLucide'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export interface ContentHeaderProps {
   title: string | ((pathname: string) => string)
   titleIcon?: LucideIcon
   centerSlot?: React.ReactNode
+  rightSlot?: React.ReactNode
   searchPlaceholder?: string
   showSidebarReveal?: boolean
   onRevealSidebar?: () => void
+  /** When true (default), show the light/dark theme control on the right. */
+  showThemeToggle?: boolean
 }
 
 /** Page title row below the global nav. */
@@ -16,9 +21,11 @@ export function ContentHeader({
   title,
   titleIcon: TitleIcon,
   centerSlot,
+  rightSlot,
   searchPlaceholder,
   showSidebarReveal = false,
   onRevealSidebar,
+  showThemeToggle = true,
 }: ContentHeaderProps) {
   const location = useLocation()
   const pathname = location.pathname
@@ -28,7 +35,7 @@ export function ContentHeader({
     centerSlot ??
     (searchPlaceholder != null && (
       <div className="shell-search">
-        <Search size={13} className="shell-search__icon" aria-hidden />
+        <AnimatedLucide icon={Search} motionKey="search" size={13} strokeWidth={1.5} className="shell-search__icon" />
         <input className="shell-search__input" placeholder={searchPlaceholder} />
       </div>
     ))
@@ -41,20 +48,32 @@ export function ContentHeader({
             type="button"
             className="app-shell-sidebar-reveal"
             onClick={onRevealSidebar}
-            aria-label="Show sidebar"
-            title="Show sidebar"
+            aria-label="Show Sidebar"
+            title="Show Sidebar"
           >
-            <PanelLeft size={16} strokeWidth={2} />
+            <AnimatedLucide icon={PanelLeft} motionKey="panel" size={16} strokeWidth={1.5} />
           </button>
         )}
         {TitleIcon && (
-          <TitleIcon size={16} strokeWidth={1.75} className="app-shell-content-header__icon" />
+          <AnimatedLucide
+            icon={TitleIcon}
+            motionKey="generic"
+            size={16}
+            strokeWidth={1.5}
+            className="app-shell-content-header__icon"
+          />
         )}
         <h1 key={titleText} className="app-shell-content-header__title">
           {titleText}
         </h1>
       </div>
       {centerContent}
+      {(showThemeToggle || rightSlot) && (
+        <div className="app-shell-content-header__actions">
+          {showThemeToggle ? <ThemeToggle /> : null}
+          {rightSlot}
+        </div>
+      )}
     </header>
   )
 }

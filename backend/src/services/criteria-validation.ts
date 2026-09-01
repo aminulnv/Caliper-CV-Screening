@@ -19,9 +19,9 @@ export function getBiasWarning(name: string): boolean {
 
 export function getProtectedAttributeError(name: string): string | null {
   const trimmed = name.trim();
-  if (!trimmed) return 'Criterion text cannot be empty';
+  if (!trimmed) return 'Criterion Text Cannot Be Empty';
   if (PROTECTED_ATTRIBUTE_PATTERNS.test(trimmed)) {
-    return 'This criterion may relate to a protected characteristic and cannot be used. Rephrase to focus on job-relevant skills or experience.';
+    return 'This Criterion May Relate to a Protected Characteristic and Cannot Be Used. Rephrase to Focus on Job-Relevant Skills or Experience.';
   }
   return null;
 }
@@ -30,7 +30,7 @@ export function validateCriteriaPayload(
   criteria: CriterionInput[],
 ): { ok: true } | { ok: false; error: string } {
   if (criteria.length === 0) {
-    return { ok: false, error: 'At least one criterion is required before saving a rubric' };
+    return { ok: false, error: 'At Least One Criterion Is Required Before Saving a Rubric' };
   }
   for (const c of criteria) {
     const protectedErr = getProtectedAttributeError(c.name);
@@ -38,10 +38,10 @@ export function validateCriteriaPayload(
       return { ok: false, error: protectedErr };
     }
     if (!c.name.trim()) {
-      return { ok: false, error: 'Criterion text cannot be empty' };
+      return { ok: false, error: 'Criterion Text Cannot Be Empty' };
     }
     if (c.weight < 1 || c.weight > 5) {
-      return { ok: false, error: 'Criterion weight must be between 1 and 5' };
+      return { ok: false, error: 'Criterion Weight Must Be Between 1 and 5' };
     }
   }
   return { ok: true };

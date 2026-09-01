@@ -23,9 +23,9 @@ export type CompareRow = {
 
 const KIND_ORDER: Record<string, number> = { must: 0, nice: 1, flag: 2 };
 const KIND_LABEL: Record<string, string> = {
-  must: 'Must-have criteria',
-  nice: 'Nice-to-have',
-  flag: 'Red flags',
+  must: 'Must-Have Criteria',
+  nice: 'Nice-to-Have',
+  flag: 'Red Flags',
 };
 
 export function truncateQuote(quote: string | null | undefined, maxLen = 120): string | null {

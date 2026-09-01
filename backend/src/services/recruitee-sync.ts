@@ -22,7 +22,7 @@ function mapRecruiteeStatus(offerStatus: string | undefined): string {
 
 function defaultDescription(title: string, dept: string | null): string {
   const deptLine = dept ? ` (${dept})` : '';
-  return `Synced from Recruitee — ${title}${deptLine}.\n\nEdit the overview to add the full job description and screening criteria.`;
+  return `Synced from Recruitee: ${title}${deptLine}.\n\nEdit the overview to add the full job description and screening criteria.`;
 }
 
 async function workspacesWithRecruitee(): Promise<string[]> {

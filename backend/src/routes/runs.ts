@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { authenticate } from '../middleware/auth.js';
 import { requireRole } from '../middleware/rbac.js';
 import { writeAuditLog, writeAuditLogDirect } from '../middleware/audit.js';
-import { sql } from '../services/db.js';
+import { sql, withRlsBypass } from '../services/db.js';
 import { scoreCV } from '../services/model-router.js';
 import { assertCanSpend, logAiUsage, BudgetExceededError } from '../services/ai-usage.js';
 import { estimateScreeningCostUsd } from '../lib/model-pricing.js';
@@ -26,17 +26,31 @@ import { runVisibleToUser } from '../lib/run-access.js';
 
 /** Align with Recruitee applicant fetch cap; override via MAX_CV_SOURCES_PER_RUN env. */
 const MAX_CV_SOURCES_PER_RUN = Number(process.env.MAX_CV_SOURCES_PER_RUN) || 10_000;
+const SCREENING_CV_TIMEOUT_MS = Number(process.env.SCREENING_CV_TIMEOUT_MS) || 4 * 60 * 1000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)),
+      ms,
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 
 function validateCvSources(
   cvSources: Array<{ type: string; path?: string; name?: string }>,
   workspaceId: string,
 ): string | null {
   if (cvSources.length > MAX_CV_SOURCES_PER_RUN) {
-    return `Maximum ${MAX_CV_SOURCES_PER_RUN} CVs per run`;
+    return `Maximum ${MAX_CV_SOURCES_PER_RUN} CVs Per Run`;
   }
   for (const source of cvSources) {
     if (source.type === 'storage') {
-      if (!source.path?.trim()) return 'Storage CV source requires a path';
+      if (!source.path?.trim()) return 'Storage CV Source Requires a Path';
       if (!isWorkspaceStoragePath(source.path, workspaceId)) {
         return 'Forbidden';
       }
@@ -110,7 +124,7 @@ export async function runsRoutes(app: FastifyInstance) {
       WHERE sr.id = ${req.params.id}
         AND ${runVisibleToUser(req.workspaceId, req.userId)}
     `;
-    if (!run) return reply.status(404).send({ error: 'Run not found' });
+    if (!run) return reply.status(404).send({ error: 'Run Not Found' });
 
     const candidates = await sql`
       SELECT id, name, title, location, score, confidence, status, summary,
@@ -140,7 +154,7 @@ export async function runsRoutes(app: FastifyInstance) {
       const candidateIds = [...new Set(rawIds)];
 
       if (candidateIds.length < 2 || candidateIds.length > 4) {
-        return reply.status(400).send({ error: 'Provide 2 to 4 candidate ids via ids=id1,id2,...' });
+        return reply.status(400).send({ error: 'Provide 2 to 4 Candidate IDs Via ids=id1,id2,...' });
       }
 
       const [run] = await sql`
@@ -149,7 +163,7 @@ export async function runsRoutes(app: FastifyInstance) {
         WHERE sr.id = ${req.params.id}
           AND ${runVisibleToUser(req.workspaceId, req.userId)}
       `;
-      if (!run) return reply.status(404).send({ error: 'Run not found' });
+      if (!run) return reply.status(404).send({ error: 'Run Not Found' });
 
       const jobId = (run.jobId ?? run.job_id) as string;
 
@@ -168,7 +182,7 @@ export async function runsRoutes(app: FastifyInstance) {
       `;
 
       if (candidateRows.length !== candidateIds.length) {
-        return reply.status(404).send({ error: 'One or more candidates not found in this run' });
+        return reply.status(404).send({ error: 'One or More Candidates Not Found in This Run' });
       }
 
       const byId = new Map(
@@ -253,9 +267,9 @@ export async function runsRoutes(app: FastifyInstance) {
         LEFT JOIN job_profiles jp ON sr.job_id = jp.id
         WHERE sr.id = ${req.params.id} AND sr.workspace_id = ${req.workspaceId}
       `;
-      if (!run) return reply.status(404).send({ error: 'Run not found' });
+      if (!run) return reply.status(404).send({ error: 'Run Not Found' });
       if ((run.ownerId ?? run.owner_id) !== req.userId) {
-        return reply.status(403).send({ error: 'Only the run owner can share this run' });
+        return reply.status(403).send({ error: 'Only the Run Owner Can Share This Run' });
       }
 
       const rawIds = req.body?.user_ids ?? [];
@@ -267,7 +281,7 @@ export async function runsRoutes(app: FastifyInstance) {
 
       if (rawIds.length > 0 && requested.length === 0) {
         return reply.status(400).send({
-          error: 'No valid recipients. Pick someone from the workspace member list to share with.',
+          error: 'No Valid Recipients. Pick Someone from the Workspace Member List to Share With.',
         });
       }
 
@@ -279,7 +293,7 @@ export async function runsRoutes(app: FastifyInstance) {
         `;
         memberIds = members.map((m) => String(m.userId ?? m.user_id));
         if (memberIds.length !== requested.length) {
-          return reply.status(400).send({ error: 'All recipients must be workspace members' });
+          return reply.status(400).send({ error: 'All Recipients Must Be Workspace Members' });
         }
       }
 
@@ -363,7 +377,7 @@ export async function runsRoutes(app: FastifyInstance) {
           ? req.body.run_note.trim().slice(0, 2000)
           : null;
       if (!job_id || !cv_sources?.length) {
-        return reply.status(400).send({ error: 'job_id and cv_sources are required' });
+        return reply.status(400).send({ error: 'Job ID and CV Sources Are Required' });
       }
 
       const cvSourceError = validateCvSources(cv_sources, req.workspaceId);
@@ -378,12 +392,12 @@ export async function runsRoutes(app: FastifyInstance) {
         SELECT id, screening_model FROM job_profiles
         WHERE id = ${job_id} AND workspace_id = ${req.workspaceId}
       `;
-      if (!job) return reply.status(404).send({ error: 'Job not found' });
+      if (!job) return reply.status(404).send({ error: 'Job Not Found' });
 
       const criteriaCount = await countJobCriteria(job_id);
       if (criteriaCount === 0) {
         return reply.status(400).send({
-          error: 'This job has no saved screening criteria. Add and save criteria on the Criteria tab before running.',
+          error: 'This Job Has No Saved Screening Criteria. Add and Save Criteria on the Criteria Tab Before Running.',
         });
       }
 
@@ -392,7 +406,7 @@ export async function runsRoutes(app: FastifyInstance) {
       const jobModel = (job.screeningModel ?? job.screening_model) as string | null | undefined;
       const preferred = model_id ?? jobModel ?? settings.default_model;
       if (!preferred) {
-        return reply.status(400).send({ error: 'No screening model configured for this job or workspace' });
+        return reply.status(400).send({ error: 'No Screening Model Configured for This Job or Workspace' });
       }
 
       let modelId: string;
@@ -452,31 +466,36 @@ export async function runsRoutes(app: FastifyInstance) {
         },
       });
 
-      void processRun(runId, job_id, modelId, cv_sources, req.workspaceId, req.userId).catch(
-        async (err) => {
-          const errMsg = err instanceof Error ? err.message : String(err);
-          await sql`
-            UPDATE screening_runs SET status = 'failed', error_message = ${errMsg} WHERE id = ${runId}
-          `;
-          await writeAuditLogDirect({
-            workspaceId: req.workspaceId,
-            userId: req.userId,
-            action: 'run.failed',
-            entityType: 'run',
-            entityId: runId,
-            payload: { job_id, run_id: runId, error: errMsg },
-          });
-          const [jobRow] = await sql`SELECT name FROM job_profiles WHERE id = ${job_id} LIMIT 1`;
-          void alertRunFailed({
-            workspaceId: req.workspaceId,
-            ownerId: req.userId,
-            runId,
-            jobName: (jobRow?.name as string) ?? 'Job',
-            cvCount: cv_sources.length,
-            errorMessage: errMsg,
-          }).catch((e) => console.error('[alert] run failed:', e));
-        },
-      );
+      void withRlsBypass(() =>
+        processRun(runId, job_id, modelId, cv_sources, req.workspaceId, req.userId).catch(
+          async (err) => {
+            const errMsg = err instanceof Error ? err.message : String(err);
+            await sql`
+              UPDATE screening_runs
+              SET status = 'failed', error_message = ${errMsg}, completed_at = NOW()
+              WHERE id = ${runId}
+                AND status IN ('in_progress', 'queued')
+            `;
+            await writeAuditLogDirect({
+              workspaceId: req.workspaceId,
+              userId: req.userId,
+              action: 'run.failed',
+              entityType: 'run',
+              entityId: runId,
+              payload: { job_id, run_id: runId, error: errMsg },
+            });
+            const [jobRow] = await sql`SELECT name FROM job_profiles WHERE id = ${job_id} LIMIT 1`;
+            void alertRunFailed({
+              workspaceId: req.workspaceId,
+              ownerId: req.userId,
+              runId,
+              jobName: (jobRow?.name as string) ?? 'Job',
+              cvCount: cv_sources.length,
+              errorMessage: errMsg,
+            }).catch((e) => console.error('[alert] run failed:', e));
+          },
+        ),
+      ).catch((err) => console.error(`[run ${runId}] background screening failed:`, err));
 
       reply.status(202).send({
         run_id: runId,
@@ -524,155 +543,185 @@ async function processRun(
   const scoringErrors: string[] = [];
 
   for (const source of cvSources) {
-    let pdfBuffer: Buffer;
-    let storagePath: string | null = null;
-    let recruiteeId: string | null = null;
-    let placementId: string | null = null;
-
-    if (source.type === 'storage' && source.path) {
-      if (!isWorkspaceStoragePath(source.path, workspaceId)) {
-        throw new Error(`Forbidden storage path: ${source.path}`);
-      }
-      pdfBuffer = await storage.download(source.path);
-      storagePath = source.path;
-    } else if (source.type === 'recruitee' && (source.cv_url || source.applicant_id)) {
-      const {
-        downloadRecruiteeCV,
-        fetchRecruiteeCandidateCv,
-        fetchRecruiteePlacementIdForOffer,
-      } = await import('../services/recruitee.js');
-      const { getRecruiteeCredentials } = await import('../services/workspace.js');
-      const creds = await getRecruiteeCredentials(workspaceId);
-      recruiteeId = source.applicant_id ?? null;
-      placementId = source.placement_id?.trim() || null;
-      if (!placementId && recruiteeId && jobSource === 'recruitee' && jobSourceRef) {
-        try {
-          placementId = await fetchRecruiteePlacementIdForOffer(
-            creds.baseUrl,
-            creds.apiKey,
-            recruiteeId,
-            jobSourceRef,
-          );
-        } catch {
-          placementId = null;
-        }
-      }
-      if (source.cv_url?.startsWith('http')) {
-        pdfBuffer = await downloadRecruiteeCV(source.cv_url, creds.apiKey);
-      } else if (source.applicant_id) {
-        const fetched = await fetchRecruiteeCandidateCv(
-          creds.baseUrl,
-          creds.apiKey,
-          source.applicant_id,
-        );
-        pdfBuffer = fetched.buffer;
-      } else {
-        continue;
-      }
-      const recruiteePath = `${workspaceId}/runs/${runId}/${randomUUID()}.pdf`;
-      await storage.upload(recruiteePath, pdfBuffer, 'application/pdf');
-      storagePath = recruiteePath;
-    } else {
-      continue;
-    }
-
-    const parsed = await parsePdfBuffer(pdfBuffer);
-
-    let scoringResult;
-    let scoringError: string | null = null;
-    try {
-      const scored = await scoreCV(
-        {
-          cvText: parsed.text,
-          criteria,
-          modelId,
-          candidateName: source.name,
-          confidenceThreshold: settings.confidence_threshold,
-        } satisfies ScoringRequest,
-        keys,
-      );
-      scoringResult = scored.result;
-      await logAiUsage({
-        workspaceId,
-        userId: ownerId,
-        feature: 'screening',
-        usage: scored.usage,
-        runId,
-        jobId,
-      });
-    } catch (err) {
-      scoringError = err instanceof Error ? err.message : String(err);
-      scoringErrors.push(`${source.name}: ${scoringError}`);
-      console.error(`[run ${runId}] scoreCV failed for ${source.name}:`, err);
-    }
-
-    const summary = scoringResult?.summary
-      ?? (scoringError ? `AI scoring failed: ${scoringError}` : null);
-
-    const applicantEmail =
-      source.type === 'recruitee' && typeof source.email === 'string' && source.email.trim()
-        ? source.email.trim().toLowerCase()
-        : null;
-
-    const [candidateRow] = await sql`
-      INSERT INTO run_candidates
-        (run_id, name, score, confidence, status, summary, parse_warning,
-         must_met, nice_met, flag_triggered, score_base, penalty_flag,
-         cv_quality_score, quality_adjustment,
-         must_total, nice_total, flag_total, criteria_met_pct, must_met_pct, nice_met_pct,
-         cv_storage_path, recruitee_applicant_id, applicant_email, recruitee_placement_id)
-      VALUES (
-        ${runId}, ${source.name}, ${scoringResult?.score ?? null},
-        ${scoringResult?.confidence ?? null}, ${scoringResult?.status ?? 'review'},
-        ${summary}, ${parsed.warning ?? scoringError ?? null},
-        ${scoringResult?.must_met ?? 0}, ${scoringResult?.nice_met ?? 0},
-        ${scoringResult?.flag_triggered ?? 0},
-        ${scoringResult?.base_score ?? null},
-        ${scoringResult?.flag_penalty ?? null},
-        ${scoringResult?.cv_quality_score ?? null},
-        ${scoringResult?.quality_adjustment ?? null},
-        ${scoringResult?.must_total ?? null}, ${scoringResult?.nice_total ?? null},
-        ${scoringResult?.flag_total ?? null}, ${scoringResult?.criteria_met_pct ?? null},
-        ${scoringResult?.must_met_pct ?? null}, ${scoringResult?.nice_met_pct ?? null},
-        ${storagePath}, ${recruiteeId}, ${applicantEmail}, ${placementId}
-      )
-      RETURNING id
+    const [live] = await sql<{ status: string }[]>`
+      SELECT status FROM screening_runs WHERE id = ${runId} LIMIT 1
     `;
-
-    if (candidateRow && scoringResult?.criteria_results?.length) {
-      const evals = scoringResult.criteria_results.map((cr: CriterionResult) => ({
-        candidate_id: candidateRow.id,
-        criterion_id: cr.criterion_id,
-        met: cr.met,
-        ai_met: cr.met,
-        confidence: cr.confidence,
-        quote: cr.quote,
-        inferred: cr.inferred,
-        notes: cr.notes,
-      }));
-      await sql`INSERT INTO candidate_evaluations ${sql(evals)}`;
+    if (live?.status === 'failed') {
+      console.warn(`[run ${runId}] stopping; run was marked failed`);
+      return;
     }
 
-    if (candidateRow && semanticCvSearchEnabled) {
-      const embeddingDocument = buildEmbeddingDocument(
-        source.name,
-        parsed.text,
-        summary,
-      );
-      void upsertCandidateEmbedding({
-        candidateId: candidateRow.id as string,
-        workspaceId,
-        document: embeddingDocument,
-        keys,
-        userId: ownerId,
-        runId,
-        jobId,
-      }).catch((err) => {
-        console.error(`[run ${runId}] cv embedding failed for ${source.name}:`, err);
-      });
-    }
+    try {
+      await withTimeout((async () => {
+        let pdfBuffer: Buffer;
+        let storagePath: string | null = null;
+        let recruiteeId: string | null = null;
+        let placementId: string | null = null;
 
-    if (scoringResult?.score != null) scores.push(scoringResult.score as number);
+        if (source.type === 'storage' && source.path) {
+          if (!isWorkspaceStoragePath(source.path, workspaceId)) {
+            throw new Error(`Forbidden Storage Path: ${source.path}`);
+          }
+          pdfBuffer = await storage.download(source.path);
+          storagePath = source.path;
+        } else if (source.type === 'recruitee' && (source.cv_url || source.applicant_id)) {
+          const {
+            downloadRecruiteeCV,
+            fetchRecruiteeCandidateCv,
+            fetchRecruiteePlacementIdForOffer,
+          } = await import('../services/recruitee.js');
+          const { getRecruiteeCredentials } = await import('../services/workspace.js');
+          const creds = await getRecruiteeCredentials(workspaceId);
+          recruiteeId = source.applicant_id ?? null;
+          placementId = source.placement_id?.trim() || null;
+          if (!placementId && recruiteeId && jobSource === 'recruitee' && jobSourceRef) {
+            try {
+              placementId = await fetchRecruiteePlacementIdForOffer(
+                creds.baseUrl,
+                creds.apiKey,
+                recruiteeId,
+                jobSourceRef,
+              );
+            } catch {
+              placementId = null;
+            }
+          }
+          if (source.cv_url?.startsWith('http')) {
+            pdfBuffer = await downloadRecruiteeCV(source.cv_url, creds.apiKey);
+          } else if (source.applicant_id) {
+            const fetched = await fetchRecruiteeCandidateCv(
+              creds.baseUrl,
+              creds.apiKey,
+              source.applicant_id,
+            );
+            pdfBuffer = fetched.buffer;
+          } else {
+            return;
+          }
+          const recruiteePath = `${workspaceId}/runs/${runId}/${randomUUID()}.pdf`;
+          await storage.upload(recruiteePath, pdfBuffer, 'application/pdf');
+          storagePath = recruiteePath;
+        } else {
+          return;
+        }
+
+        const parsed = await parsePdfBuffer(pdfBuffer);
+
+        let scoringResult;
+        let scoringError: string | null = null;
+        try {
+          const scored = await scoreCV(
+            {
+              cvText: parsed.text,
+              criteria,
+              modelId,
+              candidateName: source.name,
+              confidenceThreshold: settings.confidence_threshold,
+            } satisfies ScoringRequest,
+            keys,
+          );
+          scoringResult = scored.result;
+          await logAiUsage({
+            workspaceId,
+            userId: ownerId,
+            feature: 'screening',
+            usage: scored.usage,
+            runId,
+            jobId,
+          });
+        } catch (err) {
+          scoringError = err instanceof Error ? err.message : String(err);
+          scoringErrors.push(`${source.name}: ${scoringError}`);
+          console.error(`[run ${runId}] scoreCV failed for ${source.name}:`, err);
+        }
+
+        const summary = scoringResult?.summary
+          ?? (scoringError ? `AI scoring failed: ${scoringError}` : null);
+
+        const applicantEmail =
+          source.type === 'recruitee' && typeof source.email === 'string' && source.email.trim()
+            ? source.email.trim().toLowerCase()
+            : null;
+
+        const [candidateRow] = await sql`
+          INSERT INTO run_candidates
+            (run_id, name, score, confidence, status, summary, parse_warning,
+             must_met, nice_met, flag_triggered, score_base, penalty_flag,
+             cv_quality_score, quality_adjustment,
+             must_total, nice_total, flag_total, criteria_met_pct, must_met_pct, nice_met_pct,
+             cv_storage_path, recruitee_applicant_id, applicant_email, recruitee_placement_id)
+          VALUES (
+            ${runId}, ${source.name}, ${scoringResult?.score ?? null},
+            ${scoringResult?.confidence ?? null}, ${scoringResult?.status ?? 'review'},
+            ${summary}, ${parsed.warning ?? scoringError ?? null},
+            ${scoringResult?.must_met ?? 0}, ${scoringResult?.nice_met ?? 0},
+            ${scoringResult?.flag_triggered ?? 0},
+            ${scoringResult?.base_score ?? null},
+            ${scoringResult?.flag_penalty ?? null},
+            ${scoringResult?.cv_quality_score ?? null},
+            ${scoringResult?.quality_adjustment ?? null},
+            ${scoringResult?.must_total ?? null}, ${scoringResult?.nice_total ?? null},
+            ${scoringResult?.flag_total ?? null}, ${scoringResult?.criteria_met_pct ?? null},
+            ${scoringResult?.must_met_pct ?? null}, ${scoringResult?.nice_met_pct ?? null},
+            ${storagePath}, ${recruiteeId}, ${applicantEmail}, ${placementId}
+          )
+          RETURNING id
+        `;
+
+        if (candidateRow && scoringResult?.criteria_results?.length) {
+          const evals = scoringResult.criteria_results.map((cr: CriterionResult) => ({
+            candidate_id: candidateRow.id,
+            criterion_id: cr.criterion_id,
+            met: cr.met,
+            ai_met: cr.met,
+            confidence: cr.confidence,
+            quote: cr.quote,
+            inferred: cr.inferred,
+            notes: cr.notes,
+          }));
+          await sql`INSERT INTO candidate_evaluations ${sql(evals)}`;
+        }
+
+        if (candidateRow && semanticCvSearchEnabled) {
+          const embeddingDocument = buildEmbeddingDocument(
+            source.name,
+            parsed.text,
+            summary,
+          );
+          void upsertCandidateEmbedding({
+            candidateId: candidateRow.id as string,
+            workspaceId,
+            document: embeddingDocument,
+            keys,
+            userId: ownerId,
+            runId,
+            jobId,
+          }).catch((err) => {
+            console.error(`[run ${runId}] cv embedding failed for ${source.name}:`, err);
+          });
+        }
+
+        if (scoringResult?.score != null) scores.push(scoringResult.score as number);
+      })(), SCREENING_CV_TIMEOUT_MS, source.name);
+    } catch (err) {
+      const scoringError = err instanceof Error ? err.message : String(err);
+      scoringErrors.push(`${source.name}: ${scoringError}`);
+      console.error(`[run ${runId}] failed for ${source.name}:`, err);
+      try {
+        await sql`
+          INSERT INTO run_candidates
+            (run_id, name, score, confidence, status, summary, parse_warning,
+             must_met, nice_met, flag_triggered)
+          VALUES (
+            ${runId}, ${source.name}, null, null, 'review',
+            ${`Processing failed: ${scoringError}`}, ${scoringError},
+            0, 0, 0
+          )
+        `;
+      } catch (insertErr) {
+        console.error(`[run ${runId}] could not record failed CV ${source.name}:`, insertErr);
+      }
+    }
   }
 
   const scoreRange = scores.length ? [Math.min(...scores), Math.max(...scores)] : null;
@@ -688,6 +737,7 @@ async function processRun(
         score_range = ${scoreRange},
         error_message = ${runError}
     WHERE id = ${runId}
+      AND status IN ('in_progress', 'queued')
   `;
 
   await writeAuditLogDirect({

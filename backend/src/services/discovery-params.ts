@@ -273,12 +273,12 @@ export async function extractDiscoveryParams(
   input: ExtractDiscoveryParamsInput,
 ): Promise<DiscoveryParamsResponse> {
   if (input.modelId.startsWith('claude-')) {
-    if (!input.keys.anthropic) throw new Error('Anthropic API key not configured');
+    if (!input.keys.anthropic) throw new Error('Anthropic API Key Not Configured');
     return extractClaude(input, input.keys.anthropic);
   }
   if (input.modelId.startsWith('gpt-') || input.modelId.startsWith('o1') || input.modelId.startsWith('o3')) {
-    if (!input.keys.openai) throw new Error('OpenAI API key not configured');
+    if (!input.keys.openai) throw new Error('OpenAI API Key Not Configured');
     return extractOpenAI(input, input.keys.openai);
   }
-  throw new Error(`Unsupported model: ${input.modelId}`);
+  throw new Error(`Unsupported Model: ${input.modelId}`);
 }

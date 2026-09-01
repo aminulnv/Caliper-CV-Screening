@@ -309,11 +309,16 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
-  transition: border-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
 }
 
 .activity-card:hover {
   border-color: color-mix(in srgb, var(--ink) 16%, var(--line));
+  transform: scale(1.015);
 }
 
 .activity-card.is-expanded {
@@ -473,10 +478,23 @@
   color: var(--ink-soft);
 }
 
+.activity-row__actor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.activity-avatar--row {
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+}
+
 .activity-row__who {
   font-weight: 600;
   color: var(--ink);
-  margin-right: 5px;
 }
 
 .activity-row__warn {

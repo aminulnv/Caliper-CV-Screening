@@ -18,7 +18,7 @@ const WeightStepper = ({ value, kind, onChange, disabled = false }) => (
       type="button"
       className="crit-weight__btn focus-ring"
       disabled={disabled || value <= WEIGHT_MIN}
-      aria-label="Decrease weight"
+      aria-label="Decrease Weight"
       onClick={() => onChange(Math.max(WEIGHT_MIN, value - 1))}
     >−</button>
     <CriterionWeightBar weight={value} kind={kind} />
@@ -27,7 +27,7 @@ const WeightStepper = ({ value, kind, onChange, disabled = false }) => (
       type="button"
       className="crit-weight__btn focus-ring"
       disabled={disabled || value >= WEIGHT_MAX}
-      aria-label="Increase weight"
+      aria-label="Increase Weight"
       onClick={() => onChange(Math.min(WEIGHT_MAX, value + 1))}
     >+</button>
   </span>
@@ -102,8 +102,8 @@ export function CriteriaList({
       <div className="crit-list">
         {canEdit && hasDraft && (
           <div className="callout" style={{ marginBottom: 10, fontSize: 12.5 }}>
-            You have unsaved text in the box below. Click <strong>+ Add</strong>, then{' '}
-            <strong>Save criteria &amp; model</strong> — typing alone does not add a criterion.
+            You Have Unsaved Text in the Box Below. Click <strong>+ Add</strong>, then{' '}
+            <strong>Save Criteria and Model</strong>: Typing Alone Does Not Add a Criterion.
           </div>
         )}
         <div className="crit-list__hd">
@@ -122,7 +122,7 @@ export function CriteriaList({
         <div className="crit-list__body">
           <div className="crit-list__chips">
             {items.length === 0
-              ? <span className="muted" style={{ fontSize: 12, padding: '6px 2px' }}>No criteria yet — add one below.</span>
+              ? <span className="muted" style={{ fontSize: 12, padding: '6px 2px' }}>No Criteria Yet. Add One Below.</span>
               : items.map((it) => (
                 <React.Fragment key={it.id}>
                   <div className={`chip chip--${kind}`}>
@@ -130,7 +130,7 @@ export function CriteriaList({
                       <input
                         className="chip__crit-name chip__crit-name--input"
                         value={it.name}
-                        aria-label={`Edit criterion: ${it.name}`}
+                        aria-label={`Edit Criterion: ${it.name}`}
                         onFocus={() => { focusNamesRef.current[it.id] = it.name }}
                         onChange={(e) => renameItem(it.id, e.target.value)}
                         onBlur={(e) => commitRename(it.id, e.target.value)}
@@ -155,7 +155,7 @@ export function CriteriaList({
                     <div className="criterion-bias-callout" role="note">
                       <Icon name="alert" size={12} aria-hidden />
                       <span>
-                        This criterion may introduce bias — review wording to focus on job-relevant skills, not protected attributes.
+                        This Criterion May Introduce Bias. Review Wording to Focus on Job-relevant Skills, Not Protected Attributes.
                       </span>
                     </div>
                   )}
@@ -172,7 +172,7 @@ export function CriteriaList({
               <div className="crit-list__add">
                 <input
                   className="inp crit-list__add-input"
-                  placeholder={`Add a ${kind === 'must' ? 'must-have' : kind === 'nice' ? 'nice-to-have' : 'red flag'} criterion…`}
+                  placeholder={`Add a ${kind === 'must' ? 'Must-Have' : kind === 'nice' ? 'Nice-to-Have' : 'Red Flag'} Criterion…`}
                   value={input}
                   onChange={(e) => { setInput(e.target.value); if (inputError) setInputError('') }}
                   onKeyDown={(e) => e.key === 'Enter' && add()}

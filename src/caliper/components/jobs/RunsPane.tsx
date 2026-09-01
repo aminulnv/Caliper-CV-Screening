@@ -2,7 +2,9 @@
 import React from 'react'
 import { matchesTextQuery } from '@/lib/text-search'
 import { JobsPanel } from '@/caliper/components/jobs/JobsPanel'
+import { UserAvatar } from '@/caliper/components/UserAvatar'
 import { Icon, PageEmpty, RunStatusBadge } from '@/caliper/ui'
+import { CTA } from '@/config/copy'
 
 function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
   const [runQuery, setRunQuery] = React.useState('');
@@ -24,14 +26,14 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
 
   if (runs.length === 0) {
     return (
-      <JobsPanel icon="history" title="Screening runs" sub="Each run scores CVs against this job's criteria.">
+      <JobsPanel icon="history" title="Screening Runs" sub="Each Run Scores CVs Against This Job's Criteria.">
         <PageEmpty
           icon="list"
-          title="No screening runs yet"
+          title="No Screening Runs Yet"
           description={canEdit
-            ? 'Start one to score CVs for this job.'
-            : 'You can view completed runs here once an editor or admin starts screening for this job.'}
-          actionLabel="Run screening"
+            ? 'Start One to Score CVs for This Job.'
+            : 'You Can View Completed Runs Here Once an Editor or Admin Starts Screening for This Job.'}
+          actionLabel={CTA.runScreening}
           onAction={canEdit ? () => onOpenRunSheet && onOpenRunSheet() : undefined}
           actionDisabled={!canEdit}
         />
@@ -41,8 +43,8 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
   return (
     <JobsPanel
       icon="history"
-      title="Screening runs"
-      sub={`${runs.length} run${runs.length === 1 ? '' : 's'} for this job`}
+      title="Screening Runs"
+      sub={`${runs.length} run${runs.length === 1 ? '' : 's'} for This Job`}
       flush
       className="jobs-panel--runs"
     >
@@ -53,35 +55,33 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
             <input
               className="inp"
               type="search"
-              placeholder="Search runs by ID, owner, status…"
+              placeholder="Search Runs by Owner, Status…"
               value={runQuery}
               onChange={(e) => setRunQuery(e.target.value)}
-              aria-label="Search runs"
+              aria-label="Search Runs"
             />
           </div>
           {runQuery.trim() && filteredRuns.length === 0 && (
-            <p className="muted runs-pane__empty">No runs match “{runQuery.trim()}”.</p>
+            <p className="muted runs-pane__empty">No Runs Match “{runQuery.trim()}”.</p>
           )}
         </div>
 
         <div className="tbl-wrap runs-pane__table-wrap">
           <table className="tbl tbl--fixed runs-pane-table">
             <colgroup>
-              <col style={{ width: '22%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '20%' }} />
               <col style={{ width: '14%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '18%' }} />
-              <col style={{ width: '12%' }} />
-              <col style={{ width: '12%' }} />
-              <col style={{ width: '14%' }} />
+              <col style={{ width: '16%' }} />
+              <col style={{ width: '16%' }} />
               <col style={{ width: '40px' }} />
             </colgroup>
             <thead>
               <tr>
-                <th>Run ID</th>
                 <th>Date</th>
                 <th className="col-right">CVs</th>
-                <th>Score range</th>
+                <th>Score Range</th>
                 <th>Duration</th>
                 <th>Owner</th>
                 <th>Status</th>
@@ -91,9 +91,6 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
             <tbody>
               {filteredRuns.map(r => (
                 <tr key={r.id} className="is-clickable" onClick={() => go('results', r.id)}>
-                  <td className="col-num muted runs-pane-table__id">
-                    <span className="cell-truncate">{r.id}</span>
-                  </td>
                   <td className="mono muted runs-pane-table__date">{r.date}</td>
                   <td className="col-num col-right mono">{r.cvs}</td>
                   <td className="runs-pane-table__score-cell">
@@ -109,12 +106,22 @@ function RunsPane({ runs, go, onOpenRunSheet, canEdit = true }) {
                         <span className="mono tnum">{r.scoreRange[1]}</span>
                       </div>
                     ) : (
-                      <span className="muted">—</span>
+                      <span className="muted">-</span>
                     )}
                   </td>
                   <td className="mono runs-pane-table__duration">{r.duration}</td>
                   <td className="muted runs-pane-table__owner">
-                    <span className="cell-truncate">{r.owner}</span>
+                    <span className="runs-pane-table__owner-cell">
+                      {r.owner !== '-' && (
+                        <UserAvatar
+                          name={r.owner}
+                          email={r.ownerEmail}
+                          avatarUrl={r.ownerAvatarUrl}
+                          size={20}
+                        />
+                      )}
+                      <span className="cell-truncate">{r.owner}</span>
+                    </span>
                   </td>
                   <td><RunStatusBadge s={r.status}/></td>
                   <td className="runs-pane-table__open">

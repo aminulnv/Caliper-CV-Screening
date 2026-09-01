@@ -1,5 +1,7 @@
 /** Resolve run timestamps from API (camelCase) or legacy snake_case. */
 
+import { toTitleCase } from '@/lib/title-case';
+
 type RunTimestamps = {
   id: string;
   createdAt?: string | null;
@@ -45,16 +47,16 @@ export function runDurationSortKey(run: RunTimestamps): number {
 
 export function formatRunDate(run: RunTimestamps): string {
   const d = runCreatedAt(run);
-  if (!d) return '—';
+  if (!d) return '-';
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatRunDuration(run: RunTimestamps): string {
   const started = run.startedAt ?? run.started_at;
   const completed = run.completedAt ?? run.completed_at;
-  if (!started || !completed) return '—';
+  if (!started || !completed) return '-';
   const ms = new Date(completed).getTime() - new Date(started).getTime();
-  if (Number.isNaN(ms) || ms < 0) return '—';
+  if (Number.isNaN(ms) || ms < 0) return '-';
   const s = Math.floor(ms / 1000);
   if (s < 60) return `${s}s`;
   return `${Math.floor(s / 60)}m ${s % 60}s`;
@@ -78,22 +80,23 @@ export function formatRunError(message: string | null | undefined): string | nul
   const upper = raw.toUpperCase();
 
   if (upper.includes('UNDEFINED_VALUE')) {
-    return 'Invalid data blocked this run';
+    return 'Invalid Data Blocked This Run';
   }
   if (upper.includes('TIMEOUT') || upper.includes('TIMED OUT')) {
-    return 'Timed out while screening';
+    return 'Timed Out While Screening';
   }
   if (upper.includes('RATE LIMIT') || upper.includes('429')) {
-    return 'Provider rate limit — try again';
+    return 'Provider Rate Limit. Try Again';
   }
   if (upper.includes('UNAUTHORIZED') || upper.includes('401') || upper.includes('403')) {
-    return 'API credentials were rejected';
+    return 'API Credentials Were Rejected';
   }
   if (upper.includes('NETWORK') || upper.includes('ECONN') || upper.includes('FETCH FAILED')) {
-    return 'Network error during screening';
+    return 'Network Error During Screening';
   }
 
   const withoutCode = raw.replace(/^[A-Z][A-Z0-9_]+:\s*/i, '').trim();
   const cleaned = withoutCode || raw;
-  return cleaned.length > 48 ? `${cleaned.slice(0, 45).trimEnd()}…` : cleaned;
+  const truncated = cleaned.length > 48 ? `${cleaned.slice(0, 45).trimEnd()}…` : cleaned;
+  return toTitleCase(truncated);
 }

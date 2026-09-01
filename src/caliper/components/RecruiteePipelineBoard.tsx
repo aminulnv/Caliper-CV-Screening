@@ -46,7 +46,7 @@ export function RecruiteePipelineTabs({
   disqualifiedCount: number;
 }) {
   return (
-    <div className="pipeline-tabs" role="tablist" aria-label="Applicant qualification">
+    <div className="pipeline-tabs" role="tablist" aria-label="Applicant Qualification">
       <button
         type="button"
         role="tab"
@@ -143,7 +143,7 @@ function ApplicantCard({
                   {a.location}
                 </>
               ) : (
-                '—'
+                '-'
               )}
             </span>
             {pipelineView === 'qualified' && (
@@ -204,7 +204,7 @@ function PipelineColumnBody({
   if (items.length === 0) {
     return (
       <div className="cand-col__body">
-        <div className="cand-col__empty">No applicants</div>
+        <div className="cand-col__empty">No Applicants</div>
       </div>
     );
   }
@@ -307,10 +307,10 @@ export function RecruiteePipelineBoard({
   const showScreen = onScreenStage && pipelineView === 'qualified';
 
   return (
-    <div className="cand-board" role="list" aria-label="Applicants by pipeline stage">
+    <div className="cand-board" role="list" aria-label="Applicants by Pipeline Stage">
       {displayColumns.length === 0 && hideEmptyColumns ? (
         <div className="muted" style={{ fontSize: 12.5, padding: '12px 4px' }}>
-          No applicants match your search in this view.
+          No Applicants Match Your Search in This View.
         </div>
       ) : null}
       {displayColumns.map(({ stage, items }, ci) => (
@@ -337,7 +337,7 @@ export function RecruiteePipelineBoard({
                   type="button"
                   className="cand-col__screen"
                   onClick={() => onScreenStage(stage.id)}
-                  title={`Run screening on the ${items.length} applicant${items.length === 1 ? '' : 's'} in “${stage.name}”`}
+                  title={`Run Screening on the ${items.length} applicant${items.length === 1 ? '' : 's'} in “${stage.name}”`}
                 >
                   <Icon name="play" size={11} /> Screen
                 </button>
@@ -348,12 +348,12 @@ export function RecruiteePipelineBoard({
                     className="cand-col__screen cand-col__screen--locked"
                     disabled
                     aria-disabled="true"
-                    aria-label="Screen (view-only)"
+                    aria-label="Screen (View-only)"
                   >
                     <Icon name="lock" size={11} /> Screen
                   </button>
                   <p className="run-screening-locked__hint" role="note">
-                    View-only access. Editors and admins can run screenings.
+                    View-only Access. Editors and Admins Can Run Screenings.
                   </p>
                 </span>
               )

@@ -29,7 +29,7 @@ export async function parsePdfBuffer(buffer: Buffer): Promise<ParsedCV> {
 
   const warning =
     sanitized.length < 100
-      ? 'Very little text extracted — may be a scanned PDF'
+      ? 'Very little text extracted. May be a scanned PDF'
       : sanitized.length > MAX_CHARS
         ? 'CV truncated to first 15,000 characters for scoring'
         : null;

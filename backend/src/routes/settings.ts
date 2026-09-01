@@ -121,15 +121,15 @@ export async function settingsRoutes(app: FastifyInstance) {
       } = req.body;
 
       if (default_model && !SUPPORTED_MODELS.includes(default_model)) {
-        return reply.status(400).send({ error: `Unsupported model: ${default_model}` });
+        return reply.status(400).send({ error: `Unsupported Model: ${default_model}` });
       }
       if (allowed_models?.some((m) => !SUPPORTED_MODELS.includes(m))) {
-        return reply.status(400).send({ error: 'One or more unsupported models' });
+        return reply.status(400).send({ error: 'One or More Unsupported Models' });
       }
 
       if (recruitee_base_url != null || recruitee_key) {
         return reply.status(400).send({
-          error: 'Recruitee is managed by the platform. Only LLM API keys can be updated in Settings.',
+          error: 'Recruitee Is Managed by the Platform. Only LLM API Keys Can Be Updated in Settings.',
         });
       }
 
@@ -150,7 +150,7 @@ export async function settingsRoutes(app: FastifyInstance) {
       }
 
       if (Object.keys(updates).length === 0) {
-        return reply.status(400).send({ error: 'No settings fields to update' });
+        return reply.status(400).send({ error: 'No Settings Fields to Update' });
       }
 
       await upsertWorkspaceSettings(req.workspaceId, updates);
@@ -177,7 +177,7 @@ export async function settingsRoutes(app: FastifyInstance) {
 
       if (!baseUrl || !apiKey) {
         return reply.status(400).send({
-          error: 'Recruitee is not configured on the server. Contact your administrator.',
+          error: 'Recruitee Is Not Configured on the Server. Contact Your Administrator.',
         });
       }
 
@@ -186,7 +186,7 @@ export async function settingsRoutes(app: FastifyInstance) {
         return { success: true, jobs_found: jobs.length };
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
-        return reply.status(400).send({ error: `Connection failed: ${message}` });
+        return reply.status(400).send({ error: `Connection Failed: ${message}` });
       }
     },
   );

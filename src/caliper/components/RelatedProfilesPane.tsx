@@ -3,8 +3,10 @@ import React from 'react'
 import { Btn, Icon, IconBtn, Badge } from '@/caliper/ui'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { RelatedProfileDetailSheet } from '@/caliper/components/RelatedProfileDetailSheet'
+import { TalentProfileAvatar } from '@/caliper/components/TalentProfileAvatar'
 import { AppToast, useToast } from '@/caliper/components/AppToast'
-import { api, NeedsCountryError, type RelatedProfileRow } from '@/services/api'
+import { api, NeedsCountryError, type RelatedProfileRow, type RelatedProfileDiscoveryRow, type PipelineStatus } from '@/services/api'
+import { semanticCvSearchEnabled } from '@/config/features'
 import { COUNTRY_NAMES, GLOBAL_SEARCH, GLOBAL_SEARCH_LABEL } from '@/lib/countries'
 import {
   SCREENING_MODELS,
@@ -22,13 +24,49 @@ import {
 import { foundOnLabel } from '@/lib/profile-source'
 
 const FILTER_DEBOUNCE_MS = 250
+const DEFAULT_DISCOVER_LIMIT = 18
 const DISCOVER_HINTS = [
-  'Use broader job titles (e.g. drop "Senior")',
-  'Remove location from the search prompt',
-  'Try adjacent roles in the same domain',
+  'Use Broader Job Titles (e.g. Drop "Senior")',
+  'Remove Location from the Search Prompt',
+  'Try Adjacent Roles in the Same Domain',
 ]
 
 type SortKey = 'fit' | 'name' | 'recent'
+
+const PIPELINE_OPTIONS: { value: PipelineStatus | 'all'; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'new', label: 'New' },
+  { value: 'watching', label: 'Watch' },
+  { value: 'interested', label: 'Interested' },
+  { value: 'reach_out', label: 'Reach Out' },
+  { value: 'rejected', label: 'Not a Fit' },
+]
+
+function evidenceSnippet(profile: RelatedProfileRow): string | null {
+  const ev = profile.alignment_evidence ?? profile.alignmentEvidence
+  if (!ev) return null
+  if (ev.summary_bullets?.[0]) return ev.summary_bullets[0]
+  if (ev.matched_must?.length) return `Must: ${ev.matched_must.slice(0, 2).join(', ')}`
+  if (ev.missing_must?.length) return `Missing: ${ev.missing_must[0]}`
+  return null
+}
+
+function formatDiscoveryWhen(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function formatSuggestError(message: string): string {
+  if (/^connection error\.?$/i.test(message.trim())) {
+    return 'Could Not Reach the AI Provider (Anthropic/OpenAI). Check Your Network or API Key in Settings, Then Retry, or Type a Search Prompt Manually.'
+  }
+  if (/api key/i.test(message)) {
+    return `${message} Add the Key in Settings → Integrations.`
+  }
+  return message
+}
 
 type ToastState = {
   message: string
@@ -72,7 +110,7 @@ function profileField(profile: RelatedProfileRow, snake: string, camel: string) 
   return profile[snake] ?? profile[camel] ?? null
 }
 
-function EmptyCell({ label = 'Not listed' }) {
+function EmptyCell({ label = 'Not Listed' }) {
   return <span className="related-profiles-table__empty">{label}</span>
 }
 
@@ -135,7 +173,7 @@ function sortProfiles(profiles: RelatedProfileRow[], sortBy: SortKey, jobName: s
 function StarRating({ stars, max = 5, size = 12, showValue = false }) {
   if (stars == null) return null
   return (
-    <span className="star-rating" aria-label={`${stars} out of ${max} stars JD alignment`}>
+    <span className="star-rating" aria-label={`${stars} Out of ${max} Stars JD Alignment`}>
       {Array.from({ length: max }, (_, i) => (
         <svg
           key={i}
@@ -158,12 +196,12 @@ function StarRating({ stars, max = 5, size = 12, showValue = false }) {
 function JdFitHeader() {
   return (
     <span className="related-profiles-table__jd-fit-head">
-      JD fit
+      JD Fit
       <button
         type="button"
         className="related-profiles-table__jd-fit-info"
-        title="Estimated fit to this job description (1–5 stars)."
-        aria-label="Estimated fit to this job description, rated 1 to 5 stars"
+        title="Estimated Fit to This Job Description (1–5 Stars)."
+        aria-label="Estimated Fit to This Job Description, Rated 1 to 5 Stars"
       >
         <Icon name="info" size={12} aria-hidden />
       </button>
@@ -175,7 +213,7 @@ function JdFitHeader() {
 function buildIntroText(count: number, jobName: string, scope: string | null) {
   const isGlobal = scope?.toLowerCase().includes('global')
   const locPart = scope && !isGlobal ? ` from ${scope}` : ''
-  return `${count} profile${count === 1 ? '' : 's'} matched to ${jobName}${locPart}.`
+  return `${count} profile${count === 1 ? '' : 's'} Matched to ${jobName}${locPart}.`
 }
 
 function configuredModels(settings) {
@@ -191,7 +229,7 @@ function RelatedProfilesModelSelect({ modelId, onChange, settings, disabled }) {
   return (
     <div className="related-profiles-toolbar__model">
       <label className="related-profiles-toolbar__model-label" htmlFor="related-profiles-ai-model">
-        AI model
+        AI Model
       </label>
       <select
         id="related-profiles-ai-model"
@@ -199,10 +237,10 @@ function RelatedProfilesModelSelect({ modelId, onChange, settings, disabled }) {
         value={modelId}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled || models.length === 0}
-        title="Model used to derive search terms and score JD fit"
+        title="Model Used to Derive Search Terms and Score JD Fit"
       >
         {models.length === 0 ? (
-          <option value={modelId}>No API key configured</option>
+          <option value={modelId}>No API Key Configured</option>
         ) : (
           models.map((m) => (
             <option key={m.id} value={m.id}>{m.label}</option>
@@ -213,15 +251,15 @@ function RelatedProfilesModelSelect({ modelId, onChange, settings, disabled }) {
         <span className="related-profiles-toolbar__model-warn" title={runnable.error}>!</span>
       )}
       {runnable.substituted && !runnable.error && (
-        <span className="related-profiles-toolbar__model-hint muted" title={`Will run as ${labelForModel(runnable.modelId)}`}>
+        <span className="related-profiles-toolbar__model-hint muted" title={`Will Run as ${labelForModel(runnable.modelId)}`}>
           → {labelForModel(runnable.modelId)}
         </span>
       )}
       {provider === 'claude' && !isProviderConfigured('claude', settings) && (
-        <span className="related-profiles-toolbar__model-hint muted">Add Anthropic key</span>
+        <span className="related-profiles-toolbar__model-hint muted">Add Anthropic Key</span>
       )}
       {provider === 'openai' && !isProviderConfigured('openai', settings) && (
-        <span className="related-profiles-toolbar__model-hint muted">Add OpenAI key</span>
+        <span className="related-profiles-toolbar__model-hint muted">Add OpenAI Key</span>
       )}
     </div>
   )
@@ -241,12 +279,16 @@ function SearchPromptEditor({
   suggestDisabled,
   suggestingProfiles,
   onSuggest,
+  rescoreOnRediscover,
+  onRescoreOnRediscoverChange,
+  discoverLimit,
+  onDiscoverLimitChange,
 }) {
   return (
     <div className="related-profiles-query-field">
       <div className="related-profiles-query-field__head">
         <label className="related-profiles-query-field__label" htmlFor="related-profiles-search-prompt">
-          Search prompt
+          Search Prompt
         </label>
         {showReset && (
           <button
@@ -255,12 +297,12 @@ function SearchPromptEditor({
             onClick={onReset}
             disabled={disabled || suggesting}
           >
-            Reset to AI suggestion
+            Reset to AI Suggestion
           </button>
         )}
       </div>
       <p className="related-profiles-query-field__hint muted">
-        AI-recommended search terms — edit before running Suggest profiles.
+        AI-recommended search terms. Edit before running Suggest Talent.
         Say “outside LinkedIn” to skip LinkedIn, or “outside LinkedIn as well” to mix other job boards.
       </p>
       <textarea
@@ -270,14 +312,14 @@ function SearchPromptEditor({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled || suggesting}
-        placeholder={suggesting ? 'Generating search terms from the job description…' : 'Search prompt will appear here'}
+        placeholder={suggesting ? 'Generating Search Terms from the Job Description…' : 'Search Prompt Will Appear Here'}
         spellCheck
         aria-describedby="related-profiles-search-prompt-hint"
       />
       {needsCountry && (
         <div className="related-profiles-query-field__location">
           <label className="related-profiles-query-field__location-label" htmlFor="related-profiles-country">
-            Search location
+            Search Location
           </label>
           <select
             id="related-profiles-country"
@@ -292,16 +334,41 @@ function SearchPromptEditor({
             ))}
           </select>
           <p className="related-profiles-query-field__location-hint muted">
-            No location in the job description — choose a country or Global, then edit the prompt if needed.
+            No Location in the Job Description. Choose a Country or Global, Then Edit the Prompt If Needed.
           </p>
         </div>
       )}
+      <div className="related-profiles-query-field__options">
+        <label className="related-profiles-query-field__checkbox">
+          <input
+            type="checkbox"
+            checked={rescoreOnRediscover}
+            onChange={(e) => onRescoreOnRediscoverChange(e.target.checked)}
+            disabled={disabled || suggesting}
+          />
+          Re-score Existing Profiles on This Run
+        </label>
+        <label className="related-profiles-query-field__limit">
+          <span className="muted">Limit</span>
+          <select
+            className="sel"
+            value={discoverLimit}
+            onChange={(e) => onDiscoverLimitChange(Number(e.target.value))}
+            disabled={disabled || suggesting}
+            aria-label="Maximum Profiles to Discover"
+          >
+            {[10, 15, 18, 20, 25].map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div id="related-profiles-search-prompt-hint" className="related-profiles-query-field__actions">
         <div className="related-profiles-query-field__footer">
           {suggesting ? (
             <span className="related-profiles-query-field__status" role="status">
               <span className="related-profiles-pane__pulse" aria-hidden />
-              Generating search terms…
+              Generating Search Terms…
             </span>
           ) : meta ? (
             <div className="related-profiles-meta related-profiles-query-field__meta">
@@ -312,7 +379,7 @@ function SearchPromptEditor({
                 <span className="related-profiles-meta__pill">{meta.locationScope}</span>
               )}
               {meta.seniorityLevel && (
-                <span className="related-profiles-meta__pill" title="Target seniority band for this search">
+                <span className="related-profiles-meta__pill" title="Target Seniority Band for This Search">
                   {meta.seniorityLevel}
                 </span>
               )}
@@ -328,7 +395,7 @@ function SearchPromptEditor({
             disabled={suggestDisabled}
             onClick={onSuggest}
           >
-            {suggestingProfiles ? 'Finding profiles…' : 'Suggest profiles'}
+            {suggestingProfiles ? 'Finding Profiles…' : 'Suggest Talent'}
           </Btn>
         )}
       </div>
@@ -338,12 +405,12 @@ function SearchPromptEditor({
 
 const DISCOVER_STATUS_MESSAGES = [
   'Searching LinkedIn…',
-  'Checking job boards…',
+  'Checking Job Boards…',
   'Scanning GitHub…',
-  'Scoring fit to the job description…',
+  'Scoring Fit to the Job Description…',
 ]
 
-function DiscoveringOverlay({ active }) {
+function DiscoveringOverlay({ active, progressLabel }) {
   const [messageIndex, setMessageIndex] = React.useState(0)
   React.useEffect(() => {
     if (!active) return undefined
@@ -355,14 +422,49 @@ function DiscoveringOverlay({ active }) {
   }, [active])
   if (!active) return null
   return (
-    <div className="related-profiles-discover-overlay" role="status" aria-live="polite" aria-busy="true">
-      <div className="related-profiles-discover-overlay__card">
+    <div className="related-profiles-discover-overlay related-profiles-discover-overlay--inline" role="status" aria-live="polite" aria-busy="true">
+      <div className="related-profiles-discover-overlay__card related-profiles-discover-overlay__card--inline">
         <span className="related-profiles-pane__pulse related-profiles-discover-overlay__pulse" aria-hidden />
-        <Icon name="sparkle" size={18} />
-        <p className="related-profiles-discover-overlay__title">Finding profiles</p>
+        <Icon name="sparkle" size={16} />
+        <p className="related-profiles-discover-overlay__title">Discovering in Background</p>
         <p className="related-profiles-discover-overlay__message muted">
-          {DISCOVER_STATUS_MESSAGES[messageIndex]}
+          {progressLabel || DISCOVER_STATUS_MESSAGES[messageIndex]}
         </p>
+      </div>
+    </div>
+  )
+}
+
+function DiscoveryHistoryStrip({ discoveries, activeId }) {
+  if (!discoveries.length) return null
+  return (
+    <div className="related-profiles-history" aria-label="Recent Discovery Runs">
+      <span className="related-profiles-history__label muted">Recent Runs</span>
+      <div className="related-profiles-history__list">
+        {discoveries.slice(0, 5).map((d) => {
+          const isActive = d.id === activeId && d.status === 'in_progress'
+          const tone = d.status === 'failed' ? 'bad' : d.status === 'completed' ? 'ok' : 'pending'
+          return (
+            <div
+              key={d.id}
+              className={`related-profiles-history__item related-profiles-history__item--${tone}${isActive ? ' related-profiles-history__item--active' : ''}`}
+              title={d.search_query ?? undefined}
+            >
+              <span className="related-profiles-history__query mono">
+                {(d.search_query || 'Manual URLs').slice(0, 48)}
+                {(d.search_query?.length ?? 0) > 48 ? '…' : ''}
+              </span>
+              <span className="related-profiles-history__meta muted">
+                {isActive ? 'Running…' : d.status === 'completed'
+                  ? `${d.profiles_found ?? 0} found`
+                  : d.status === 'failed'
+                    ? 'Failed'
+                    : d.status}
+                {d.completed_at || d.created_at ? ` · ${formatDiscoveryWhen(d.completed_at ?? d.created_at)}` : ''}
+              </span>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
@@ -370,7 +472,7 @@ function DiscoveringOverlay({ active }) {
 
 function RelatedProfilesLoading() {
   return (
-    <div className="card related-profiles-loading" aria-busy="true" aria-label="Loading related profiles">
+    <div className="card related-profiles-loading" aria-busy="true" aria-label="Loading Related Profiles">
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="related-profiles-loading__row">
           <div className="related-profiles-loading__avatar" />
@@ -397,7 +499,7 @@ function ProfileRowActions({
         type="button"
         className="related-profiles-row-actions__details"
         onClick={() => onViewDetails(profile)}
-        aria-label={`View details for ${displayName}`}
+        aria-label={`View Details for ${displayName}`}
       >
         Details
       </button>
@@ -406,7 +508,7 @@ function ProfileRowActions({
           className="related-profiles-row-action related-profiles-row-action--danger"
           name="trash"
           size={14}
-          aria-label={`Remove ${displayName} from talent list`}
+          aria-label={`Remove ${displayName} from Talent List`}
           onClick={() => onRequestRemove(profile)}
         />
       )}
@@ -435,9 +537,12 @@ function RelatedProfileCard({
   return (
     <article className="related-profiles-card">
       <div className="related-profiles-card__head">
-        <span className={`related-profiles-avatar ${avatarTone(displayName)}`} aria-hidden>
-          {initialsFromName(displayName)}
-        </span>
+        <TalentProfileAvatar
+          name={displayName}
+          linkedinUrl={linkedinUrl}
+          photoUrl={profileField(profile, 'photo_url', 'photoUrl')}
+          toneClass={avatarTone(displayName)}
+        />
         <div className="related-profiles-card__head-text">
           {linkedinUrl ? (
             <a
@@ -465,22 +570,22 @@ function RelatedProfileCard({
       <dl className="related-profiles-card__meta">
         <div>
           <dt>Title</dt>
-          <dd>{title || 'Not listed'}</dd>
+          <dd>{title || 'Not Listed'}</dd>
         </div>
         <div>
           <dt>Company</dt>
-          <dd>{company || 'Not listed'}</dd>
+          <dd>{company || 'Not Listed'}</dd>
         </div>
         <div>
           <dt>Location</dt>
-          <dd>{location || 'Not listed'}</dd>
+          <dd>{location || 'Not Listed'}</dd>
         </div>
         <div>
-          <dt>Found on</dt>
-          <dd>{foundOn ? foundOn.replace(/^Found on /i, '') : 'Not listed'}</dd>
+          <dt>Found On</dt>
+          <dd>{foundOn ? foundOn.replace(/^Found on /i, '') : 'Not Listed'}</dd>
         </div>
       </dl>
-      {bg !== '—' && (
+      {bg !== '-' && (
         <p className="related-profiles-card__bg">{bg}</p>
       )}
       <ProfileRowActions
@@ -512,6 +617,7 @@ export function RelatedProfilesPane({
   const [loading, setLoading] = React.useState(true)
   const [discovering, setDiscovering] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [suggestError, setSuggestError] = React.useState<string | null>(null)
   const [draftQuery, setDraftQuery] = React.useState('')
   const [queryTouched, setQueryTouched] = React.useState(false)
   const [suggesting, setSuggesting] = React.useState(false)
@@ -530,6 +636,14 @@ export function RelatedProfilesPane({
   const [sortBy, setSortBy] = React.useState<SortKey>('fit')
   const [refineOpen, setRefineOpen] = React.useState(false)
   const [discoverAttempted, setDiscoverAttempted] = React.useState(false)
+  const [rescoreOnRediscover, setRescoreOnRediscover] = React.useState(false)
+  const [discoverLimit, setDiscoverLimit] = React.useState(DEFAULT_DISCOVER_LIMIT)
+  const [discoveries, setDiscoveries] = React.useState<RelatedProfileDiscoveryRow[]>([])
+  const [activeDiscoveryId, setActiveDiscoveryId] = React.useState<string | null>(null)
+  const [discoverProgress, setDiscoverProgress] = React.useState<string | null>(null)
+  const [pipelineFilter, setPipelineFilter] = React.useState<PipelineStatus | 'all'>('all')
+  const [hideLowFit, setHideLowFit] = React.useState(false)
+  const [completeOnly, setCompleteOnly] = React.useState(false)
   const [pendingRemove, setPendingRemove] = React.useState<RelatedProfileRow | null>(null)
   const [detailProfile, setDetailProfile] = React.useState<RelatedProfileRow | null>(null)
   const { toast, showToast, dismissToast } = useToast()
@@ -545,6 +659,13 @@ export function RelatedProfilesPane({
     if (queryTouched || needsCountry) setRefineOpen(true)
   }, [queryTouched, needsCountry])
 
+  const loadDiscoveries = React.useCallback(() => {
+    if (isHero || !jobId) return
+    api.jobs.relatedProfileDiscoveries(jobId)
+      .then(setDiscoveries)
+      .catch(() => {})
+  }, [jobId, isHero])
+
   const load = React.useCallback(() => {
     if (isHero || !jobId) {
       setLoading(false)
@@ -558,11 +679,73 @@ export function RelatedProfilesPane({
         setProfiles(rows)
         onProfilesChange?.(rows.length)
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could Not Load Profiles'))
       .finally(() => setLoading(false))
+
+    api.jobs
+      .relatedProfileDiscoveries(jobId)
+      .then((history) => {
+        setDiscoveries(history)
+        const latest = history[0]
+        if (latest?.status === 'in_progress') {
+          setActiveDiscoveryId(latest.id)
+          setDiscovering(true)
+        }
+      })
+      .catch(() => {})
   }, [jobId, isHero, onProfilesChange])
 
   React.useEffect(() => { load() }, [load])
+
+  React.useEffect(() => {
+    if (!activeDiscoveryId || !discovering || isHero || !jobId) return undefined
+    let cancelled = false
+    const poll = async () => {
+      try {
+        const discovery = await api.jobs.getRelatedProfileDiscovery(jobId, activeDiscoveryId)
+        if (cancelled) return
+        setDiscoveries((prev) => {
+          const rest = prev.filter((d) => d.id !== discovery.id)
+          return [discovery, ...rest]
+        })
+        if (discovery.status === 'in_progress') {
+          setDiscoverProgress(`Searching… ${discovery.profiles_found ?? 0} Saved So Far`)
+          const rows = await api.jobs.relatedProfiles(jobId)
+          if (!cancelled) {
+            setProfiles(rows)
+            onProfilesChange?.(rows.length)
+          }
+          return
+        }
+        if (discovery.needs_country) {
+          setNeedsCountry(true)
+        }
+        if (discovery.status === 'failed' && discovery.error_message) {
+          setError(discovery.error_message)
+        }
+        const rows = await api.jobs.relatedProfiles(jobId)
+        if (!cancelled) {
+          setProfiles(rows)
+          onProfilesChange?.(rows.length)
+          setDiscovering(false)
+          setActiveDiscoveryId(null)
+          setDiscoverProgress(null)
+          loadDiscoveries()
+        }
+      } catch {
+        if (!cancelled) {
+          setDiscovering(false)
+          setActiveDiscoveryId(null)
+        }
+      }
+    }
+    const timer = window.setInterval(() => { void poll() }, 2000)
+    void poll()
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [activeDiscoveryId, discovering, isHero, jobId, loadDiscoveries, onProfilesChange])
 
   React.useEffect(() => {
     setModelId(screeningModel || workspaceSettings?.default_model || 'claude-sonnet-4-6')
@@ -583,6 +766,16 @@ export function RelatedProfilesPane({
     setSortBy('fit')
     setRefineOpen(false)
     setDiscoverAttempted(false)
+    setSuggestError(null)
+    setManualUrls('')
+    setRescoreOnRediscover(false)
+    setDiscoverLimit(DEFAULT_DISCOVER_LIMIT)
+    setDiscoveries([])
+    setActiveDiscoveryId(null)
+    setDiscoverProgress(null)
+    setPipelineFilter('all')
+    setHideLowFit(false)
+    setCompleteOnly(false)
     setPendingRemove(null)
     setDetailProfile(null)
     dismissToast()
@@ -611,7 +804,7 @@ export function RelatedProfilesPane({
   const fetchSuggestion = React.useCallback(async (searchCountry?: string, force = false) => {
     if (!hasDescription || isHero) return
     setSuggesting(true)
-    setError(null)
+    setSuggestError(null)
     try {
       const res = await api.jobs.suggestRelatedProfileSearch(jobId, {
         model_id: modelId,
@@ -621,7 +814,8 @@ export function RelatedProfilesPane({
     } catch (e) {
       if (e instanceof NeedsCountryError) {
         setNeedsCountry(true)
-        setError(null)
+        setSuggestError(null)
+        setRefineOpen(true)
         if (!searchCountry) {
           try {
             const retry = await api.jobs.suggestRelatedProfileSearch(jobId, {
@@ -631,12 +825,16 @@ export function RelatedProfilesPane({
             applySuggestion(retry, force)
           } catch (retryErr) {
             if (!(retryErr instanceof NeedsCountryError)) {
-              setError(retryErr instanceof Error ? retryErr.message : 'Could not suggest search terms')
+              const msg = retryErr instanceof Error ? retryErr.message : 'Could Not Suggest Search Terms'
+              setSuggestError(formatSuggestError(msg))
+              setRefineOpen(true)
             }
           }
         }
       } else {
-        setError(e instanceof Error ? e.message : 'Could not suggest search terms')
+        const msg = e instanceof Error ? e.message : 'Could Not Suggest Search Terms'
+        setSuggestError(formatSuggestError(msg))
+        setRefineOpen(true)
       }
     } finally {
       setSuggesting(false)
@@ -666,37 +864,54 @@ export function RelatedProfilesPane({
     if (!hasDescription) return
     const trimmedQuery = draftQuery.trim()
     if (!trimmedQuery) {
-      setError('Add a search prompt before running Suggest profiles.')
+      setError('Add a Search Prompt Before Running Discover.')
       return
     }
     setDiscovering(true)
     setError(null)
     setDiscoverAttempted(true)
+    setDiscoverProgress('Starting Discovery…')
     try {
-      const res = await api.jobs.discoverRelatedProfiles(jobId, {
-        limit: 10,
-        model_id: modelId,
-        search_query: trimmedQuery,
-        ...(searchCountryParam ? { search_country: searchCountryParam } : {}),
-      })
+      const res = await api.jobs.discoverRelatedProfiles(
+        jobId,
+        {
+          limit: discoverLimit,
+          model_id: modelId,
+          search_query: trimmedQuery,
+          rescore_existing: rescoreOnRediscover,
+          ...(searchCountryParam ? { search_country: searchCountryParam } : {}),
+        },
+        {
+          onProgress: (discovery) => {
+            setActiveDiscoveryId(discovery.id)
+            setDiscoveries((prev) => {
+              const rest = prev.filter((d) => d.id !== discovery.id)
+              return [discovery, ...rest]
+            })
+            if (discovery.status === 'in_progress') {
+              setDiscoverProgress(`Searching… ${discovery.profiles_found ?? 0} Saved So Far`)
+              void api.jobs.relatedProfiles(jobId).then((rows) => {
+                setProfiles(rows)
+                onProfilesChange?.(rows.length)
+              })
+            }
+          },
+        },
+      )
       setProfiles(res.profiles)
       onProfilesChange?.(res.profiles.length)
       setSortBy('recent')
-      setDraftQuery(res.search_query)
-      setQueryTouched(false)
-      setLastSearchQuery(res.search_query)
+      if (res.search_query) {
+        setDraftQuery(res.search_query)
+        setQueryTouched(false)
+        setLastSearchQuery(res.search_query)
+      }
       setLastSearchProvider(res.search_provider)
-      setLastLocationScope(res.location_scope ?? res.location_query ?? null)
-      setLastSeniorityLevel(res.seniority_level ?? null)
-      setSuggestMeta({
-        searchProvider: res.search_provider ?? null,
-        locationScope: res.location_scope ?? res.location_query ?? null,
-        seniorityLevel: res.seniority_level ?? null,
-      })
-      const count = res.profiles.length
+      loadDiscoveries()
+      const count = res.profiles_found
       const msg = count === 0
-        ? 'No profiles matched this search.'
-        : `Found ${count} profile${count === 1 ? '' : 's'} for this job.`
+        ? 'No Profiles Matched This Search.'
+        : `Found ${count} profile${count === 1 ? '' : 's'} for This Job.`
       setLiveMessage(msg)
       showToast({ message: msg, tone: count === 0 ? 'bad' : 'ok' })
     } catch (e) {
@@ -704,7 +919,7 @@ export function RelatedProfilesPane({
         setNeedsCountry(true)
         setError(null)
       } else {
-        const message = e instanceof Error ? e.message : 'Discovery failed'
+        const message = e instanceof Error ? e.message : 'Discovery Failed'
         setError(message)
         showToast({
           message,
@@ -716,10 +931,18 @@ export function RelatedProfilesPane({
           },
         })
       }
+      loadDiscoveries()
     } finally {
       setDiscovering(false)
+      setActiveDiscoveryId(null)
+      setDiscoverProgress(null)
     }
   }
+
+  const refreshProfile = React.useCallback((updated: RelatedProfileRow) => {
+    setProfiles((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+    setDetailProfile((prev) => (prev?.id === updated.id ? updated : prev))
+  }, [])
 
   const requestRemove = (profile: RelatedProfileRow) => {
     setPendingRemove(profile)
@@ -738,9 +961,9 @@ export function RelatedProfilesPane({
         return next
       })
       showToast({ message: `Removed ${displayName}`, tone: 'ok' })
-      setLiveMessage(`Removed ${displayName} from talent list.`)
+      setLiveMessage(`Removed ${displayName} from Talent List.`)
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Could not remove profile'
+      const message = e instanceof Error ? e.message : 'Could Not Remove Profile'
       setError(message)
       showToast({ message, tone: 'bad' })
     } finally {
@@ -750,10 +973,23 @@ export function RelatedProfilesPane({
 
   const hasScoredProfiles = profiles.some((p) => profileField(p, 'alignment_stars', 'alignmentStars') != null)
   const displayLocationScope = lastLocationScope
-  const showSearchMeta = canEdit && lastSearchQuery && lastSearchQuery !== '(mock mode)'
+  const showSearchMeta = canEdit && lastSearchQuery && lastSearchQuery !== '(Mock Mode)'
 
   const filteredProfiles = React.useMemo(() => {
-    const sorted = sortProfiles(profiles, sortBy, jobName)
+    let base = profiles
+    if (pipelineFilter !== 'all') {
+      base = base.filter((p) => (p.pipeline_status ?? 'new') === pipelineFilter)
+    }
+    if (hideLowFit) {
+      base = base.filter((p) => {
+        const stars = profileField(p, 'alignment_stars', 'alignmentStars')
+        return stars == null || stars >= 3
+      })
+    }
+    if (completeOnly) {
+      base = base.filter((p) => p.profile_complete !== false)
+    }
+    const sorted = sortProfiles(base, sortBy, jobName)
     const q = debouncedProfileQuery.trim().toLowerCase()
     if (!q) return sorted
     return sorted.filter((p) => {
@@ -763,11 +999,12 @@ export function RelatedProfilesPane({
       const company = inferredCompany(p)
       const location = inferredLocation(p)
       const bg = backgroundText(p)
-      return [displayName, title, company, location, bg]
+      const snippet = evidenceSnippet(p)
+      return [displayName, title, company, location, bg, snippet]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q))
     })
-  }, [profiles, debouncedProfileQuery, jobName, sortBy])
+  }, [profiles, debouncedProfileQuery, jobName, sortBy, pipelineFilter, hideLowFit, completeOnly])
 
   const pendingRemoveName = pendingRemove
     ? displayProfileName(
@@ -783,9 +1020,9 @@ export function RelatedProfilesPane({
           <div className="related-profiles-hero-empty__icon">
             <Icon name="users" size={22} />
           </div>
-          <div className="related-profiles-hero-empty__title">Suggested Profiles for This Job</div>
+          <div className="related-profiles-hero-empty__title">Suggested Talent for This Job</div>
           <p className="related-profiles-hero-empty__copy muted">
-            Open a real job to search professional networks and job boards for candidates matching your job description.
+            Open a Real Job to Search Professional Networks and Job Boards for Candidates Matching Your Job Description.
           </p>
         </div>
       </div>
@@ -814,7 +1051,7 @@ export function RelatedProfilesPane({
           <div className="card__head related-profiles-toolbar__head">
             <div className="related-profiles-toolbar__title-group">
               <Icon name="users" size={14} className="muted" />
-              <span className="card__title">Discover profiles</span>
+              <span className="card__title">Discover Profiles</span>
               {profiles.length > 0 && (
                 <Badge tone="info">{profiles.length} saved</Badge>
               )}
@@ -833,7 +1070,7 @@ export function RelatedProfilesPane({
             {!hasDescription && (
               <div className="related-profiles-empty related-profiles-empty--inline">
                 <p className="related-profiles-empty__copy muted">
-                  Add a job description on the Overview tab before suggesting profiles.
+                  Add a Job Description on the Overview Tab Before Suggesting Profiles.
                 </p>
                 {onGoToOverview && (
                   <Btn variant="default" size="sm" icon="doc" onClick={onGoToOverview}>
@@ -846,11 +1083,27 @@ export function RelatedProfilesPane({
               <div className="related-profiles-toolbar__compact">
                 <p className="related-profiles-toolbar__compact-lead muted">
                   {suggesting
-                    ? 'Generating search terms from your job description…'
-                    : 'Search terms are ready. Run Suggest profiles or refine the query first.'}
+                    ? 'Generating Search Terms from Your Job Description…'
+                    : suggestError
+                      ? 'AI Search Terms Unavailable. Refine the Query Before Running Suggest Talent.'
+                      : draftQuery.trim()
+                        ? 'Search Terms Are Ready. Run Suggest Talent or Refine the Query First.'
+                        : 'Add a Search Prompt, Then Run Suggest Talent.'}
                 </p>
                 {draftQuery.trim() && !suggesting && (
                   <p className="related-profiles-toolbar__preview mono">{draftQuery}</p>
+                )}
+                {suggestError && !suggesting && (
+                  <div className="related-profiles-suggest-warn" role="status">
+                    <span>{suggestError}</span>
+                    <button
+                      type="button"
+                      className="related-profiles-suggest-warn__retry"
+                      onClick={() => void fetchSuggestion(needsCountry ? selectedCountry : undefined, true)}
+                    >
+                      Retry
+                    </button>
+                  </div>
                 )}
                 <div className="related-profiles-toolbar__compact-actions">
                   <button
@@ -859,7 +1112,7 @@ export function RelatedProfilesPane({
                     onClick={() => setRefineOpen(true)}
                     disabled={discovering}
                   >
-                    Refine search
+                    Refine Search
                     <Icon name="chevron-down" size={12} aria-hidden />
                   </button>
                   <Btn
@@ -870,7 +1123,7 @@ export function RelatedProfilesPane({
                     disabled={!hasDescription || discovering || suggesting || !draftQuery.trim()}
                     onClick={() => runDiscover()}
                   >
-                    {discovering ? 'Finding profiles…' : 'Suggest profiles'}
+                    {discovering ? 'Finding Profiles…' : 'Suggest Talent'}
                   </Btn>
                 </div>
               </div>
@@ -878,7 +1131,7 @@ export function RelatedProfilesPane({
             {hasDescription && refineOpen && (
               <>
                 <div className="related-profiles-toolbar__refine-head">
-                  <span className="related-profiles-toolbar__refine-label">Advanced search</span>
+                  <span className="related-profiles-toolbar__refine-label">Advanced Search</span>
                   <button
                     type="button"
                     className="related-profiles-toolbar__refine-toggle"
@@ -907,13 +1160,21 @@ export function RelatedProfilesPane({
                   suggestDisabled={!hasDescription || discovering || suggesting || !draftQuery.trim()}
                   suggestingProfiles={discovering}
                   onSuggest={() => runDiscover()}
+                  rescoreOnRediscover={rescoreOnRediscover}
+                  onRescoreOnRediscoverChange={setRescoreOnRediscover}
+                  discoverLimit={discoverLimit}
+                  onDiscoverLimitChange={setDiscoverLimit}
                 />
               </>
+            )}
+            <DiscoveryHistoryStrip discoveries={discoveries} activeId={activeDiscoveryId} />
+            {discovering && (
+              <DiscoveringOverlay active={discovering} progressLabel={discoverProgress} />
             )}
             {showSearchMeta && !discovering && (
               <div className="related-profiles-pane__status related-profiles-pane__status--done" role="status">
                 <Icon name="check" size={13} />
-                <span>Search complete</span>
+                <span>Search Complete</span>
                 <div className="related-profiles-meta">
                   {lastSearchProvider && (
                     <span className="related-profiles-meta__pill">{lastSearchProvider}</span>
@@ -922,7 +1183,7 @@ export function RelatedProfilesPane({
                     <span className="related-profiles-meta__pill">{displayLocationScope}</span>
                   )}
                   {lastSeniorityLevel && (
-                    <span className="related-profiles-meta__pill" title="Target seniority band for this search">
+                    <span className="related-profiles-meta__pill" title="Target Seniority Band for This Search">
                       {lastSeniorityLevel}
                     </span>
                   )}
@@ -955,7 +1216,6 @@ export function RelatedProfilesPane({
       )}
 
       <div className="related-profiles-pane__results-wrap">
-        <DiscoveringOverlay active={discovering} />
       {loading ? (
         <RelatedProfilesLoading />
       ) : profiles.length === 0 ? (
@@ -965,14 +1225,14 @@ export function RelatedProfilesPane({
               <Icon name="search" size={22} />
             </div>
             <div className="related-profiles-empty__title">
-              {discoverAttempted ? 'No profiles matched this search' : 'No suggested profiles yet'}
+              {discoverAttempted ? 'No Profiles Matched This Search' : 'No Suggested Talent Yet'}
             </div>
             <p className="related-profiles-empty__copy muted">
               {discoverAttempted
-                ? 'Try broader titles or locations, then run Suggest profiles again.'
+                ? 'Try Broader Titles or Locations, Then Run Suggest Talent Again.'
                 : canEdit
-                  ? <>Run <strong>Suggest profiles</strong> to discover candidates aligned with this job description.</>
-                  : 'Editors and admins can discover candidates for this job from the job description.'}
+                  ? <>Run <strong>Suggest Talent</strong> To Discover Candidates Aligned with This Job Description.</>
+                  : 'Editors and Admins Can Discover Candidates for This Job from the Job Description.'}
             </p>
             {canEdit && discoverAttempted && (
               <div className="related-profiles-empty__hints">
@@ -991,7 +1251,7 @@ export function RelatedProfilesPane({
             )}
             {canEdit && !discoverAttempted && !hasDescription && onGoToOverview && (
               <Btn variant="default" size="sm" icon="doc" onClick={onGoToOverview}>
-                Add job description
+                Add Job Description
               </Btn>
             )}
             {canEdit && !discoverAttempted && hasDescription && (
@@ -1002,7 +1262,7 @@ export function RelatedProfilesPane({
                 disabled={discovering || suggesting || !draftQuery.trim()}
                 onClick={() => runDiscover()}
               >
-                Suggest profiles
+                Suggest Talent
               </Btn>
             )}
           </div>
@@ -1030,11 +1290,11 @@ export function RelatedProfilesPane({
                   className="sel related-profiles-results__sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortKey)}
-                  aria-label="Sort suggested profiles"
+                  aria-label="Sort Suggested Profiles"
                 >
-                  <option value="fit">JD fit (high to low)</option>
+                  <option value="fit">JD Fit (High to Low)</option>
                   <option value="name">Name (A–Z)</option>
-                  <option value="recent">Recently added</option>
+                  <option value="recent">Recently Added</option>
                 </select>
               </label>
               <div className="related-profiles-results__stat" aria-hidden>
@@ -1044,6 +1304,31 @@ export function RelatedProfilesPane({
             </div>
           </div>
 
+          <div className="related-profiles-results__filters">
+            <div className="related-profiles-pipeline" role="tablist" aria-label="Shortlist Status">
+              {PIPELINE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={pipelineFilter === opt.value}
+                  className={`related-profiles-pipeline__btn${pipelineFilter === opt.value ? ' related-profiles-pipeline__btn--on' : ''}`}
+                  onClick={() => setPipelineFilter(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <label className="related-profiles-results__toggle muted">
+              <input type="checkbox" checked={hideLowFit} onChange={(e) => setHideLowFit(e.target.checked)} />
+              Hide &lt;3 stars
+            </label>
+            <label className="related-profiles-results__toggle muted">
+              <input type="checkbox" checked={completeOnly} onChange={(e) => setCompleteOnly(e.target.checked)} />
+              Complete profiles only
+            </label>
+          </div>
+
           <div className="related-profiles-results__filter">
             <Icon name="search" size={14} className="muted" aria-hidden />
             <input
@@ -1051,8 +1336,8 @@ export function RelatedProfilesPane({
               type="search"
               value={profileQuery}
               onChange={(e) => setProfileQuery(e.target.value)}
-              placeholder="Filter by name, title, company…"
-              aria-label="Filter suggested profiles"
+              placeholder="Filter by Name, Title, Company…"
+              aria-label="Filter Suggested Profiles"
             />
             {profileQuery.trim() && (
               <button
@@ -1067,7 +1352,7 @@ export function RelatedProfilesPane({
 
           {filteredProfiles.length === 0 ? (
             <div className="related-profiles-results__filter-empty">
-              <p className="muted">No profiles match “{profileQuery.trim()}”.</p>
+              <p className="muted">No Profiles Match “{profileQuery.trim()}”.</p>
               <Btn variant="ghost" size="sm" onClick={() => setProfileQuery('')}>
                 Clear filter
               </Btn>
@@ -1081,7 +1366,7 @@ export function RelatedProfilesPane({
                       <th className="col-num" style={{ width: 40 }}>#</th>
                       <th style={{ minWidth: 168 }}>Name</th>
                       <th style={{ minWidth: 120 }}>Source</th>
-                      <th style={{ minWidth: 160 }}>Current title</th>
+                      <th style={{ minWidth: 160 }}>Current Title</th>
                       <th style={{ minWidth: 120 }}>Company</th>
                       <th style={{ minWidth: 108 }}>Location</th>
                       <th style={{ minWidth: 220 }}>Background</th>
@@ -1106,18 +1391,20 @@ export function RelatedProfilesPane({
                       const location = inferredLocation(p)
                       const bg = backgroundText(p)
                       const stars = profileField(p, 'alignment_stars', 'alignmentStars')
+                      const snippet = evidenceSnippet(p)
+                      const incomplete = p.profile_complete === false
 
                       return (
-                        <tr key={p.id} className="related-profiles-table__row">
+                        <tr key={p.id} className={`related-profiles-table__row${incomplete ? ' related-profiles-table__row--thin' : ''}`}>
                           <td className="col-num muted">{index + 1}</td>
                           <td>
                             <div className="related-profiles-name-cell">
-                              <span
-                                className={`related-profiles-avatar ${avatarTone(displayName)}`}
-                                aria-hidden
-                              >
-                                {initialsFromName(displayName)}
-                              </span>
+                              <TalentProfileAvatar
+                                name={displayName}
+                                linkedinUrl={linkedinUrl}
+                                photoUrl={profileField(p, 'photo_url', 'photoUrl')}
+                                toneClass={avatarTone(displayName)}
+                              />
                               <div className="related-profiles-name-cell__text">
                                 {linkedinUrl ? (
                                   <a
@@ -1132,6 +1419,11 @@ export function RelatedProfilesPane({
                                 ) : (
                                   <span className="related-profiles-table__name related-profiles-table__name--plain">
                                     {displayName}
+                                  </span>
+                                )}
+                                {incomplete && (
+                                  <span className="related-profiles-table__incomplete muted" title="Search Found Limited Structured Data for This Person">
+                                    Limited Profile Data
                                   </span>
                                 )}
                               </div>
@@ -1150,14 +1442,14 @@ export function RelatedProfilesPane({
                             {location ? location : <EmptyCell />}
                           </td>
                           <td className="related-profiles-table__bg">
-                            {bg === '—' ? (
-                              <EmptyCell label="No summary" />
+                            {bg === '-' ? (
+                              <EmptyCell label="No Summary" />
                             ) : (
                               <button
                                 type="button"
                                 className="related-profiles-table__bg-btn"
                                 onClick={() => setDetailProfile(p)}
-                                aria-label={`View background for ${displayName}`}
+                                aria-label={`View Background for ${displayName}`}
                               >
                                 {bg}
                               </button>
@@ -1168,6 +1460,9 @@ export function RelatedProfilesPane({
                               {stars != null ? (
                                 <div className="related-profiles-table__stars">
                                   <StarRating stars={stars} showValue />
+                                  {snippet && (
+                                    <span className="related-profiles-table__evidence muted">{snippet}</span>
+                                  )}
                                 </div>
                               ) : (
                                 <EmptyCell />
@@ -1214,8 +1509,8 @@ export function RelatedProfilesPane({
         open={Boolean(pendingRemove)}
         onClose={() => setPendingRemove(null)}
         onConfirm={() => { void confirmRemove() }}
-        title="Remove profile?"
-        message={`Remove ${pendingRemoveName} from this job's talent list? They can be rediscovered later.`}
+        title="Remove Profile?"
+        message={`Remove ${pendingRemoveName} from This Job's Talent List? They Can Be Rediscovered Later.`}
         confirmLabel="Remove"
         cancelLabel="Cancel"
         variant="danger"
@@ -1224,10 +1519,13 @@ export function RelatedProfilesPane({
 
       <RelatedProfileDetailSheet
         profile={detailProfile}
+        jobId={jobId}
         jobName={jobName}
+        modelId={modelId}
         onClose={() => setDetailProfile(null)}
         canEdit={canEdit}
         onRemove={requestRemove}
+        onProfileUpdated={refreshProfile}
       />
 
       <AppToast toast={toast} onDismiss={dismissToast} />

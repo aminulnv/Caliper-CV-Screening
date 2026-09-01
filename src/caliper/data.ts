@@ -66,7 +66,7 @@ const RUNS = [
     date: 'May 08, 2026',
     cvs: 51,
     scoreRange: null,
-    duration: '—',
+    duration: '-',
     status: 'in_progress',
     progress: 62,
     profile: 'Customer Success Manager, DACH',
@@ -93,7 +93,7 @@ const RUNS = [
     date: 'May 06, 2026',
     cvs: 89,
     scoreRange: null,
-    duration: '—',
+    duration: '-',
     status: 'failed',
     error: 'Recruitee token expired',
     profile: 'Recruiting Coordinator (internal-only)',
@@ -138,7 +138,7 @@ const HERO_PROFILE = {
   sourceRef: 'rec-2841',
   status: 'open',           // 'open' | 'closed' | 'archived'
   postedOn: 'Apr 24, 2026',
-  description: `We're hiring a Senior Talent Partner to own senior-IC and leadership hiring across our EMEA hubs (Amsterdam, Berlin, Lisbon, London). You'll partner directly with hiring managers in Engineering, Product, and Design — running structured loops, calibrating panels, and using data to refine where our funnels lose great candidates.
+  description: `We're hiring a Senior Talent Partner to own senior-IC and leadership hiring across our EMEA hubs (Amsterdam, Berlin, Lisbon, London). You'll partner directly with hiring managers in Engineering, Product, and Design, running structured loops, calibrating panels, and using data to refine where our funnels lose great candidates.
 
 You'll inherit a healthy ATS (Recruitee) and a working rubric, but the bar is going up: we want someone who has lived through scaling a TA function past 100 hires/year, knows what an unhealthy pipeline looks like before the numbers tell you, and can push back on a hiring manager when the brief drifts.`,
   runsCount: 3,
@@ -218,7 +218,7 @@ const CANDIDATES = [
     id: 'c7', name: 'Cosima Brandt', title: 'Talent Partner @ Roan Health', loc: 'Munich, DE',
     score: 64, must: 3, nice: 2, flag: 0,
     confidence: 'low', status: 'review',
-    summary: 'CV had two scanned pages — some criteria inferred from context rather than direct quotes.',
+    summary: 'CV had two scanned pages, some criteria inferred from context rather than direct quotes.',
     parseWarning: 'Pages 2–3 scanned, OCR low-confidence',
   },
   {
@@ -243,7 +243,7 @@ const CANDIDATES = [
     id: 'c11', name: 'Beatrice Lonnberg', title: 'Recruiter @ Halo Group', loc: 'Copenhagen, DK',
     score: 42, must: 1, nice: 2, flag: 0,
     confidence: 'low', status: 'review',
-    summary: 'CV in Danish — partial machine translation. Two criteria could not be confidently evaluated.',
+    summary: 'CV in Danish, partial machine translation. Two criteria could not be confidently evaluated.',
     parseWarning: 'Danish original; partial translation',
   },
 ];
@@ -258,19 +258,19 @@ const CANDIDATE_EVAL = {
         'Senior talent partner with eight years of in-house technology recruiting across the Netherlands, Germany, and the United Kingdom. Built and refined the senior-IC pipeline at Hexagonal from a single recruiter to a four-person team; designed the rubric and scorecard the entire department uses today.',
       roles: [
         {
-          title: 'Senior Talent Partner — Hexagonal',
-          dates: '2022 — present',
+          title: 'Senior Talent Partner, Hexagonal',
+          dates: '2022, present',
           loc: 'Amsterdam',
           bullets: [
             'Owned senior-IC and staff-level engineering pipelines across NL, DE, and UK; closed 47 hires in 2024 alone.',
-            'Designed the company-wide interview rubric in partnership with the VP of Engineering — used by every hiring panel since.',
+            'Designed the company-wide interview rubric in partnership with the VP of Engineering, used by every hiring panel since.',
             'Conducted more than 500 full-cycle interviews over the past three years; coached six peers on structured interviewing.',
             'Built dashboards in Recruitee + Looker tracking funnel conversion by source, role family, and country.',
           ],
         },
         {
-          title: 'Talent Partner — Loomtree',
-          dates: '2019 — 2022',
+          title: 'Talent Partner, Loomtree',
+          dates: '2019, 2022',
           loc: 'Berlin',
           bullets: [
             'Generalist recruiting across product, design, and engineering; coverage in Germany, France, and Spain.',
@@ -278,8 +278,8 @@ const CANDIDATE_EVAL = {
           ],
         },
         {
-          title: 'In-house Recruiter — Crispin',
-          dates: '2017 — 2019',
+          title: 'In-house Recruiter, Crispin',
+          dates: '2017, 2019',
           loc: 'London',
           bullets: [
             'First-ever in-house recruiter; hired 32 engineers and designers across the first growth wave.',
@@ -313,7 +313,7 @@ const CANDIDATE_EVAL = {
           notes: 'Strong direct evidence.' },
         { id: 'n3', name: 'Worked at <500-person company', met: true, conf: 'medium',
           inferred: 'Hexagonal listed first hire as a recruiter for a single team; size at hire estimated under 500 from context, but headcount not explicitly stated on CV.',
-          notes: 'Inferred — recommend verifying in screen.' },
+          notes: 'Inferred, recommend verifying in screen.' },
         { id: 'n4', name: 'German or French working proficiency', met: true, conf: 'medium',
           quote: 'German (B2) · Dutch (B1) · French (A2)',
           notes: 'B2 German meets the bar; French at A2 does not.' },
@@ -321,7 +321,7 @@ const CANDIDATE_EVAL = {
       { kind: 'flag', label: 'Red flags', items: [
         { id: 'r1', name: 'No experience with technical roles', met: false, conf: 'high', notes: 'Clear technical recruiting throughout.' },
         { id: 'r2', name: 'Agency-only background, no in-house', met: false, conf: 'high', notes: 'Entirely in-house since 2017.' },
-        { id: 'r3', name: 'Frequent <12-month tenures', met: false, conf: 'high', notes: '3 years, 3 years, 2 years — stable tenures.' },
+        { id: 'r3', name: 'Frequent <12-month tenures', met: false, conf: 'high', notes: '3 years, 3 years, 2 years, stable tenures.' },
       ]},
     ],
   },
@@ -330,11 +330,11 @@ const CANDIDATE_EVAL = {
 // Audit log entries
 const AUDIT = [
   { ts: 'May 12, 2026  09:14', who: 'You', msg: 'Bumped weight on “500+ full-cycle interviews” from 4 → 5', reason: 'Hiring panel feedback' },
-  { ts: 'Apr 28, 2026  16:02', who: 'Mara Achterberg', msg: 'Added “Frequent <12-month tenures” to red flags', reason: '—', warned: true },
+  { ts: 'Apr 28, 2026  16:02', who: 'Mara Achterberg', msg: 'Added “Frequent <12-month tenures” to red flags', reason: '-', warned: true },
   { ts: 'Apr 28, 2026  16:01', who: 'Mara Achterberg', msg: 'Removed “Native English speaker”', reason: 'Replaced with “EMEA market experience”' },
-  { ts: 'Apr 18, 2026  11:22', who: 'You', msg: 'Renamed job to “Senior TA — EMEA generalist”', reason: '—' },
-  { ts: 'Apr 04, 2026  10:48', who: 'Idris Park', msg: 'Duplicated from “Senior TA — Generalist v2”', reason: '—' },
-  { ts: 'Mar 30, 2026  14:30', who: 'Idris Park', msg: 'Created job', reason: '—' },
+  { ts: 'Apr 18, 2026  11:22', who: 'You', msg: 'Renamed job to “Senior TA, EMEA generalist”', reason: '-' },
+  { ts: 'Apr 04, 2026  10:48', who: 'Idris Park', msg: 'Duplicated from “Senior TA, Generalist v2”', reason: '-' },
+  { ts: 'Mar 30, 2026  14:30', who: 'Idris Park', msg: 'Created job', reason: '-' },
 ];
 
 // Recruitee mock positions
@@ -360,13 +360,13 @@ const RECRUITEE_JOBS = [
   { id: 'rec-2834', title: 'Engineering Manager, Platform', dept: 'Engineering', apps: 31 },
 ];
 
-const JOB_DESC_PREVIEW = `We're hiring a Senior Talent Partner to own senior-IC and leadership hiring across our EMEA hubs (Amsterdam, Berlin, Lisbon, London). You'll partner directly with hiring managers in Engineering, Product, and Design — running structured loops, calibrating panels, and using data to refine where our funnels lose great candidates.
+const JOB_DESC_PREVIEW = `We're hiring a Senior Talent Partner to own senior-IC and leadership hiring across our EMEA hubs (Amsterdam, Berlin, Lisbon, London). You'll partner directly with hiring managers in Engineering, Product, and Design, running structured loops, calibrating panels, and using data to refine where our funnels lose great candidates.
 
 You'll inherit a healthy ATS (Recruitee) and a working rubric, but the bar is going up: we want someone who has lived through scaling a TA function past 100 hires/year, knows what an unhealthy pipeline looks like before the numbers tell you, and can push back on a hiring manager when the brief drifts.
 
 Requirements
   · 5+ years in-house tech recruiting (in-house, not agency)
-  · A real track record of senior IC or leadership pipelines — not just volume
+  · A real track record of senior IC or leadership pipelines, not just volume
   · Multi-country EMEA experience
   · Comfortable in the data: funnel conversion, source quality, time-in-stage`;
 

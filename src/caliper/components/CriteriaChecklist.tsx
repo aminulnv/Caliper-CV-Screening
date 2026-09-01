@@ -32,7 +32,7 @@ export function ChecklistSummary({ counts }) {
   return (
     <div className="checklist-summary" style={{ display: 'grid', gap: 10 }}>
       <ChecklistPctBar
-        label={`Criteria met (${counts.criteriaMet}/${counts.criteriaTotal})`}
+        label={`Criteria Met (${counts.criteriaMet}/${counts.criteriaTotal})`}
         pct={counts.criteriaMetPct}
       />
       {counts.mustTotal > 0 && (
@@ -50,7 +50,7 @@ export function ChecklistSummary({ counts }) {
       )}
       {counts.flagTotal > 0 && (
         <ChecklistPctBar
-          label={`Red flags triggered (${counts.flagTriggered}/${counts.flagTotal})`}
+          label={`Red Flags Triggered (${counts.flagTriggered}/${counts.flagTotal})`}
           pct={counts.flagPct}
           tone="bad"
         />
@@ -68,7 +68,7 @@ export function ChecklistRow({
   const binaryMet = isBinaryMet(met);
   const label = isFlag
     ? (binaryMet ? 'Triggered' : 'Clear')
-    : (binaryMet ? 'Met' : 'Not met');
+    : (binaryMet ? 'Met' : 'Not Met');
 
   const linkHandlers = quote && onQuoteHover
     ? {
@@ -109,13 +109,13 @@ export function ChecklistRow({
         {quote ? (
           <div className="checklist-row__quote">
             <span>&ldquo;{quote}&rdquo;</span>
-            <span className="cv-quotes__link-hint" style={{ display: 'block', marginTop: 4 }}>View in CV →</span>
+            <span className="cv-quotes__link-hint" style={{ display: 'block', marginTop: 4 }}>View In CV →</span>
           </div>
         ) : binaryMet && !isFlag ? (
-          <div className="checklist-row__quote checklist-row__quote--empty muted">No direct quote — see CV panel.</div>
+          <div className="checklist-row__quote checklist-row__quote--empty muted">No Direct Quote. See CV Panel.</div>
         ) : null}
         {inferred && binaryMet && !isFlag && (
-          <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>Inferred from CV context</div>
+          <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>Inferred from CV Context</div>
         )}
         {overrideNote && (
           <div style={{ fontSize: 12, color: 'var(--warn-ink)', marginTop: 4 }}>Override: {overrideNote}</div>
@@ -151,7 +151,7 @@ export function CriteriaChecklistPanel({
   return (
     <div className="checklist-panel">
       <div className="muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
-        Scoring checklist
+        Scoring Checklist
       </div>
       <ChecklistSummary counts={counts}/>
       <div style={{ marginTop: 14 }}>
@@ -167,7 +167,7 @@ export function CriteriaChecklistPanel({
             {sec.items.map((it) => (
               <ChecklistRow
                 key={it.id}
-                name={it.job_criteria?.name ?? '—'}
+                name={it.job_criteria?.name ?? '-'}
                 met={it.met}
                 kind={sec.kind}
                 weight={it.job_criteria?.weight}

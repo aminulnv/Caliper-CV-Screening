@@ -296,7 +296,7 @@ function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children }) {
            style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
         <div className="twk-hd" onMouseDown={onDragStart}>
           <b>{title}</b>
-          <button className="twk-x" aria-label="Close tweaks"
+          <button className="twk-x" aria-label="Close Tweaks"
                   onMouseDown={(e) => e.stopPropagation()}
                   onClick={dismiss}>✕</button>
         </div>
@@ -304,7 +304,7 @@ function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children }) {
           {children}
           {hasDeckStage && railEnabled && !noDeckControls && (
             <TweakSection label="Deck">
-              <TweakToggle label="Thumbnail rail" value={railVisible} onChange={toggleRail} />
+              <TweakToggle label="Thumbnail Rail" value={railVisible} onChange={toggleRail} />
             </TweakSection>
           )}
         </div>

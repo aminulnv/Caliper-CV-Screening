@@ -9,7 +9,7 @@ export function RecruiteeStatusBadge({ state, compact = false }) {
     return (
       <span
         className="disposition-badge-wrap"
-        title={state.disqualifyReason ? `Disqualified in Recruitee — ${state.disqualifyReason}` : 'Disqualified in Recruitee'}
+        title={state.disqualifyReason ? `Disqualified in Recruitee: ${state.disqualifyReason}` : 'Disqualified in Recruitee'}
       >
         <Badge tone="bad" dot>Disqualified</Badge>
       </span>
@@ -18,7 +18,7 @@ export function RecruiteeStatusBadge({ state, compact = false }) {
   if (state.stageName) {
     const label = compact && state.stageName.length > 22 ? `${state.stageName.slice(0, 20)}…` : state.stageName;
     return (
-      <span className="disposition-badge-wrap" title={`In Recruitee — ${state.stageName}`}>
+      <span className="disposition-badge-wrap" title={`In Recruitee: ${state.stageName}`}>
         <Badge tone="default" dot>{label}</Badge>
       </span>
     );

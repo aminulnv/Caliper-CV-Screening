@@ -16,7 +16,7 @@ export function RecruiteeEvalBadge({
   inline?: boolean;
 }) {
   if (score == null || !Number.isFinite(score)) {
-    if (inline) return <span className="muted">—</span>;
+    if (inline) return <span className="muted">-</span>;
     return null;
   }
 
@@ -27,7 +27,7 @@ export function RecruiteeEvalBadge({
   return (
     <span
       className={`cand-card__eval cand-card__eval--${tone}${inline ? ' cand-card__eval--inline' : ''}`}
-      aria-label={`Recruitee evaluation: ${rounded} percent`}
+      aria-label={`Recruitee Evaluation: ${rounded} percent`}
     >
       <Icon name={icon} size={11} />
       <span className="cand-card__eval-pct">{rounded}%</span>

@@ -18,14 +18,14 @@ export function JobDetailMeta({ dept, postedOn, runsCount, lastUpdated }) {
     } : null,
     {
       key: 'runs',
-      label: 'Screening runs',
-      value: runsCount === 0 ? 'None yet' : String(runsCount),
+      label: 'Screening Runs',
+      value: runsCount === 0 ? 'None Yet' : String(runsCount),
       icon: 'play',
       muted: runsCount === 0,
     },
     lastUpdated ? {
       key: 'updated',
-      label: 'Last updated',
+      label: 'Last Updated',
       value: lastUpdated,
       icon: 'history',
     } : null,

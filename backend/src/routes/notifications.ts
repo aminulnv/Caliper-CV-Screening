@@ -28,7 +28,7 @@ export async function notificationsRoutes(app: FastifyInstance): Promise<void> {
 
   app.patch<{ Params: { id: string } }>('/notifications/:id/read', async (req, reply) => {
     const ok = await markNotificationRead(req.userId, req.params.id);
-    if (!ok) return reply.status(404).send({ error: 'Notification not found' });
+    if (!ok) return reply.status(404).send({ error: 'Notification Not Found' });
     return { success: true };
   });
 

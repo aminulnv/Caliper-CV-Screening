@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { useAuth } from '@/contexts/AuthContext'
+import { CTA } from '@/config/copy'
 
 function GoogleMark() {
   return (
@@ -22,7 +23,7 @@ type GoogleSignInButtonProps = {
 }
 
 export function GoogleSignInButton({
-  label = 'Continue with Google',
+  label = CTA.signInWithGoogle,
   className = '',
   width = '320',
   theme = 'outline',
@@ -37,7 +38,7 @@ export function GoogleSignInButton({
       setError(null)
       if (!response.credential) {
         setSubmitting(false)
-        setError('Google did not return a sign-in token. Please try again.')
+        setError('Google Did Not Return a Sign-In Token. Please Try Again.')
         return
       }
       signIn(response.credential)
@@ -47,7 +48,7 @@ export function GoogleSignInButton({
 
   const handleError = useCallback(() => {
     setSubmitting(false)
-    setError('Could not sign in with Google. Please try again.')
+    setError('Could Not Sign In with Google. Please Try Again.')
   }, [])
 
   return (
@@ -66,7 +67,7 @@ export function GoogleSignInButton({
           style={{ opacity: submitting ? 0.7 : 1, pointerEvents: 'none' }}
         >
           <GoogleMark />
-          {submitting ? 'Signing in…' : label}
+          {submitting ? CTA.signingIn : label}
         </button>
         <div className="g-signin__overlay" onPointerDown={() => setSubmitting(true)}>
           <GoogleLogin

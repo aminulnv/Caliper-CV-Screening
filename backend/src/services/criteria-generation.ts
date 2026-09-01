@@ -1,7 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk';
-import OpenAI from 'openai';
 import { getProtectedAttributeError } from './criteria-validation.js';
 import { anthropicUsage, openaiChatUsage } from '../lib/token-usage.js';
+import { createAnthropicClient, createOpenAIClient } from '../lib/ai-client.js';
+import { formatOutboundFetchError } from '../lib/outbound-fetch.js';
 import type { TokenUsage } from './ai-usage.js';
 import type { WorkspaceKeys } from './model-router.js';
 
@@ -64,7 +64,7 @@ function normalizeList(
 
 function parseOutput(raw: string): RawOutput {
   const jsonMatch = raw.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('AI did not return valid JSON');
+  if (!jsonMatch) throw new Error('AI Did Not Return Valid JSON');
   return JSON.parse(jsonMatch[0]) as RawOutput;
 }
 
@@ -91,18 +91,22 @@ async function generateClaude(
   modelId: string,
   apiKey: string,
 ): Promise<GeneratedCriteriaResponse> {
-  const client = new Anthropic({ apiKey });
-  const response = await client.messages.create({
-    model: modelId,
-    max_tokens: 2048,
-    system: SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: buildUserMessage(jobTitle, jobDescription) }],
-  });
-  const raw = response.content[0].type === 'text' ? response.content[0].text : '';
-  return {
-    result: finalizeResult(parseOutput(raw)),
-    usage: anthropicUsage(modelId, response),
-  };
+  const client = createAnthropicClient(apiKey);
+  try {
+    const response = await client.messages.create({
+      model: modelId,
+      max_tokens: 2048,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: buildUserMessage(jobTitle, jobDescription) }],
+    });
+    const raw = response.content[0].type === 'text' ? response.content[0].text : '';
+    return {
+      result: finalizeResult(parseOutput(raw)),
+      usage: anthropicUsage(modelId, response),
+    };
+  } catch (err) {
+    throw new Error(formatOutboundFetchError(err, 'Anthropic'));
+  }
 }
 
 async function generateOpenAI(
@@ -111,21 +115,25 @@ async function generateOpenAI(
   modelId: string,
   apiKey: string,
 ): Promise<GeneratedCriteriaResponse> {
-  const client = new OpenAI({ apiKey });
-  const response = await client.chat.completions.create({
-    model: modelId,
-    max_tokens: 2048,
-    response_format: { type: 'json_object' },
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: buildUserMessage(jobTitle, jobDescription) },
-    ],
-  });
-  const raw = response.choices[0]?.message?.content ?? '';
-  return {
-    result: finalizeResult(parseOutput(raw)),
-    usage: openaiChatUsage(modelId, response),
-  };
+  const client = createOpenAIClient(apiKey);
+  try {
+    const response = await client.chat.completions.create({
+      model: modelId,
+      max_tokens: 2048,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: buildUserMessage(jobTitle, jobDescription) },
+      ],
+    });
+    const raw = response.choices[0]?.message?.content ?? '';
+    return {
+      result: finalizeResult(parseOutput(raw)),
+      usage: openaiChatUsage(modelId, response),
+    };
+  } catch (err) {
+    throw new Error(formatOutboundFetchError(err, 'OpenAI'));
+  }
 }
 
 function finalizeResult(parsed: RawOutput): GeneratedCriteriaResult {
@@ -134,7 +142,7 @@ function finalizeResult(parsed: RawOutput): GeneratedCriteriaResult {
   const flags = normalizeList(parsed.red_flags);
   const total = must.accepted.length + nice.accepted.length + flags.accepted.length;
   if (total === 0) {
-    throw new Error('AI returned no usable criteria. Add a fuller job description and try again.');
+    throw new Error('AI Returned No Usable Criteria. Add a Fuller Job Description and Try Again.');
   }
   return {
     must_have: must.accepted,
@@ -153,18 +161,18 @@ export async function generateCriteriaFromJobDescription(
   const title = jobTitle.trim() || 'Role';
   const description = jobDescription.trim();
   if (description.length < 80) {
-    throw new Error('Job description is too short. Paste the full JD on the Overview tab first.');
+    throw new Error('Job Description Is Too Short. Paste the Full JD on the Overview Tab First.');
   }
 
   if (modelId.startsWith('claude-')) {
-    if (!keys.anthropic) throw new Error('Anthropic API key not configured for this workspace');
+    if (!keys.anthropic) throw new Error('Anthropic API Key Not Configured for This Workspace');
     return generateClaude(title, description, modelId, keys.anthropic);
   }
   if (modelId.startsWith('gpt-') || modelId.startsWith('o1') || modelId.startsWith('o3')) {
-    if (!keys.openai) throw new Error('OpenAI API key not configured for this workspace');
+    if (!keys.openai) throw new Error('OpenAI API Key Not Configured for This Workspace');
     return generateOpenAI(title, description, modelId, keys.openai);
   }
-  throw new Error(`Unsupported model: ${modelId}`);
+  throw new Error(`Unsupported Model: ${modelId}`);
 }
 
 export function isPlaceholderJobDescription(description: string): boolean {

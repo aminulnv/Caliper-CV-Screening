@@ -32,7 +32,7 @@ async function recruiteePatch(
     });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
-      throw new Error(`Recruitee API error: ${res.status}${text ? ` — ${text.slice(0, 200)}` : ''}`);
+      throw new Error(`Recruitee API error: ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`);
     }
     return res.json().catch(() => ({}));
   } finally {

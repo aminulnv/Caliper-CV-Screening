@@ -10,6 +10,7 @@ import {
 import { RecruiteeEvalBadge } from '@/caliper/components/RecruiteeEvalBadge'
 import type { EvalSortMode } from '@/lib/recruitee-eval-sort'
 import { JobsPanel } from '@/caliper/components/jobs/JobsPanel'
+import { CTA } from '@/config/copy'
 import { matchesTextQuery } from '@/lib/text-search'
 import {
   Icon,
@@ -46,7 +47,7 @@ function ApplicantListRows({
         <td>
           <div style={{ fontWeight: 500, fontSize: 13.5 }}>{a.name || 'Unknown'}</div>
         </td>
-        <td className="muted">{a.location || '—'}</td>
+        <td className="muted">{a.location || '-'}</td>
         <td>
           <RecruiteeEvalBadge score={a.evaluation_score} inline />
         </td>
@@ -57,7 +58,7 @@ function ApplicantListRows({
                 {a.disqualify_reason}
               </span>
             ) : (
-              <span className="muted">—</span>
+              <span className="muted">-</span>
             )}
           </td>
         )}
@@ -105,7 +106,7 @@ function ApplicantListRows({
                   }}
                 >
                   <div style={{ fontWeight: 500, fontSize: 13.5 }}>{a.name || 'Unknown'}</div>
-                  <div className="muted">{a.location || '—'}</div>
+                  <div className="muted">{a.location || '-'}</div>
                   <div>
                     <RecruiteeEvalBadge score={a.evaluation_score} inline />
                   </div>
@@ -116,7 +117,7 @@ function ApplicantListRows({
                           {a.disqualify_reason}
                         </span>
                       ) : (
-                        <span className="muted">—</span>
+                        <span className="muted">-</span>
                       )}
                     </div>
                   )}
@@ -181,6 +182,7 @@ function JobCandidatesPane({
   recruiteeData,
   recruiteeLoading,
   recruiteeError,
+  onRetryRecruitee,
   scoredLoading = false,
   scoredError = null,
   completedRuns,
@@ -240,26 +242,33 @@ function JobCandidatesPane({
 
   if (!showRecruitee && !hasScreened) {
     return (
-      <JobsPanel icon="users" title="Applicants" sub="Recruitee pipeline and screened candidates for this job.">
+      <JobsPanel icon="users" title="Applicants" sub="Recruitee Pipeline and Screened Candidates for This Job.">
         {recruiteeLoading ? (
-          <div className="jobs-skeleton" role="status">Loading applicants from Recruitee…</div>
+          <div className="jobs-skeleton" role="status">Loading Applicants from Recruitee…</div>
         ) : recruiteeError ? (
           <>
-            <PageEmpty icon="users" title="Could not load applicants" description={recruiteeError} />
+            <PageEmpty
+              icon="users"
+              title="Could Not Load Applicants"
+              description={recruiteeError}
+              actionLabel={onRetryRecruitee ? 'Retry' : undefined}
+              onAction={onRetryRecruitee}
+              actionDisabled={recruiteeLoading}
+            />
             {(profile.applicantsCount ?? 0) > 0 && (
               <p className="muted" style={{ marginTop: 12, fontSize: 13 }}>
                 {recruiteeError === 'Forbidden'
-                  ? `Recruitee reports ${profile.applicantsCount} applicants for this role — you may not have permission to view them.`
-                  : `Recruitee reports ${profile.applicantsCount} applicants for this role — fix the connection and refresh.`}
+                  ? `Recruitee Reports ${profile.applicantsCount} Applicants for This Role. You May Not Have Permission to View Them.`
+                  : `Recruitee Reports ${profile.applicantsCount} Applicants for This Role. Fix the Connection and Refresh.`}
               </p>
             )}
           </>
         ) : (
           <PageEmpty
             icon="users"
-            title="No applicants yet"
-            description="Applicants from Recruitee appear here. After screening, scored candidates show in a separate section."
-            actionLabel="Run screening"
+            title="No Applicants Yet"
+            description="Applicants from Recruitee Appear Here. After Screening, Scored Candidates Show in a Separate Section."
+            actionLabel={CTA.runScreening}
             onAction={canEdit ? () => onOpenRunSheet && onOpenRunSheet() : undefined}
             actionDisabled={!canEdit}
           />
@@ -279,7 +288,7 @@ function JobCandidatesPane({
                   <>
                     Showing <strong>{recruiteeApps.length}</strong> of{' '}
                     <strong>{profile.applicantsCount}</strong> applicants in Recruitee
-                    {recruiteeLoading ? ' · loading…' : ' (first batch loaded for screening)'}
+                    {recruiteeLoading ? ' · Loading…' : ' (First Batch Loaded for Screening)'}
                     .
                   </>
                 )
@@ -287,14 +296,14 @@ function JobCandidatesPane({
                   <>
                     <strong>{recruiteeApps.length || profile.applicantsCount || 0}</strong> applicant
                     {(recruiteeApps.length || profile.applicantsCount || 0) === 1 ? '' : 's'} in Recruitee
-                    {recruiteeLoading && ' · loading…'}
+                    {recruiteeLoading && ' · Loading…'}
                     .
                   </>
                 )}
               {' '}
               {canEdit
-                ? <>Screen a whole stage from its column, or <strong>Run screening</strong> for everyone.</>
-                : 'Grouped by Recruitee pipeline stage.'}
+                ? <>Screen a Whole Stage from Its Column, or <strong>{CTA.runScreening}</strong> for Everyone.</>
+                : 'Grouped by Recruitee Pipeline Stage.'}
             </div>
             <Segmented value={view} onChange={setView} options={[
               { value: 'board', label: 'Board' },
@@ -313,23 +322,23 @@ function JobCandidatesPane({
             <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 300, minWidth: 160 }}>
               <input
                 className="inp"
-                placeholder="Search applicants by name…"
+                placeholder="Search Applicants by Name…"
                 style={{ paddingLeft: 32 }}
                 value={applicantQuery}
                 onChange={(e) => setApplicantQuery(e.target.value)}
-                aria-label="Search applicants"
+                aria-label="Search Applicants"
               />
               <Icon name="search" size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--muted)' }}/>
             </div>
             <div className="row" style={{ alignItems: 'center', gap: 8 }}>
-              <span className="muted" style={{ fontSize: 12 }}>Sort within each stage</span>
+              <span className="muted" style={{ fontSize: 12 }}>Sort Within Each Stage</span>
               <Segmented
                 value={evalSort}
                 onChange={setEvalSort}
                 options={[
                   { value: 'default', label: 'Default' },
-                  { value: 'eval_desc', label: 'Eval ↓' },
-                  { value: 'eval_asc', label: 'Eval ↑' },
+                  { value: 'eval_desc', label: 'Score ↓' },
+                  { value: 'eval_asc', label: 'Score ↑' },
                 ]}
               />
             </div>
@@ -340,7 +349,7 @@ function JobCandidatesPane({
               {searchedApps.length === 0
                 ? (
                   <>
-                    No applicants match “{applicantQuery.trim()}” on{' '}
+                    No Applicants Match “{applicantQuery.trim()}” on{' '}
                     {pipelineView === 'qualified' ? 'Qualified' : 'Disqualified'}.
                     {otherTabMatchCount > 0 && (
                       <>
@@ -352,7 +361,7 @@ function JobCandidatesPane({
                           onClick={() => setPipelineView(pipelineView === 'qualified' ? 'disqualified' : 'qualified')}
                         >
                           {otherTabMatchCount} match{otherTabMatchCount === 1 ? '' : 'es'} on{' '}
-                          {pipelineView === 'qualified' ? 'Disqualified' : 'Qualified'} — switch tab
+                          {pipelineView === 'qualified' ? 'Disqualified' : 'Qualified'} · switch tab
                         </button>
                       </>
                     )}
@@ -368,7 +377,7 @@ function JobCandidatesPane({
 
           {recruiteeLoading && recruiteeApps.length === 0 ? (
             <div className="card">
-              <div className="muted" style={{ padding: 20, fontSize: 12.5 }}>Loading applicants…</div>
+              <div className="muted" style={{ padding: 20, fontSize: 12.5 }}>Loading Applicants…</div>
             </div>
           ) : view === 'board' ? (
             <RecruiteePipelineBoard
@@ -430,12 +439,12 @@ function JobCandidatesPane({
                                     disabled
                                     aria-disabled="true"
                                     style={{ marginLeft: 'auto' }}
-                                    aria-label="Screen stage (view-only)"
+                                    aria-label="Screen Stage (View-only)"
                                   >
-                                    Screen stage
+                                    Screen Stage
                                   </Btn>
                                   <p className="run-screening-locked__hint" role="note">
-                                    View-only access. Editors and admins can run screenings.
+                                    View-only Access. Editors and Admins Can Run Screenings.
                                   </p>
                                 </span>
                               )
@@ -446,7 +455,7 @@ function JobCandidatesPane({
                       {items.length === 0 ? (
                         <tr>
                           <td colSpan={listColSpan} className="muted" style={{ fontSize: 12.5, padding: '10px 14px' }}>
-                            No applicants
+                            No Applicants
                           </td>
                         </tr>
                       ) : (
@@ -482,7 +491,7 @@ function JobCandidatesPane({
             </div>
           )}
           {scoredLoading && (
-            <div className="muted" style={{ fontSize: 12.5 }}>Loading screened candidates…</div>
+            <div className="muted" style={{ fontSize: 12.5 }}>Loading Screened Candidates…</div>
           )}
           {!scoredLoading && rows.length > 0 && (
           <>
@@ -493,7 +502,7 @@ function JobCandidatesPane({
               {uniquePeople > 0 && (
                 <>
                   {' · '}
-                  <span className="mono">{uniquePeople}</span> distinct names
+                  <span className="mono">{uniquePeople}</span> Distinct Names
                 </>
               )}
               . Click a row to open candidate details.
@@ -501,11 +510,11 @@ function JobCandidatesPane({
             <div style={{ position: 'relative', flex: '0 1 260px', minWidth: 160 }}>
               <input
                 className="inp"
-                placeholder="Search screened candidates…"
+                placeholder="Search Screened Candidates…"
                 style={{ paddingLeft: 32, width: '100%' }}
                 value={scoredQuery}
                 onChange={(e) => setScoredQuery(e.target.value)}
-                aria-label="Search screened candidates"
+                aria-label="Search Screened Candidates"
               />
               <Icon name="search" size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--muted)' }}/>
             </div>
@@ -520,7 +529,6 @@ function JobCandidatesPane({
                   <th style={{ width: 72 }} className="col-right">Score</th>
                   <th style={{ width: 100 }}>Confidence</th>
                   <th style={{ width: 130 }}>Status</th>
-                  <th style={{ width: 140 }}>Run</th>
                   <th style={{ width: 110 }}>Date</th>
                   <th style={{ width: 36 }}/>
                 </tr>
@@ -532,7 +540,6 @@ function JobCandidatesPane({
                       row.name,
                       row.title,
                       row.loc,
-                      row.runId,
                       row.score != null ? String(row.score) : null,
                       row.status,
                     ]),
@@ -562,8 +569,8 @@ function JobCandidatesPane({
                     }}
                     aria-label={
                       row.candidateId
-                        ? `Open candidate ${row.name} in ${row.runId}`
-                        : `Open run ${row.runId}`
+                        ? `Open Candidate ${row.name}`
+                        : `Open Screening for ${row.name}`
                     }
                   >
                     <td>
@@ -574,7 +581,6 @@ function JobCandidatesPane({
                     <td className="col-num col-right mono" style={{ fontSize: 12.5 }}>{row.score}</td>
                     <td><Confidence level={row.confidence}/></td>
                     <td><StatusBadge s={row.status}/></td>
-                    <td className="mono muted" style={{ fontSize: 11.5 }}>{row.runId}</td>
                     <td className="mono" style={{ fontSize: 11.5 }}>{row.runDate}</td>
                     <td><Icon name="chevron-right" size={14} className="muted"/></td>
                   </tr>

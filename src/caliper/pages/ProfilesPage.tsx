@@ -89,7 +89,7 @@ function PickJobToRunModal({ onClose, onPick, profiles }) {
         }}
       >
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h3 style={{ margin: 0, fontSize: 17, fontWeight: 500 }}>Run screening for…</h3>
+          <h3 style={{ margin: 0, fontSize: 17, fontWeight: 500 }}>Run Screening For…</h3>
           <div className="spacer"/>
           <IconBtn name="x" size={14} onClick={onClose}/>
         </div>
@@ -101,11 +101,11 @@ function PickJobToRunModal({ onClose, onPick, profiles }) {
             <input
               ref={searchRef}
               className="inp"
-              placeholder="Search jobs by title…"
+              placeholder="Search Jobs by Title…"
               style={{ paddingLeft: 32, width: '100%' }}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search jobs"
+              aria-label="Search Jobs"
             />
             <Icon name="search" size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--muted)' }}/>
           </div>
@@ -113,7 +113,7 @@ function PickJobToRunModal({ onClose, onPick, profiles }) {
         <div style={{ overflowY: 'auto', padding: 8 }}>
           {filteredProfiles.length === 0 ? (
             <div className="muted" style={{ padding: '18px 14px', fontSize: 12.5 }}>
-              No jobs match your search.
+              No Jobs Match Your Search.
             </div>
           ) : filteredProfiles.map((p) => (
             <button
@@ -152,7 +152,7 @@ function buildProfileFromRecruiteeJob(job) {
   const postedOn = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const lastUpdated = postedOn;
   const dept = job.department ?? job.dept ?? 'General';
-  const description = `Imported from Recruitee — ${job.title} (${dept}).\n\nEdit the overview to add the full job description and screening criteria.`;
+  const description = `Imported from Recruitee: ${job.title} (${dept}).\n\nEdit the Overview to Add the Full Job Description and Screening Criteria.`;
   return {
     id: `REC-${job.id}`,
     name: job.title,
@@ -212,7 +212,7 @@ function ProfilesPage({ go, route }) {
   );
   const [profilesLoading, setProfilesLoading] = React.useState(!initialCache?.jobs?.length);
   const [profilesLoadError, setProfilesLoadError] = React.useState(null);
-  const [loadPhase, setLoadPhase] = React.useState('Syncing open roles from Recruitee…');
+  const [loadPhase, setLoadPhase] = React.useState('Syncing Open Roles from Recruitee…');
   const [backgroundRefreshing, setBackgroundRefreshing] = React.useState(
     Boolean(initialCache?.jobs?.length),
   );
@@ -236,7 +236,7 @@ function ProfilesPage({ go, route }) {
       setProfilesLoading(true);
       setProfilesLoadError(null);
       setLiveProfiles(null);
-      setLoadPhase(canEdit && needsSync ? 'Syncing open roles from Recruitee…' : 'Loading your job list…');
+      setLoadPhase(canEdit && needsSync ? 'Syncing Open Roles from Recruitee…' : 'Loading Your Job List…');
     } else {
       setBackgroundRefreshing(true);
     }
@@ -250,7 +250,7 @@ function ProfilesPage({ go, route }) {
       .catch((err) => {
         if (!cancelled && !hadList) {
           setLiveProfiles(null);
-          setProfilesLoadError(err?.message ?? 'Failed to load jobs.');
+          setProfilesLoadError(err?.message ?? 'Failed to Load Jobs.');
         }
       })
       .finally(() => {
@@ -293,51 +293,61 @@ function ProfilesPage({ go, route }) {
     return null;
   };
 
+  const tabInitJobIdRef = React.useRef(null);
+
   React.useEffect(() => {
     if (!liveProfiles?.length) return;
 
-    const clearParams = () => {
-      if (route?.clearSearchParams) route.clearSearchParams();
-    };
-
     if (screenJobId && !canEdit) {
-      showToast({ message: 'View-only — editors and admins can run screening.', tone: 'default' });
-      clearParams();
+      showToast({ message: 'View-only. Editors and Admins Can Run Screening.', tone: 'default' });
+      route?.clearSearchParams?.();
       return;
     }
 
     if (screenJobId && canEdit && liveProfiles.some((p) => p.id === screenJobId)) {
       setRunSheetProfileId(screenJobId);
-      clearParams();
-      return;
+      route?.clearSearchParams?.();
     }
+  }, [screenJobId, canEdit, liveProfiles, showToast, route]);
 
-    if (!activeJobId || !liveProfiles.some((p) => p.id === activeJobId)) return;
-
+  React.useEffect(() => {
+    if (!activeJobId || !liveProfiles?.length) return;
     const job = liveProfiles.find((p) => p.id === activeJobId);
     if (!job) return;
-
     if (job.source === 'recruitee' && job.sourceRef) {
       prefetchRecruiteeApplicants(job.sourceRef);
     }
+  }, [activeJobId, liveProfiles]);
 
-    setRunSheetProfileId(null);
-
-    const mappedTab = mapDeepLinkTab(deepLinkTab);
-    if (mappedTab) setEditorInitialTab(mappedTab);
-    else {
-      const lists = getCriteriaListsForProfile(job);
-      const criteriaCount = lists.must.length + lists.nice.length + lists.flag.length;
-      setEditorInitialTab(criteriaCount === 0 ? 'criteria' : null);
+  React.useEffect(() => {
+    if (!activeJobId) {
+      tabInitJobIdRef.current = null;
+      return;
     }
 
-    if (deepLinkTab || route?.clearSearchParams) clearParams();
-  }, [activeJobId, screenJobId, deepLinkTab, liveProfiles, route, canEdit, showToast]);
+    const mappedTab = mapDeepLinkTab(deepLinkTab);
+    if (mappedTab) {
+      setEditorInitialTab(mappedTab);
+      tabInitJobIdRef.current = activeJobId;
+      route?.clearSearchParams?.();
+      return;
+    }
+
+    if (tabInitJobIdRef.current === activeJobId) return;
+
+    const job = liveProfiles?.find((p) => p.id === activeJobId);
+    if (!job) return;
+
+    const lists = getCriteriaListsForProfile(job);
+    const criteriaCount = lists.must.length + lists.nice.length + lists.flag.length;
+    setEditorInitialTab(criteriaCount === 0 ? 'criteria' : null);
+    tabInitJobIdRef.current = activeJobId;
+  }, [activeJobId, deepLinkTab, liveProfiles, route]);
 
   if (profile) {
     return (
       <>
-        <React.Suspense fallback={<JobsPageLoading phase="Loading job…" />}>
+        <React.Suspense fallback={<JobsPageLoading phase="Loading Job…" />}>
           <LazyProfileEditor
           profile={profile}
           initialTab={editorInitialTab}
@@ -454,10 +464,10 @@ function ProfilesPage({ go, route }) {
             };
             api.jobs.upsert(newProfile.id, body)
               .then(() => refreshProfiles())
-              .catch((e) => setProfilesLoadError(e?.message ?? 'Failed to create job.'));
+              .catch((e) => setProfilesLoadError(e?.message ?? 'Failed to Create Job.'));
             setShowNew(false);
             setEditorInitialTab('criteria');
-            navigate(`/jobs/${encodeURIComponent(newProfile.id)}?tab=criteria`);
+            navigate(`/jobs/${encodeURIComponent(newProfile.id)}?Tab=criteria`);
           }}
         />
       )}
@@ -482,7 +492,7 @@ function ProfilesPage({ go, route }) {
           onEditCriteria={() => {
             const jobId = runSheetProfileId;
             setRunSheetProfileId(null);
-            navigate(`/jobs/${encodeURIComponent(jobId)}?tab=criteria`);
+            navigate(`/jobs/${encodeURIComponent(jobId)}?Tab=criteria`);
           }}
         />
       )}
@@ -550,47 +560,47 @@ function NewProfileDialog({ onClose, onCreate, profiles }) {
            }}>
         <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <h3 style={{ margin: 0, fontSize: 18, fontWeight: 500, letterSpacing: '-0.005em' }}>
-            New job
+            New Job
           </h3>
           <div className="spacer"/>
           <IconBtn name="x" size={14} onClick={onClose}/>
         </div>
         <div style={{ padding: 22, overflowY: 'auto' }}>
           <div className="muted" style={{ fontSize: 12.5, marginBottom: 16 }}>
-            Each job is one open role. Pull from your Recruitee career portal, or add one manually for internal-only postings.
+            Each Job Is One Open Role. Pull from Your Recruitee Career Portal, or Add One Manually for Internal-only Postings.
           </div>
           <Segmented value={mode} onChange={setMode} options={[
             { value: 'recruitee', label: 'Fetch from Recruitee' },
-            { value: 'manual',    label: 'Add manually' },
+            { value: 'manual',    label: 'Add Manually' },
           ]}/>
 
           {mode === 'recruitee' ? (
             <div className="col" style={{ marginTop: 18, gap: 12 }}>
-              <Field label="Open positions" hint="Jobs already in Caliper are hidden.">
+              <Field label="Open Positions" hint="Jobs Already in Caliper Are Hidden.">
                 <select className="sel" value={picked} onChange={(e) => setPicked(e.target.value)}>
                   <option value="">
-                    {recruiteeChoices.length ? 'Select a position to import…' : 'No new positions — all listed roles are already in Caliper'}
+                    {recruiteeChoices.length ? 'Select a Position to Import…' : 'No New Positions. All Listed Roles Are Already in Caliper'}
                   </option>
                   {recruiteeChoices.map((j) =>
-                    <option key={j.id} value={j.id}>{j.title} — {j.dept ?? 'General'} ({j.applicants_count ?? j.apps ?? 0} applicants)</option>
+                    <option key={j.id} value={j.id}>{j.title} · {j.dept ?? 'General'} ({j.applicants_count ?? j.apps ?? 0} applicants)</option>
                   )}
                 </select>
               </Field>
               {picked && (
                 <div className="callout">
-                  Title and description will be imported from Recruitee. Add criteria on the job&apos;s <strong>Criteria</strong> tab after creating it.
+                  Title and Description Will Be Imported from Recruitee. Add Criteria on the Job&apos;s <strong>Criteria</strong> Tab After Creating It.
                 </div>
               )}
             </div>
           ) : (
             <div className="col" style={{ marginTop: 18, gap: 14 }}>
-              <Field label="Job title">
+              <Field label="Job Title">
                 <input className="inp" value={title} onChange={(e) => setTitle(e.target.value)}
-                       placeholder="e.g. Senior Talent Partner, EMEA"/>
+                       placeholder="E.g. Senior Talent Partner, EMEA"/>
               </Field>
-              <Field label="Job description" hint="Paste the full text. Add criteria on this job's Criteria tab after it is created.">
+              <Field label="Job Description" hint="Paste the Full Text. Add Criteria on This Job's Criteria Tab After It Is Created.">
                 <textarea className="ta" rows={8} value={desc} onChange={(e) => setDesc(e.target.value)}
-                          placeholder="What the role does, who it reports to, what the team looks like…"/>
+                          placeholder="What the Role Does, Who It Reports to, What the Team Looks Like…"/>
               </Field>
             </div>
           )}
@@ -598,7 +608,7 @@ function NewProfileDialog({ onClose, onCreate, profiles }) {
         <div style={{ padding: '14px 22px', borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between' }}>
           <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" iconRight="chevron-right" disabled={!canSubmit} onClick={submit}>
-            Create job &amp; add criteria
+            Create Job and Add Criteria
           </Btn>
         </div>
       </div>

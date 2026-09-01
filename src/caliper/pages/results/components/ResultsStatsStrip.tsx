@@ -17,7 +17,7 @@ export function ResultsStatsStrip({
       items={[
         {
           key: 'strong',
-          label: 'Strong matches',
+          label: 'Strong Matches',
           value: String(nStrong),
           sub: '· ≥ 85',
           tone: 'ok',
@@ -37,9 +37,9 @@ export function ResultsStatsStrip({
         },
         {
           key: 'review_flagged',
-          label: 'Review / flagged',
+          label: 'Review / Flagged',
           value: String(nReviewOrFlag),
-          sub: '· parse warnings / flags',
+          sub: '· Parse Warnings / Flags',
           tone: 'warn',
           clickable: nReviewOrFlag > 0,
           active: filterStatus === 'review_flagged',
@@ -47,9 +47,9 @@ export function ResultsStatsStrip({
         },
         {
           key: 'mean_conf',
-          label: 'Mean confidence',
+          label: 'Mean Confidence',
           value: `${meanConfPct}%`,
-          sub: '· across all criteria',
+          sub: '· Across All Criteria',
           tone: 'default',
         },
       ]}

@@ -108,12 +108,12 @@ function RunSharePopover({
       ref={popoverRef}
       className="run-share-popover run-share-popover--portal"
       role="dialog"
-      aria-label="People with access"
+      aria-label="People with Access"
       style={{ top: position.top, left: position.left }}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
     >
-      <div className="run-share-popover__header">People with access</div>
+      <div className="run-share-popover__header">People with Access</div>
 
       <div className="run-share-popover__section">
         <div className="run-share-popover__owner-row">
@@ -134,9 +134,9 @@ function RunSharePopover({
       </div>
 
       <div className="run-share-popover__section">
-        <div className="run-share-popover__section-label">Shared with</div>
+        <div className="run-share-popover__section-label">Shared With</div>
         {sharedUsers.length === 0 && (
-          <div className="run-share-popover__empty">Not shared with anyone yet</div>
+          <div className="run-share-popover__empty">Not Shared with Anyone Yet</div>
         )}
         {sharedUsers.map((u) => {
           const userId = u.user_id ?? u.userId;
@@ -170,19 +170,19 @@ function RunSharePopover({
       <div className="run-share-popover__divider" />
 
       <div className="run-share-popover__section">
-        <div className="run-share-popover__section-label">Add people</div>
+        <div className="run-share-popover__section-label">Add People</div>
         <input
           ref={inputRef}
           className="run-share-popover__search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name or email"
+          placeholder="Search by Name or Email"
         />
         <div className="run-share-popover__list">
-          {loading && <div className="run-share-popover__empty">Loading people…</div>}
+          {loading && <div className="run-share-popover__empty">Loading People…</div>}
           {!loading && addPeople.length === 0 && (
             <div className="run-share-popover__empty">
-              {q ? 'No one matches that name.' : 'No one else to share with yet.'}
+              {q ? 'No One Matches That Name.' : 'No One Else to Share with Yet.'}
             </div>
           )}
           {!loading && addPeople.map((m) => {
@@ -257,7 +257,7 @@ export function RunAccessControl({
         className="run-access run-access--interactive"
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Manage who has access"
+        title="Manage Who Has Access"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();

@@ -179,7 +179,7 @@ async function fetchExaResults(
         : raw.slice(0, 240);
 
   if (!res.ok) {
-    throw new Error(`Exa search failed (${res.status}): ${errorMsg}`);
+    throw new Error(`Exa Search Failed (${res.status}): ${errorMsg}`);
   }
 
   return Array.isArray(data.results) ? (data.results as Record<string, unknown>[]) : [];
@@ -300,7 +300,7 @@ export async function searchLinkedInProfilesWithExa(
 ): Promise<LinkedInUrlSearchResult> {
   const apiKey = exaApiKey();
   if (!apiKey) {
-    throw new Error('EXA_API_KEY is not configured. Add it to the backend environment.');
+    throw new Error('EXA_API_KEY Is Not Configured. Add It to the Backend Environment.');
   }
 
   const query = queryOverride?.trim() || buildExaPeopleSearchQuery(params);
@@ -345,7 +345,7 @@ export async function searchLinkedInProfilesWithExa(
             .catch((err) => {
               if (intent === 'exclude' && quotas.github === 0) throw err;
               console.warn(
-                '[discovery] job-board Exa search failed:',
+                '[discovery] job-board Exa Search Failed:',
                 err instanceof Error ? err.message : err,
               );
               return [] as LinkedInSearchHit[];
@@ -366,7 +366,7 @@ export async function searchLinkedInProfilesWithExa(
           .then(hitsFromExaRows)
           .catch((err) => {
             console.warn(
-              '[discovery] GitHub Exa search failed:',
+              '[discovery] GitHub Exa Search Failed:',
               err instanceof Error ? err.message : err,
             );
             return [] as LinkedInSearchHit[];

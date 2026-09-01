@@ -15,6 +15,7 @@ import { updateMemberBudget, getMemberUsage, topUpMemberCredits, setMemberCredit
 import type { BudgetStatus } from '../services/ai-usage.js';
 import { fetchWorkspaceActivity } from '../services/activity-feed.js';
 import { writeAuditLog } from '../middleware/audit.js';
+import { fetchTalentInsights } from '../services/talent-search-log.js';
 
 const VALID_ROLES: UserRole[] = ['admin', 'recruiter', 'viewer'];
 
@@ -114,7 +115,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('[me] database error:', message);
-      return reply.status(500).send({ error: 'Internal server error' });
+      return reply.status(500).send({ error: 'Internal Server Error' });
     }
   });
 
@@ -134,6 +135,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           [activity30dRow],
           recentActivity,
           usage,
+          talent,
         ] = await Promise.all([
           sql`
             SELECT ur.created_at AS joined_at,
@@ -169,10 +171,11 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           req.userRole !== 'viewer'
             ? getMemberUsage(workspaceId, userId)
             : Promise.resolve(null),
+          fetchTalentInsights(workspaceId, userId),
         ]);
 
         if (!memberRow) {
-          return reply.status(404).send({ error: 'Member not found.' });
+          return reply.status(404).send({ error: 'Member Not Found.' });
         }
 
         const joinedAt = (memberRow.joinedAt ?? memberRow.joined_at) as Date | string;
@@ -190,7 +193,10 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
             cvs_processed: Number(statsRow?.cvsProcessed ?? statsRow?.cvs_processed ?? 0),
             jobs_screened: Number(statsRow?.jobsScreened ?? statsRow?.jobs_screened ?? 0),
             activity_30d: Number(activity30dRow?.activity30d ?? activity30dRow?.activity_30d ?? 0),
+            talent_searches_30d: talent.searches_30d,
+            internet_profiles_30d: talent.internet_profiles_30d,
           },
+          talent,
           usage: usage
             ? {
                 user_id: usage.user_id,
@@ -259,10 +265,10 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         const role = body.role as UserRole;
 
         if (!email || !isValidEmail(email)) {
-          return reply.status(400).send({ error: 'A valid email address is required.' });
+          return reply.status(400).send({ error: 'A Valid Email Address Is Required.' });
         }
         if (!VALID_ROLES.includes(role)) {
-          return reply.status(400).send({ error: 'Role must be viewer, recruiter, or admin.' });
+          return reply.status(400).send({ error: 'Role Must Be Viewer, Recruiter, or Admin.' });
         }
 
         const workspaceId = req.workspaceId;
@@ -274,7 +280,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           LIMIT 1
         `;
         if (existingMember) {
-          return reply.status(409).send({ error: 'This person is already a member of the workspace.' });
+          return reply.status(409).send({ error: 'This Person Is Already a Member of the Workspace.' });
         }
 
         const maxSeats = await getWorkspaceMaxSeats(workspaceId);
@@ -290,7 +296,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         `;
 
         if (!existingInvite && usedSeats >= maxSeats) {
-          return reply.status(409).send({ error: `Seat limit reached (${maxSeats} seats).` });
+          return reply.status(409).send({ error: `Seat Limit Reached (${maxSeats} Seats).` });
         }
 
         if (existingInvite) {
@@ -336,7 +342,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         const role = body.role as UserRole;
 
         if (!VALID_ROLES.includes(role)) {
-          return reply.status(400).send({ error: 'Role must be viewer, recruiter, or admin.' });
+          return reply.status(400).send({ error: 'Role Must Be Viewer, Recruiter, or Admin.' });
         }
 
         const workspaceId = req.workspaceId;
@@ -347,7 +353,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           LIMIT 1
         `;
         if (!member) {
-          return reply.status(404).send({ error: 'Member not found.' });
+          return reply.status(404).send({ error: 'Member Not Found.' });
         }
 
         const memberUserId = (member.userId ?? member.user_id) as string;
@@ -356,7 +362,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         if (currentRole === 'admin' && role !== 'admin') {
           const adminCount = await countWorkspaceAdmins(workspaceId);
           if (adminCount <= 1) {
-            return reply.status(409).send({ error: 'Cannot change the role of the last admin.' });
+            return reply.status(409).send({ error: 'Cannot Change the Role of the Last Admin.' });
           }
         }
 
@@ -379,7 +385,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
 
         if (body.ai_budget_usd != null) {
           return reply.status(400).send({
-            error: 'Use POST /workspace/members/:id/credits/top-up to add credits. Send null only to set unlimited.',
+            error: 'Use POST /workspace/members/:id/credits/top-up to Add Credits. Send Null Only to Set Unlimited.',
           });
         }
 
@@ -395,7 +401,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           WHERE ur.id = ${id} AND ur.workspace_id = ${workspaceId}
           LIMIT 1
         `;
-        if (!member) return reply.status(404).send({ error: 'Member not found.' });
+        if (!member) return reply.status(404).send({ error: 'Member Not Found.' });
 
         const usage = await getMemberUsage(
           workspaceId,
@@ -421,7 +427,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
         const workspaceId = req.workspaceId;
         const amount = Number(body.amount_usd);
         if (!Number.isFinite(amount) || amount <= 0) {
-          return reply.status(400).send({ error: 'amount_usd must be a positive number.' });
+          return reply.status(400).send({ error: 'Amount USD Must Be a Positive Number.' });
         }
 
         try {
@@ -431,7 +437,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
             WHERE ur.id = ${id} AND ur.workspace_id = ${workspaceId}
             LIMIT 1
           `;
-          if (!member) return reply.status(404).send({ error: 'Member not found.' });
+          if (!member) return reply.status(404).send({ error: 'Member Not Found.' });
 
           const memberUserId = (member.userId ?? member.user_id) as string;
           const usage = await getMemberUsage(workspaceId, memberUserId);
@@ -478,7 +484,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
             WHERE ur.id = ${id} AND ur.workspace_id = ${workspaceId}
             LIMIT 1
           `;
-          if (!member) return reply.status(404).send({ error: 'Member not found.' });
+          if (!member) return reply.status(404).send({ error: 'Member Not Found.' });
 
           const memberUserId = (member.userId ?? member.user_id) as string;
           const usage = await getMemberUsage(workspaceId, memberUserId);
@@ -518,14 +524,14 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           LIMIT 1
         `;
         if (!member) {
-          return reply.status(404).send({ error: 'Member not found.' });
+          return reply.status(404).send({ error: 'Member Not Found.' });
         }
 
         const memberRole = member.role as UserRole;
         if (memberRole === 'admin') {
           const adminCount = await countWorkspaceAdmins(workspaceId);
           if (adminCount <= 1) {
-            return reply.status(409).send({ error: 'Cannot remove the last admin.' });
+            return reply.status(409).send({ error: 'Cannot Remove the Last Admin.' });
           }
         }
 
@@ -550,7 +556,7 @@ export async function workspaceRoutes(app: FastifyInstance): Promise<void> {
           LIMIT 1
         `;
         if (!invite) {
-          return reply.status(404).send({ error: 'Invite not found.' });
+          return reply.status(404).send({ error: 'Invite Not Found.' });
         }
 
         await sql`

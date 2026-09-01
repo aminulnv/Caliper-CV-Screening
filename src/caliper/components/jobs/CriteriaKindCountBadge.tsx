@@ -14,16 +14,16 @@ const CRITERIA_KIND_BADGE_INK = {
 }
 
 const CRITERIA_KIND_BADGE_LABEL = {
-  must: 'must-have',
-  nice: 'nice-to-have',
-  flag: 'red flag',
+  must: 'Must-Have',
+  nice: 'Nice-to-Have',
+  flag: 'Red Flag',
 }
 
 export function CriteriaKindCountBadge({ count, kind }) {
   if (count <= 0) return null
   const bg = CRITERIA_KIND_BADGE_BG[kind] || 'var(--line)'
   const ink = CRITERIA_KIND_BADGE_INK[kind] || 'var(--muted)'
-  const kindLabel = CRITERIA_KIND_BADGE_LABEL[kind] || 'criteria'
+  const kindLabel = CRITERIA_KIND_BADGE_LABEL[kind] || 'Criteria'
   const label = `${count} ${kindLabel}${count === 1 ? '' : 's'}`
   return (
     <span

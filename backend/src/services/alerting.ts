@@ -50,7 +50,7 @@ export async function alertWorkspaceInvite(input: {
 
   await sendEmail({
     to: input.inviteeEmail,
-    subject: `You're invited to Caliper — ${input.workspaceName}`,
+    subject: `You're invited to Caliper: ${input.workspaceName}`,
     text,
     html,
   });
@@ -106,7 +106,7 @@ export async function alertRunCompleted(input: {
     message,
     linkPath,
     email: {
-      subject: `Screening complete — ${input.jobName}`,
+      subject: `Screening complete: ${input.jobName}`,
       text,
       html,
     },
@@ -166,7 +166,7 @@ export async function alertRunFailed(input: {
     message,
     linkPath,
     email: {
-      subject: `Screening failed — ${input.jobName}`,
+      subject: `Screening failed: ${input.jobName}`,
       text,
       html,
     },

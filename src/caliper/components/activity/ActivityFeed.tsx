@@ -10,14 +10,29 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { Icon } from '@/caliper/ui'
 import type { JobAuditEntry } from '@/services/api'
 import {
+  actorKeyOf,
   buildDigest,
   formatRelativeClock,
   groupForKind,
+  initialsFor,
   toneForGroup,
   type ActivityDay,
   type ActivityDigestCard,
+  type ActivityPerson,
 } from '@/lib/activity-analytics'
 import { ActorAvatar } from '@/caliper/components/activity/ActorAvatar'
+
+function personFromEntry(entry: JobAuditEntry): ActivityPerson {
+  const id = actorKeyOf(entry)
+  return {
+    id,
+    name: entry.who,
+    initials: initialsFor(entry.who),
+    avatarUrl: entry.avatarUrl ?? null,
+    isSystem: entry.who === 'System',
+    count: 1,
+  }
+}
 
 function DaySection({ day, children }: { day: ActivityDay; children: ReactNode }) {
   return (
@@ -58,6 +73,7 @@ function EventRow({
   now: Date
 }) {
   const tone = toneForGroup(groupForKind(entry.kind))
+  const person = personFromEntry(entry)
   return (
     <li className={`activity-row u-tone--${tone}`}>
       <span className="activity-row__time mono" title={entry.ts}>
@@ -66,9 +82,12 @@ function EventRow({
       <span className="activity-row__dot" aria-hidden />
       <div className="activity-row__body">
         <p className="activity-row__msg">
-          <span className="activity-row__who">{entry.who}</span>
+          <span className="activity-row__actor">
+            <ActorAvatar person={person} className="activity-avatar--row" />
+            <span className="activity-row__who">{entry.who}</span>
+          </span>
           {entry.msg}
-          {entry.warned && <span className="activity-row__warn">Bias criteria</span>}
+          {entry.warned && <span className="activity-row__warn">Bias Criteria</span>}
         </p>
         {showJob && entry.jobName && (
           entry.jobId ? (
@@ -79,7 +98,7 @@ function EventRow({
             <span className="activity-row__job">{entry.jobName}</span>
           )
         )}
-        {entry.reason && entry.reason !== '—' && (
+        {entry.reason && entry.reason !== '-' && (
           <p className="activity-row__reason">
             <Icon name="info" size={11} aria-hidden />
             {entry.reason}
@@ -208,7 +227,7 @@ function DigestCard({
           <span className="activity-card__title">{card.title}</span>
           <span className="activity-card__summary">
             {single ? card.entries[0].msg : card.summary}
-            {card.hasWarning && <span className="activity-row__warn">Bias criteria</span>}
+            {card.hasWarning && <span className="activity-row__warn">Bias Criteria</span>}
           </span>
         </span>
 

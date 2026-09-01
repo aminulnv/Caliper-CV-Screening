@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { assets, getBackgroundStyle } from '@/config/assets'
+import { ACCESS, BRAND, CTA } from '@/config/copy'
 
 export default function AccessDenied() {
   const { user, signOut } = useAuth()
@@ -11,8 +12,8 @@ export default function AccessDenied() {
         <div className="access-denied__orb access-denied__orb--1" aria-hidden />
         <div className="access-denied__orb access-denied__orb--2" aria-hidden />
         <img src={assets.logoUrl} alt="" width={48} height={48} style={styles.brandLogo} aria-hidden />
-        <h1 className="access-denied__brand" style={styles.brandTitle}>Caliper</h1>
-        <p style={styles.heroSubtitle}>CV screening for hiring teams</p>
+        <h1 className="access-denied__brand" style={styles.brandTitle}>{BRAND.name}</h1>
+        <p style={styles.heroSubtitle}>{ACCESS.subtitle}</p>
       </div>
 
       <div className="access-denied__panel" style={styles.contentPanel}>
@@ -24,18 +25,16 @@ export default function AccessDenied() {
             </svg>
           </div>
 
-          <h2 style={styles.title}>Access not granted</h2>
-          <p style={styles.message}>
-            Unfortunately, you are not invited to Caliper. Please contact your Admin.
-          </p>
+          <h2 style={styles.title}>{ACCESS.title}</h2>
+          <p style={styles.message}>{ACCESS.message}</p>
           {user?.email && (
             <p className="mono muted" style={styles.email}>
-              Signed in as {user.email}
+              Signed In as {user.email}
             </p>
           )}
 
           <button type="button" className="access-denied__signout" style={styles.signOutBtn} onClick={() => void signOut()}>
-            Sign out
+            {CTA.signOut}
           </button>
         </div>
       </div>

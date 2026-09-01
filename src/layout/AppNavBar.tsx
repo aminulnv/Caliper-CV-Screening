@@ -67,7 +67,7 @@ export function AppNavBar({
             type="button"
             className="app-shell-mobile-menu-btn"
             onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
+            aria-label="Open Menu"
           >
             <Menu size={16} strokeWidth={2} />
           </button>
@@ -99,7 +99,7 @@ export function AppNavBar({
               type="button"
               className="app-shell-mobile-drawer__close"
               onClick={() => setDrawerOpen(false)}
-              aria-label="Close menu"
+              aria-label="Close Menu"
             >
               <X size={14} strokeWidth={2.5} />
             </button>

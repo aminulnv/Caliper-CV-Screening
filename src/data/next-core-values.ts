@@ -3,31 +3,31 @@ import type { CoreValueSlide } from '@/components/ui/cinematic-hero'
 export const NEXT_CORE_VALUES: CoreValueSlide[] = [
   {
     title: 'Move Fast, Chase Excellence',
-    subtitle: 'Act with urgency, passion, and precision while constantly learning.',
+    subtitle: 'Act with Urgency, Passion, and Precision While Constantly Learning.',
   },
   {
     title: 'Take Ownership, Deliver Outcomes',
-    subtitle: 'Take responsibility, stay resilient, and deliver impactful results.',
+    subtitle: 'Take Responsibility, Stay Resilient, and Deliver Impactful Results.',
   },
   {
     title: 'Invent & Simplify',
-    subtitle: 'Solve complex challenges with innovative, scalable, simple solutions.',
+    subtitle: 'Solve Complex Challenges with Innovative, Scalable, Simple Solutions.',
   },
   {
     title: 'The Dream Team',
-    subtitle: 'Value talent, collaboration, and a culture where the best thrive together.',
+    subtitle: 'Value Talent, Collaboration, and a Culture Where the Best Thrive Together.',
   },
   {
     title: 'Have Honesty & Integrity',
-    subtitle: 'Do what is right and build trust through honesty and integrity.',
+    subtitle: 'Do What Is Right and Build Trust Through Honesty and Integrity.',
   },
   {
     title: 'Debate Openly, Commit Fully',
-    subtitle: 'Encourage open dialogue, align as a team, and commit to shared goals.',
+    subtitle: 'Encourage Open Dialogue, Align as a Team, and Commit to Shared Goals.',
   },
   {
     title: 'Product First',
-    subtitle: 'Obsess over our products to deliver outstanding experiences.',
+    subtitle: 'Obsess Over Our Products to Deliver Outstanding Experiences.',
   },
 ]
 

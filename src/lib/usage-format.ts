@@ -8,7 +8,7 @@
 
 export function formatUsd(amount: number | null | undefined): string {
   const n = Number(amount)
-  if (!Number.isFinite(n)) return '—'
+  if (!Number.isFinite(n)) return '-'
   if (n === 0) return '$0.00'
   const sign = n < 0 ? '-' : ''
   const abs = Math.abs(n)
@@ -18,12 +18,12 @@ export function formatUsd(amount: number | null | undefined): string {
 }
 
 export function formatPct(pct: number | null | undefined): string {
-  if (pct == null || !Number.isFinite(Number(pct))) return '—'
+  if (pct == null || !Number.isFinite(Number(pct))) return '-'
   return `${pct}%`
 }
 
 export function formatMonthLabel(monthKey: string | null | undefined): string {
-  if (!monthKey || monthKey === 'all') return 'All time'
+  if (!monthKey || monthKey === 'all') return 'All Time'
   const [year, month] = monthKey.split('-').map(Number)
   if (!year || !month) return monthKey
   return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
@@ -34,7 +34,7 @@ export function formatMonthLabel(monthKey: string | null | undefined): string {
 }
 
 export function formatMonthLong(monthKey: string | null | undefined): string {
-  if (!monthKey || monthKey === 'all') return 'All time'
+  if (!monthKey || monthKey === 'all') return 'All Time'
   const [year, month] = monthKey.split('-').map(Number)
   if (!year || !month) return monthKey
   return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, {
@@ -55,7 +55,7 @@ export function formatMonthShort(monthKey: string): string {
 
 export function formatEventTimestamp(iso: string): string {
   const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return '—'
+  if (Number.isNaN(at.getTime())) return '-'
   return at.toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
@@ -66,16 +66,16 @@ export function formatEventTimestamp(iso: string): string {
 
 export function formatEventDate(iso: string): string {
   const at = new Date(iso)
-  if (Number.isNaN(at.getTime())) return '—'
+  if (Number.isNaN(at.getTime())) return '-'
   return at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
 export function formatDayCount(days: number | null | undefined): string {
-  if (days == null || !Number.isFinite(days)) return '—'
-  if (days > 365) return 'over a year'
-  if (days === 0) return 'today'
-  if (days === 1) return '1 day'
-  return `${days} days`
+  if (days == null || !Number.isFinite(days)) return '-'
+  if (days > 365) return 'Over a Year'
+  if (days === 0) return 'Today'
+  if (days === 1) return '1 Day'
+  return `${days} Days`
 }
 
 export function formatCount(value: number, singular: string, plural?: string): string {

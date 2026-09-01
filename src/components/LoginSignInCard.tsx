@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { useAuth } from '@/contexts/AuthContext'
 import { assets } from '@/config/assets'
+import { BRAND, CTA, UVP } from '@/config/copy'
 import { cn } from '@/lib/utils'
 
 function GoogleIcon() {
@@ -31,7 +32,7 @@ export function LoginSignInCard({ className, variant = 'default' }: LoginSignInC
       setError(null)
       if (!response.credential) {
         setSubmitting(false)
-        setError('Google did not return a sign-in token. Please try again.')
+        setError('Google Did Not Return a Sign-In Token. Please Try Again.')
         return
       }
       signIn(response.credential)
@@ -41,7 +42,7 @@ export function LoginSignInCard({ className, variant = 'default' }: LoginSignInC
 
   const handleGoogleError = useCallback(() => {
     setSubmitting(false)
-    setError('Could not sign in with Google. Please try again.')
+    setError('Could Not Sign In with Google. Please Try Again.')
   }, [])
 
   const isSplit = variant === 'split'
@@ -62,12 +63,12 @@ export function LoginSignInCard({ className, variant = 'default' }: LoginSignInC
       )}
 
       <h1 className="login-sign-in-card__title">
-        {isSplit ? 'Sign in' : 'Caliper'}
+        {isSplit ? CTA.signIn : BRAND.name}
       </h1>
       <p className="login-sign-in-card__subtitle">
         {isSplit
-          ? 'Use your NEXT Ventures Google account to access Caliper.'
-          : 'Screen CVs against your criteria and shortlist with a clear score spectrum.'}
+          ? 'Use Your NEXT Ventures Google Account to Access Caliper.'
+          : UVP.oneLine}
       </p>
 
       {error && (
@@ -86,7 +87,7 @@ export function LoginSignInCard({ className, variant = 'default' }: LoginSignInC
             style={{ opacity: submitting ? 0.7 : 1, pointerEvents: 'none' }}
           >
             <GoogleIcon />
-            {submitting ? 'Signing in…' : 'Continue with Google'}
+            {submitting ? CTA.signingIn : CTA.signInWithGoogle}
           </button>
           <div className="login-sign-in-card__goverlay" onPointerDown={() => setSubmitting(true)}>
             <GoogleLogin
@@ -105,12 +106,12 @@ export function LoginSignInCard({ className, variant = 'default' }: LoginSignInC
       </div>
 
       <p className="login-sign-in-card__hint">
-        Authorized members only.{' '}
+        Authorized Members Only.{' '}
         {isSplit ? (
-          <span>Company email domains only.</span>
+          <span>Company Email Domains Only.</span>
         ) : (
           <Link to="/" className="login-sign-in-card__hint-link">
-            Back to Caliper
+            {CTA.backToProductOverview}
           </Link>
         )}
       </p>

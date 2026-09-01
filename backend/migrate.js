@@ -65,6 +65,7 @@ const migrations = [
   './migrate-checklist-pct.sql',
   './migrate-related-profiles.sql',
   './migrate-related-profiles-null-stars.sql',
+  './migrate-related-profiles-upgrade.sql',
   './migrate-access-management.sql',
   './migrate-run-note.sql',
   './migrate-notifications.sql',
@@ -78,6 +79,8 @@ const migrations = [
   './migrate-cv-quality.sql',
   './migrate-run-share-user-id.sql',
   './migrate-repair-failed-shares.sql',
+  './migrate-talent-search-insights.sql',
+  './migrate-related-profiles-photo.sql',
   './migrate-rls.sql',
 ];
 

@@ -23,14 +23,14 @@ export function ResultsFilterBar({
 }) {
   return (
     <div className="row results-page__filter-row">
-      <span className="results-page__filter-label">Ranked list</span>
+      <span className="results-page__filter-label">Ranked List</span>
       <div className="results-page__search">
         <input
           className="inp results-page__search-input"
-          placeholder="Search candidates…"
+          placeholder="Search Candidates…"
           value={candidateSearchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          aria-label="Search candidates"
+          aria-label="Search Candidates"
         />
         <Icon name="search" size={14} className="results-page__search-icon" />
       </div>
@@ -40,10 +40,10 @@ export function ResultsFilterBar({
         <select className="sel results-page__filter-select"
                 value={filterStatus} onChange={(e) => onFilterStatusChange(e.target.value)}>
           <option value="all">All</option>
-          <option value="strong">Strong match</option>
+          <option value="strong">Strong Match</option>
           <option value="promising">Promising</option>
-          <option value="review_flagged">Review / flagged</option>
-          <option value="review">Review manually</option>
+          <option value="review_flagged">Review / Flagged</option>
+          <option value="review">Review Manually</option>
           <option value="flagged">Flagged</option>
         </select>
         <span className="mono muted" style={{ fontSize: 11, marginLeft: 8 }}>
@@ -65,12 +65,12 @@ export function ResultsFilterBar({
                 </optgroup>
               ))}
               <option value="reject">Disqualified ({nRejected})</option>
-              <option value="hold">On hold · Caliper ({nOnHold})</option>
+              <option value="hold">On Hold · Caliper ({nOnHold})</option>
             </>
           ) : (
             <>
               <option value="shortlist">Shortlisted</option>
-              <option value="hold">On hold</option>
+              <option value="hold">On Hold</option>
               <option value="reject">Rejected</option>
               <option value="advanced">Advanced</option>
             </>

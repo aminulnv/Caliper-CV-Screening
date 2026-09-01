@@ -21,8 +21,8 @@ export function AppearanceCard() {
         <span className="card__title">Appearance</span>
       </div>
       <div className="card__body">
-        <p className="appearance-card__intro">Choose how Caliper looks to you.</p>
-        <div className="appearance-card__options" role="radiogroup" aria-label="Colour theme">
+        <p className="appearance-card__intro">Choose How Caliper Looks to You.</p>
+        <div className="appearance-card__options" role="radiogroup" aria-label="Colour Theme">
           {OPTIONS.map(({ value, label, icon: OptionIcon }) => {
             const selected = preference === value
             return (
@@ -32,7 +32,7 @@ export function AppearanceCard() {
                 role="radio"
                 aria-checked={selected}
                 className={`appearance-option${selected ? ' is-selected' : ''}`}
-                onClick={() => setPreference(value)}
+                onClick={(e) => setPreference(value, { x: e.clientX, y: e.clientY })}
               >
                 <OptionIcon size={16} strokeWidth={1.75} aria-hidden />
                 <span className="appearance-option__label">{label}</span>
@@ -42,8 +42,8 @@ export function AppearanceCard() {
         </div>
         <p className="appearance-card__note muted">
           {preference === 'system'
-            ? `Matching your device, which is currently ${theme}.`
-            : `${preference === 'dark' ? 'Dark' : 'Light'} theme is active.`}
+            ? `Matching Your Device, Which Is Currently ${theme === 'dark' ? 'Dark' : 'Light'}.`
+            : `${preference === 'dark' ? 'Dark' : 'Light'} Theme Is Active.`}
         </p>
       </div>
     </section>

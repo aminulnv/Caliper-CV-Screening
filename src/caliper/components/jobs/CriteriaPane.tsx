@@ -28,7 +28,7 @@ function ScreeningModelPicker({ modelId, onChange, settings, disabled = false })
     <div className="card">
       <div className="card__head">
         <Icon name="sparkle" size={14} className="muted"/>
-        <span className="card__title">Screening model</span>
+        <span className="card__title">Screening Model</span>
       </div>
       <div className="card__body col" style={{ gap: 12 }}>
         <div className="row" style={{ gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
@@ -57,18 +57,18 @@ function ScreeningModelPicker({ modelId, onChange, settings, disabled = false })
           </Field>
         </div>
         <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.55 }}>
-          Used when you <strong>Run screening</strong> on this job. API keys are configured in{' '}
-          <strong>Settings → AI provider</strong>.
+          Used When You <strong>Run Screening</strong> on this job. API keys are configured in{' '}
+          <strong>Settings → AI Provider</strong>.
         </div>
         {provider === 'claude' && !claudeReady && (
-          <div className="callout">Add an Anthropic API key in Settings to run screening with Claude.</div>
+          <div className="callout">Add an Anthropic API Key in Settings to Run Screening with Claude.</div>
         )}
         {provider === 'openai' && !openaiReady && (
-          <div className="callout">Add an OpenAI API key in Settings to run screening with OpenAI.</div>
+          <div className="callout">Add an OpenAI API Key in Settings to Run Screening with OpenAI.</div>
         )}
         {settings?.default_model && settings.default_model !== modelId && (
           <div className="muted" style={{ fontSize: 11.5 }}>
-            Workspace default: <span className="mono">{labelForModel(settings.default_model)}</span>
+            Workspace Default: <span className="mono">{labelForModel(settings.default_model)}</span>
           </div>
         )}
       </div>
@@ -155,31 +155,31 @@ function CriteriaPane({
             {flagged.map((item) => (
               <div key={item.criterion_id} className="calibration-banner__item">
                 <strong>{item.criterion_name}</strong>
-                <span className="muted"> — {item.message}</span>
+                <span className="muted">: {item.message}</span>
               </div>
             ))}
           </div>
           {hasArchivedFlagged && (
             <div className="muted calibration-banner__foot">
-              Some flagged criteria are archived but still have override history from past runs.
+              Some Flagged Criteria Are Archived but Still Have Override History from Past Runs.
             </div>
           )}
         </div>
       )}
-      <CriteriaList kind="must" label="Must-have criteria"
-        help="Missing or weak evidence applies a heavy score penalty. Quoted CV evidence counts fully; inferred matches count for less."
+      <CriteriaList kind="must" label="Must-have Criteria"
+        help="Missing or Weak Evidence Applies a Heavy Score Penalty. Quoted CV Evidence Counts Fully; Inferred Matches Count for Less."
         items={mh} setItems={setMH} canEdit={canEdit}
         calibrationByCriterionId={calibrationByCriterionId}
         onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'must' }); setShowBias(true); }}
         wrapPanelClass="jobs-panel--criteria-must" />
       <CriteriaList kind="nice" label="Nice-to-have"
-        help="Boosts when matched with evidence. Doesn't penalise when missing."
+        help="Boosts When Matched with Evidence. Doesn't Penalise When Missing."
         items={nh} setItems={setNH} canEdit={canEdit}
         calibrationByCriterionId={calibrationByCriterionId}
         onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'nice' }); setShowBias(true); }}
         wrapPanelClass="jobs-panel--criteria-nice" />
-      <CriteriaList kind="flag" label="Red flags"
-        help="If matched, points are deducted (weight ×4 per flag, ×2 if inferred) and the candidate is marked Flagged."
+      <CriteriaList kind="flag" label="Red Flags"
+        help="If Matched, Points Are Deducted (Weight ×4 Per Flag, ×2 If Inferred) and the Candidate Is Marked Flagged."
         items={rf} setItems={setRF} canEdit={canEdit}
         calibrationByCriterionId={calibrationByCriterionId}
         onBiasWarn={(payload) => { setBiasPending({ ...payload, kind: 'flag' }); setShowBias(true); }}
@@ -188,13 +188,13 @@ function CriteriaPane({
         <div className="bias-banner">
           <Icon name="alert" size={16} className="bias-banner__icon"/>
           <div>
-            <div className="bias-banner__title">This criterion may correlate with demographic bias.</div>
+            <div className="bias-banner__title">This Criterion May Correlate with Demographic Bias.</div>
             <div className="bias-banner__body">
               Patterns like employment gaps, short tenures, or age-related wording are commonly associated with protected characteristics.
               If you add it anyway, it is saved with a bias flag on the audit trail.
               <div className="row" style={{ marginTop: 10, gap: 8 }}>
-                <Btn size="sm" variant="default" onClick={addBiasedCriterion}>Add anyway (logged)</Btn>
-                <Btn size="sm" variant="ghost" onClick={() => { setBiasPending(null); setShowBias(false); }}>Don&apos;t add</Btn>
+                <Btn size="sm" variant="default" onClick={addBiasedCriterion}>Add Anyway</Btn>
+                <Btn size="sm" variant="ghost" onClick={() => { setBiasPending(null); setShowBias(false); }}>Don&apos;t Add</Btn>
               </div>
             </div>
           </div>
@@ -210,16 +210,16 @@ function CriteriaPane({
       {!isHero && profile?.source === 'recruitee' && (
         <div className="card" style={{ padding: '14px 18px' }}>
           <div className="mono muted" style={{ fontSize: 10.5, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
-            Recruitee push defaults
+            Recruitee Push Defaults
           </div>
           <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.55, marginBottom: 10 }}>
             Optional default stage when shortlisting with “Push to Recruitee” from screening results.
             Caliper still records who decided; Recruitee shows the platform integration account.
           </div>
           {stagesLoading ? (
-            <div className="muted" style={{ fontSize: 12 }}>Loading pipeline stages…</div>
+            <div className="muted" style={{ fontSize: 12 }}>Loading Pipeline Stages…</div>
           ) : pipelineStages.length === 0 ? (
-            <div className="muted" style={{ fontSize: 12 }}>No Recruitee pipeline stages available for this job.</div>
+            <div className="muted" style={{ fontSize: 12 }}>No Recruitee Pipeline Stages Available for This Job.</div>
           ) : (
             <select
               className="sel"
@@ -234,7 +234,7 @@ function CriteriaPane({
                 setShortlistStageName(stage?.name ?? '');
               }}
             >
-              <option value="">No default shortlist stage</option>
+              <option value="">No Default Shortlist Stage</option>
               {pipelineStages.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
@@ -242,7 +242,7 @@ function CriteriaPane({
           )}
           {shortlistStageName && (
             <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-              Current default: <strong>{shortlistStageName}</strong>
+              Current Default: <strong>{shortlistStageName}</strong>
             </div>
           )}
         </div>
@@ -250,16 +250,16 @@ function CriteriaPane({
       <div className="card">
         <div className="card__head">
           <Icon name="info" size={14} className="muted"/>
-          <span className="card__title">How weights work</span>
+          <span className="card__title">How Weights Work</span>
         </div>
         <div className="card__body" style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 32 }}>
           <div>
             <div style={{ marginBottom: 10, fontSize: 13, lineHeight: 1.6, color: 'var(--ink-soft)' }}>
-              Scoring uses a <strong>binary checklist</strong>: each line is Met or Not met.
-              Your overall score is the <strong>% of must + nice criteria met</strong>, minus deductions for triggered red flags (weight ×4 each).
+              Scoring Uses a <strong>Binary Checklist</strong>: Each Line Is Met or Not Met.
+              Your overall score is the <strong>% of Must + Nice Criteria Met</strong>, Minus Deductions for Triggered Red Flags (Weight ×4 Each).
             </div>
             <div className="muted" style={{ fontSize: 12.5, maxWidth: '54ch' }}>
-              Weights affect red-flag deductions only; checklist percentages count each line equally.
+              Weights Affect Red-flag Deductions Only; Checklist Percentages Count Each Line Equally.
             </div>
           </div>
           <div className="col" style={{ gap: 4, minWidth: 200 }}>
@@ -294,7 +294,7 @@ function CriteriaPane({
             disabled={saveState?.status === 'saving'}
             onClick={() => onSave && onSave()}
           >
-            {saveState?.status === 'saving' ? 'Saving…' : 'Save criteria & model'}
+            {saveState?.status === 'saving' ? 'Saving…' : 'Save Criteria and Model'}
           </Btn>
         </div>
       )}
@@ -302,7 +302,7 @@ function CriteriaPane({
       {!isHero && !canEdit && (
         <p className="viewer-lock-hint">
           <Icon name="lock" size={12} aria-hidden />
-          View-only — contact an editor to change criteria.
+          View-only. Contact an Editor to Change Criteria.
         </p>
       )}
     </div>

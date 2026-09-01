@@ -35,6 +35,7 @@ import { ResultsStatsStrip } from './components/ResultsStatsStrip'
 import { ResultsStatusBanners } from './components/ResultsStatusBanners'
 import { ResultsFilterBar } from './components/ResultsFilterBar'
 import { ScreeningLoadingScreen } from './components/ScreeningLoadingScreen'
+import { estimateScreeningEtaSeconds } from '@/lib/screening-progress'
 
 function ResultsPage({ tweaks, route, go }) {
   const { displayName, avatarUrl, user, canEdit } = useAuth();
@@ -63,7 +64,7 @@ function ResultsPage({ tweaks, route, go }) {
   const [pipelineStagesError, setPipelineStagesError] = React.useState(null);
   const [recruiteeStateById, setRecruiteeStateById] = React.useState(() => new Map());
   const [recruiteeQual, setRecruiteeQual] = React.useState('all');
-  const [platformActor, setPlatformActor] = React.useState('platform integration account');
+  const [platformActor, setPlatformActor] = React.useState('Platform Integration Account');
   const [jobSource, setJobSource] = React.useState(null);
   const [jobSourceRef, setJobSourceRef] = React.useState(null);
   const [dispositionBusy, setDispositionBusy] = React.useState(false);
@@ -76,6 +77,8 @@ function ResultsPage({ tweaks, route, go }) {
   const [pollError, setPollError] = React.useState(null);
   const [jobMetaError, setJobMetaError] = React.useState(null);
   const [dispositionFlashIds, setDispositionFlashIds] = React.useState([]);
+  const [arrivalFlashIds, setArrivalFlashIds] = React.useState([]);
+  const seenCandidateIdsRef = React.useRef(new Set());
 
   React.useEffect(() => {
     if (!runId) return;
@@ -86,18 +89,18 @@ function ResultsPage({ tweaks, route, go }) {
   }, [runId]);
 
   React.useEffect(() => {
-    if (!runId || !run || run.status !== 'in_progress') return;
+    if (!runId || !run || (run.status !== 'in_progress' && run.status !== 'queued')) return;
     const interval = setInterval(() => {
       api.runs.get(runId)
         .then((data) => {
           setRun(data);
           setPollError(null);
-          if (data.status !== 'in_progress') clearInterval(interval);
+          if (data.status !== 'in_progress' && data.status !== 'queued') clearInterval(interval);
         })
         .catch((e) => {
-          setPollError(e instanceof Error ? e.message : 'Could not refresh run status');
+          setPollError(e instanceof Error ? e.message : 'Could Not Refresh Run Status');
         });
-    }, 3000);
+    }, 2000);
     return () => clearInterval(interval);
   }, [runId, run?.status]);
 
@@ -113,6 +116,8 @@ function ResultsPage({ tweaks, route, go }) {
     setShareOpen(false);
     setDispositionError(null);
     setDispositionSuccess(null);
+    seenCandidateIdsRef.current = new Set();
+    setArrivalFlashIds([]);
   }, [runId]);
 
   const loadPipelineStages = React.useCallback(async (
@@ -128,7 +133,7 @@ function ResultsPage({ tweaks, route, go }) {
       setPipelineStages(stages);
       if (stages.length === 0 && recruiteeLinked) {
         setPipelineStagesError(
-          'No pipeline stages returned from Recruitee for this job. Open the job in Jobs → Applicants to verify the connection.',
+          'No Pipeline Stages Returned from Recruitee for This Job. Open the Job in Jobs → Applicants to Verify the Connection.',
         );
       }
     };
@@ -155,7 +160,7 @@ function ResultsPage({ tweaks, route, go }) {
 
       applyStages(stages);
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Could not load Recruitee pipeline stages';
+      const message = e instanceof Error ? e.message : 'Could Not Load Recruitee Pipeline Stages';
       setPipelineStages([]);
 
       if (recruiteeLinked && sourceRef) {
@@ -179,7 +184,7 @@ function ResultsPage({ tweaks, route, go }) {
   const jobName = run?.job_profiles?.name ?? null;
 
   useSetPageTitle(
-    jobName ?? (runId ? `Run ${runId}` : null),
+    jobName ?? (runId ? 'Screening Results' : null),
     runId ?? null,
   );
 
@@ -198,7 +203,7 @@ function ResultsPage({ tweaks, route, go }) {
       })
       .catch((e) => {
         if (cancelled) return;
-        setJobMetaError(e instanceof Error ? e.message : 'Could not load job details');
+        setJobMetaError(e instanceof Error ? e.message : 'Could Not Load Job Details');
         setJobSource(null);
         setJobSourceRef(null);
         setPipelineStages([]);
@@ -302,7 +307,7 @@ function ResultsPage({ tweaks, route, go }) {
     api.runs.setShares(activeRunId, nextIds).catch(() => {
       if (!rollback) return;
       setRun((prev) => (prev ? { ...prev, ...rollback } : prev));
-      showToast({ message: 'Could not update run sharing. Try again.', tone: 'bad' });
+      showToast({ message: 'Could Not Update Run Sharing. Try Again.', tone: 'bad' });
     });
   };
 
@@ -324,7 +329,7 @@ function ResultsPage({ tweaks, route, go }) {
       const data = await api.runs.compare(runId, compareSelection);
       setCompareData(data);
     } catch (e) {
-      setCompareError(e instanceof Error ? e.message : 'Could not load comparison');
+      setCompareError(e instanceof Error ? e.message : 'Could Not Load Comparison');
     } finally {
       setCompareLoading(false);
     }
@@ -413,7 +418,7 @@ function ResultsPage({ tweaks, route, go }) {
         updateCandidateInRun(res.candidate, run?.score_range ?? null);
         const baseLabel = dispositionSuccessLabel(body, res.candidate.name, jobSource === 'recruitee');
         if (pushToRecruitee && res.sync_status === 'failed') {
-          const errMsg = `Saved in Caliper, but Recruitee sync failed: ${res.sync_error ?? 'unknown error'}`;
+          const errMsg = `Saved in Caliper, but Recruitee Sync Failed: ${res.sync_error ?? 'Unknown Error'}`;
           setDispositionError(errMsg);
           showToast({ message: errMsg, tone: 'bad' });
         } else if (pushToRecruitee && res.sync_status === 'synced') {
@@ -471,11 +476,11 @@ function ResultsPage({ tweaks, route, go }) {
             ? `Moved ${res.updated_count} candidate${res.updated_count === 1 ? '' : 's'} to ${body.target_stage_name}`
             : `Marked ${res.updated_count} candidate${res.updated_count === 1 ? '' : 's'} as ${DISPOSITION_LABELS[body.disposition] ?? body.disposition}`;
         if (res.errors?.length) {
-          const errMsg = `Updated ${res.updated_count} of ${candidateIds.length}. ${res.errors[0]?.error ?? 'Some updates failed.'}`;
+          const errMsg = `Updated ${res.updated_count} of ${candidateIds.length}. ${res.errors[0]?.error ?? 'Some Updates Failed.'}`;
           setDispositionError(errMsg);
           showToast({ message: errMsg, tone: 'bad' });
         } else if (failedSync.length) {
-          const errMsg = `${movedLabel} in Caliper, but ${failedSync.length} failed to sync to Recruitee: ${failedSync[0]?.recruitee_sync_error ?? 'unknown error'}`;
+          const errMsg = `${movedLabel} in Caliper, but ${failedSync.length} Failed to Sync to Recruitee: ${failedSync[0]?.recruitee_sync_error ?? 'Unknown Error'}`;
           setDispositionError(errMsg);
           showToast({ message: errMsg, tone: 'bad' });
         } else {
@@ -485,7 +490,7 @@ function ResultsPage({ tweaks, route, go }) {
               .map((c) => c.id);
             applyLiveRecruiteeOverlay(syncedIds.length ? syncedIds : candidateIds, body);
           }
-          const msg = `${movedLabel}${pushToRecruitee ? ' and pushed to Recruitee' : ''}.`;
+          const msg = `${movedLabel}${pushToRecruitee ? ' And Pushed to Recruitee' : ''}.`;
           setDispositionSuccess(msg);
           showToast({ message: msg, tone: 'ok' });
           flashDisposition(candidateIds);
@@ -495,7 +500,7 @@ function ResultsPage({ tweaks, route, go }) {
       if (candidateSnapshot) {
         setRun((prev) => (prev ? { ...prev, candidates: candidateSnapshot } : prev));
       }
-      const message = e instanceof Error ? e.message : 'Could not save pipeline decision';
+      const message = e instanceof Error ? e.message : 'Could Not Save Pipeline Decision';
       setDispositionError(message);
       showToast({ message, tone: 'bad' });
     } finally {
@@ -505,6 +510,49 @@ function ResultsPage({ tweaks, route, go }) {
   };
 
   const candidates = run?.candidates ?? [];
+
+  React.useEffect(() => {
+    if (!candidates.length) return;
+    const freshIds = candidates
+      .map((c) => c.id)
+      .filter((id) => !seenCandidateIdsRef.current.has(id));
+    if (freshIds.length === 0) return;
+    freshIds.forEach((id) => seenCandidateIdsRef.current.add(id));
+    setArrivalFlashIds((prev) => [...new Set([...prev, ...freshIds])]);
+    const timer = window.setTimeout(() => {
+      setArrivalFlashIds((prev) => prev.filter((id) => !freshIds.includes(id)));
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [candidates]);
+
+  const isProcessing = run?.status === 'in_progress' || run?.status === 'queued';
+  const scoredCount = candidates.length;
+  const totalCvCount = run?.cv_count ?? 0;
+  const screeningEtaSeconds = isProcessing
+    ? estimateScreeningEtaSeconds(run?.started_at, scoredCount, totalCvCount)
+    : null;
+  const screeningActivityLines = React.useMemo(() => {
+    if (!isProcessing) return [];
+    const lines = [];
+    if (run?.status === 'queued') {
+      lines.push('Run Queued, Waiting for Worker…');
+    } else if (scoredCount === 0) {
+      lines.push('Starting CV Analysis…');
+      if (totalCvCount > 0) lines.push(`Preparing ${totalCvCount} CV${totalCvCount === 1 ? '' : 's'}…`);
+    } else {
+      const recent = [...candidates]
+        .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+        .slice(0, 4);
+      recent.forEach((c) => {
+        const scoreLabel = c.score != null ? ` · Score ${c.score}` : '';
+        lines.push(`Scored ${c.name ?? 'candidate'}${scoreLabel}`);
+      });
+      if (scoredCount < totalCvCount) {
+        lines.push(`Analyzing CV ${scoredCount + 1} of ${totalCvCount}…`);
+      }
+    }
+    return lines;
+  }, [isProcessing, run?.status, scoredCount, totalCvCount, candidates]);
   const isRecruiteeJob = jobSource === 'recruitee' && Boolean(jobSourceRef);
   const hasRecruiteeCandidates = candidates.some((c) => c.recruitee_applicant_id);
   const useRecruiteePipeline = isRecruiteeJob && pipelineStages.length > 0;
@@ -517,8 +565,8 @@ function ResultsPage({ tweaks, route, go }) {
   ) => {
     if (candidateIds.length === 0) {
       const hint = useRecruiteePipeline
-        ? 'Select at least one candidate using the checkboxes, or use the pipeline menu in the Decision column.'
-        : 'Select at least one candidate using the checkboxes in the table, or use the links in the Decision column.';
+        ? 'Select at Least One Candidate Using the Checkboxes, or Use the Pipeline Menu in the Decision Column.'
+        : 'Select at Least One Candidate Using the Checkboxes in the Table, or Use the Links in the Decision Column.';
       setDispositionError(hint);
       setDispositionSuccess(null);
       return;
@@ -636,15 +684,15 @@ function ResultsPage({ tweaks, route, go }) {
         key: 'search',
         label: `Search: ${q}`,
         onRemove: () => setCandidateSearchQuery(''),
-        removeLabel: 'Clear search',
+        removeLabel: 'Clear Search',
       });
     }
     if (filterStatus !== 'all') {
       const statusLabels = {
-        strong: 'Strong match',
+        strong: 'Strong Match',
         promising: 'Promising',
-        review_flagged: 'Review / flagged',
-        review: 'Review manually',
+        review_flagged: 'Review / Flagged',
+        review: 'Review Manually',
         flagged: 'Flagged',
       };
       chips.push({
@@ -660,7 +708,7 @@ function ResultsPage({ tweaks, route, go }) {
         const stage = pipelineStages.find((s) => String(s.id) === stageId);
         dispositionLabel = stage?.name ?? `Stage ${stageId}`;
       } else if (filterDisposition === 'undecided') dispositionLabel = 'Undecided';
-      else if (filterDisposition === 'hold') dispositionLabel = useRecruiteePipeline ? 'On hold · Caliper' : 'On hold';
+      else if (filterDisposition === 'hold') dispositionLabel = useRecruiteePipeline ? 'On Hold · Caliper' : 'On Hold';
       else if (filterDisposition === 'reject') dispositionLabel = useRecruiteePipeline ? 'Disqualified' : 'Rejected';
       else if (filterDisposition === 'shortlist') dispositionLabel = 'Shortlisted';
       else if (filterDisposition === 'advanced') dispositionLabel = 'Advanced';
@@ -690,10 +738,8 @@ function ResultsPage({ tweaks, route, go }) {
   if (!runId) return null;
   if (loading) {
     return (
-      <div className="page">
-        <div className="card">
-          <PageLoading title="Loading results" message="Fetching run and candidate data…" />
-        </div>
+      <div className="page page--loading">
+        <PageLoading title="Loading Results" message="Fetching Run and Candidate Data…" />
       </div>
     )
   }
@@ -727,55 +773,33 @@ function ResultsPage({ tweaks, route, go }) {
     api.runs.get(runId).then((data) => { setRun(data); setPollError(null); }).catch(() => {});
   };
 
-  const isProcessing = run.status === 'in_progress' || run.status === 'queued';
-  if (isProcessing) {
-    return (
-      <div className="page results-page">
-        <PageHeader
-          eyebrow="Results"
-          hideTitle
-          subtitle={jobName && runId ? `${jobName} · Run ${runId}` : runId ? `Run ${runId}` : 'Screening results'}
-        />
-
-        <div className="row results-page__actions">
-          <Btn variant="ghost" icon="chevron-left" size="sm" onClick={() => go && go('runs')}>All runs</Btn>
-        </div>
-
-        {(pollError || jobMetaError) && (
-          <ResultsStatusBanners
-            pollError={pollError}
-            jobMetaError={jobMetaError}
-            run={run}
-            candidates={candidates}
-            onRetryPoll={handleRetryPoll}
-          />
-        )}
-
-        <ScreeningLoadingScreen jobName={jobName} queued={run.status === 'queued'} />
-
-        <AppToast toast={toast} onDismiss={dismissToast} />
-      </div>
-    );
-  }
+  const resultFlashIds = [...new Set([...dispositionFlashIds, ...arrivalFlashIds])];
 
   return (
     <div className="page results-page">
       <PageHeader
         eyebrow="Results"
         hideTitle
-        subtitle={jobName && runId ? `${jobName} · Run ${runId}` : runId ? `Run ${runId}` : 'Screening results'}
+        subtitle={jobName ?? 'Screening Results'}
       />
 
       <div className="row results-page__actions">
-        <Btn variant="ghost" icon="chevron-left" size="sm" onClick={() => go && go('runs')}>All runs</Btn>
-        <Btn variant="ghost" icon="download" size="sm" onClick={exportCsv} disabled={run.status === 'in_progress'}>Export CSV</Btn>
-        {canEdit ? (
-          <Btn variant="default" icon="copy" onClick={() => go && go('profiles', { job: jobId })}>Re-run</Btn>
+        <Btn variant="ghost" icon="chevron-left" size="sm" onClick={() => go && go('runs')}>All Runs</Btn>
+        {!isProcessing ? (
+          <>
+            <Btn variant="ghost" icon="download" size="sm" onClick={exportCsv}>Export CSV</Btn>
+            {canEdit ? (
+              <Btn variant="default" icon="copy" onClick={() => go && go('profiles', { job: jobId })}>Screen Again</Btn>
+            ) : (
+              <Btn variant="ghost" icon="briefcase" onClick={() => go && go('profiles', { job: jobId })}>View Job</Btn>
+            )}
+          </>
         ) : (
-          <Btn variant="ghost" icon="briefcase" onClick={() => go && go('profiles', { job: jobId })}>View job</Btn>
+          <span className="muted results-page__live-badge">Live Results</span>
         )}
       </div>
 
+      {!isProcessing && (
       <div className="results-page__access">
         <RunAccessControl
           run={run}
@@ -791,6 +815,7 @@ function ResultsPage({ tweaks, route, go }) {
           variant="detail"
         />
       </div>
+      )}
 
       <ResultsStatusBanners
         pollError={pollError}
@@ -800,6 +825,19 @@ function ResultsPage({ tweaks, route, go }) {
         onRetryPoll={handleRetryPoll}
       />
 
+      {isProcessing && (
+        <ScreeningLoadingScreen
+          jobName={jobName}
+          queued={run.status === 'queued'}
+          completedCount={scoredCount}
+          totalCount={totalCvCount}
+          etaSeconds={screeningEtaSeconds}
+          activityLines={screeningActivityLines}
+          compact={scoredCount > 0}
+        />
+      )}
+
+      {!isProcessing && (
       <ResultsStatsStrip
         nStrong={nStrong}
         nPromising={nPromising}
@@ -808,22 +846,24 @@ function ResultsPage({ tweaks, route, go }) {
         filterStatus={filterStatus}
         onToggleStatFilter={toggleStatFilter}
       />
+      )}
 
-      <FilterChips chips={activeFilterChips} />
+      {!isProcessing && <FilterChips chips={activeFilterChips} />}
 
-      {(compareOpen || compareSelection.length >= 2) && (
+      {!isProcessing && (compareOpen || compareSelection.length >= 2) && (
         <div className="results-compare-crumb">
           <Icon name="columns" size={14} aria-hidden />
           <span>
             <strong>{compareSelection.length}</strong> candidate{compareSelection.length === 1 ? '' : 's'} selected for comparison
-            {compareOpen && compareData ? ` · viewing side-by-side` : ''}
+            {compareOpen && compareData ? ` · Viewing Side-by-side` : ''}
           </span>
           {compareOpen && (
-            <Btn size="sm" variant="ghost" onClick={() => setCompareOpen(false)}>Back to list</Btn>
+            <Btn size="sm" variant="ghost" onClick={() => setCompareOpen(false)}>Back to List</Btn>
           )}
         </div>
       )}
 
+      {!isProcessing && (
       <ResultsFilterBar
         candidateSearchQuery={candidateSearchQuery}
         onSearchChange={setCandidateSearchQuery}
@@ -842,16 +882,17 @@ function ResultsPage({ tweaks, route, go }) {
         recruiteeQualifiedCount={recruiteeQualifiedCount}
         recruiteeDisqualifiedCount={recruiteeDisqualifiedCount}
       />
+      )}
 
-      {run.status !== 'in_progress' && (
+      {!isProcessing && (
         <div className="pipeline-decisions-panel card">
           {isRecruiteeJob && !useRecruiteePipeline && (
             <div className="pipeline-decisions-panel__alert">
               <div className="pipeline-decisions-panel__alert-text">
                 {pipelineStagesLoading
-                  ? 'Loading this job\'s Recruitee pipeline stages…'
+                  ? 'Loading This Job\'s Recruitee Pipeline Stages…'
                   : pipelineStagesError
-                    ?? 'Recruitee pipeline stages could not be loaded for this job.'}
+                    ?? 'Recruitee Pipeline Stages Could Not Be Loaded for This Job.'}
               </div>
               {!pipelineStagesLoading && jobId && (
                 <Btn
@@ -867,14 +908,14 @@ function ResultsPage({ tweaks, route, go }) {
           {!isRecruiteeJob && hasRecruiteeCandidates && (
             <div className="pipeline-decisions-panel__alert pipeline-decisions-panel__alert--info">
               These candidates came from Recruitee, but this job is not linked to a Recruitee role.
-              Sync or import the job from Recruitee in <strong>Jobs</strong> to use its real pipeline stages here.
+              Sync or import the job from Recruitee in <strong>Jobs</strong> To Use Its Real Pipeline Stages Here.
             </div>
           )}
 
           <div className="pipeline-decisions-panel__header">
             <div className="pipeline-decisions-panel__intro">
               <span className="pipeline-decisions-panel__label">
-                {useRecruiteePipeline ? 'Recruitee pipeline' : 'Pipeline decisions'}
+                {useRecruiteePipeline ? 'Recruitee Pipeline' : 'Pipeline Decisions'}
               </span>
               {useRecruiteePipeline && isRecruiteeJob && (
                 <span className="pipeline-decisions-panel__counts">
@@ -886,13 +927,13 @@ function ResultsPage({ tweaks, route, go }) {
                   ? useRecruiteePipeline
                     ? compareSelection.length > 0
                       ? bulkNeedsRequalify
-                        ? 'Selected candidates are disqualified — pick a stage to re-qualify them in Recruitee.'
-                        : `Move ${compareSelection.length} selected candidate${compareSelection.length === 1 ? '' : 's'} to a stage.`
-                      : 'Use Move to… per row, or select rows for bulk stage moves. Disqualified candidates can be re-qualified via Re-qualify to….'
-                    : 'Record who you shortlisted, held, or rejected after AI review.'
+                        ? 'Selected Candidates Are Disqualified. Pick a Stage to Re-qualify Them in Recruitee.'
+                        : `Move ${compareSelection.length} Selected Candidate${compareSelection.length === 1 ? '' : 's'} to a Stage.`
+                      : 'Use Move to… Per Row, or Select Rows for Bulk Stage Moves. Disqualified Candidates Can Be Re-qualified Via Re-qualify To….'
+                    : 'Record Who You Shortlisted, Held, or Rejected After AI Review.'
                   : useRecruiteePipeline
-                    ? 'Pipeline status reflects each candidate\'s live Recruitee state.'
-                    : 'Editors can set pipeline decisions on this run.'}
+                    ? 'Pipeline Status Reflects Each Candidate\'s Live Recruitee State.'
+                    : 'Editors Can Set Pipeline Decisions on This Run.'}
               </p>
             </div>
           </div>
@@ -900,7 +941,7 @@ function ResultsPage({ tweaks, route, go }) {
           {canEdit && compareSelection.length > 0 && (
             <div className="pipeline-decisions-panel__bulk">
               <span className="pipeline-decisions-panel__bulk-label">
-                {bulkNeedsRequalify ? 'Re-qualify selected to' : 'Move selected to'}
+                {bulkNeedsRequalify ? 'Re-qualify Selected To' : 'Move Selected To'}
               </span>
               {useRecruiteePipeline ? (
                 <PipelineStageActions
@@ -921,7 +962,7 @@ function ResultsPage({ tweaks, route, go }) {
                   {canPushRecruitee && (
                     <Btn size="sm" variant="default" disabled={dispositionBusy}
                          onClick={() => guardDispositionSelection(compareSelection, 'shortlist', { push: true })}>
-                      Shortlist + push
+                      Shortlist + Push
                     </Btn>
                   )}
                 </div>
@@ -937,41 +978,52 @@ function ResultsPage({ tweaks, route, go }) {
         </div>
       )}
 
+      {!isProcessing && (
       <div className="row" style={{ marginBottom: 10, gap: 8, alignItems: 'center' }}>
         <span className="muted" style={{ fontSize: 12 }}>
           {compareSelection.length === 0
             ? useRecruiteePipeline
-              ? 'Check rows for bulk pipeline moves, or use Move to… in the Pipeline column'
-              : 'Check rows for bulk actions, or use Shortlist/Hold/Reject in the Decision column'
-            : `${compareSelection.length} selected${compareSelection.length >= MAX_COMPARE ? ' (max)' : ''}`}
+              ? 'Check Rows for Bulk Pipeline Moves, or Use Move to… in the Pipeline Column'
+              : 'Check Rows for Bulk Actions, or Use Shortlist/Hold/Reject in the Decision Column'
+            : `${compareSelection.length} Selected${compareSelection.length >= MAX_COMPARE ? ' (Max)' : ''}`}
         </span>
         <div className="spacer"/>
         <Btn
           variant="default"
           size="sm"
           icon="columns"
-          disabled={compareSelection.length < 2 || run.status === 'in_progress'}
+          disabled={compareSelection.length < 2 || isProcessing}
           onClick={openCompare}
         >
           Compare{compareSelection.length >= 2 ? ` (${compareSelection.length})` : ''}
         </Btn>
       </div>
+      )}
 
+      {isProcessing && scoredCount > 0 && (
+        <div className="results-page__streaming-intro muted">
+          {scoredCount} candidate{scoredCount === 1 ? '' : 's'} scored · {totalCvCount - scoredCount} remaining
+        </div>
+      )}
+
+      {(scoredCount > 0 || !isProcessing) && (
       <RankedList
         rows={rows}
         emptyMessage={
-          candidates.length === 0
-            ? 'No candidates yet.'
-            : candidateSearchQuery.trim()
-              ? `No candidates match “${candidateSearchQuery.trim()}”.`
-              : 'No candidates match the current filters.'
+          isProcessing
+            ? 'Waiting for the First Scored CV…'
+            : candidates.length === 0
+              ? 'No Candidates Yet.'
+              : candidateSearchQuery.trim()
+                ? `No Candidates Match “${candidateSearchQuery.trim()}”.`
+                : 'No Candidates Match the Current Filters.'
         }
         onOpen={setSelected}
         tweaks={tweaks}
         compareSelection={compareSelection}
         maxCompare={MAX_COMPARE}
         onToggleCompare={toggleCompareSelect}
-        canEdit={canEdit && run.status !== 'in_progress'}
+        canEdit={canEdit && !isProcessing}
         onDisposition={requestDisposition}
         onMoveToStage={moveToStage}
         useRecruiteePipeline={useRecruiteePipeline}
@@ -982,8 +1034,9 @@ function ResultsPage({ tweaks, route, go }) {
         sortState={sortState}
         rankByCandidateId={rankByCandidateId}
         onSort={(key) => setSortState((prev) => cycleTableSort(prev, key) ?? { key, dir: 'desc' })}
-        dispositionFlashIds={dispositionFlashIds}
+        dispositionFlashIds={resultFlashIds}
       />
+      )}
 
       <PushRecruiteeModal
         open={Boolean(pushModal)}

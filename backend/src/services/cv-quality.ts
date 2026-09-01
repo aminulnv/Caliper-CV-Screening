@@ -75,7 +75,7 @@ export function analyzeCvQualityHeuristic(cvText: string): CvQualityAssessment {
   presentation -= Math.min(16, buzzwords * 4);
 
   const notes: string[] = [];
-  if (wordCount < 340) notes.push('CV content is thin — limited detail for a recruiter to assess');
+  if (wordCount < 340) notes.push('CV content is thin: limited detail for a recruiter to assess');
   if (quantified < 2) notes.push('Few measurable outcomes or quantified achievements');
   if (dateRanges <= 1) notes.push('Work history appears shallow or single-role');
   if (internHeavy) notes.push('Experience reads as early-career / internship-level');

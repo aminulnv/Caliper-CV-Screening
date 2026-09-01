@@ -47,7 +47,7 @@ export function PipelineStageActions({
           defaultValue=""
           disabled={disabled}
           onChange={handleSelect}
-          aria-label="Move to pipeline stage"
+          aria-label="Move to Pipeline Stage"
         >
           <option value="">{moveLabel}</option>
           {groups.map((group) => (

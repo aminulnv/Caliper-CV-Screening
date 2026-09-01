@@ -26,7 +26,7 @@ const JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/ce
 
 export const NO_WORKSPACE_ACCESS = {
   error: 'no_workspace_access',
-  message: 'Unfortunately, you are not invited to Caliper. Please contact your Admin.',
+  message: 'This Google account is not on the Caliper invite list. Ask an admin to add you.',
 } as const;
 
 export type VerifiedIdentity = {
@@ -131,7 +131,7 @@ export async function verifyGoogleJwt(
 
   if (!sub || !email || emailVerified !== true) {
     reply.status(401).send({
-      error: 'Sign-in token is missing a verified email. Sign out and sign in again with Google.',
+      error: 'Sign-In Token Is Missing a Verified Email. Sign Out and Sign In Again with Google.',
     });
     return null;
   }
@@ -164,7 +164,7 @@ export async function authenticate(req: FastifyRequest, reply: FastifyReply): Pr
     if (!(await passesDomainGate(email))) {
       const domain = email.split('@')[1];
       reply.status(403).send({
-        error: `Access restricted to company accounts (@${domain} is not allowed)`,
+        error: `Access Restricted to Company Accounts (@${domain} Is Not Allowed)`,
       });
       return;
     }
@@ -190,7 +190,7 @@ export async function authenticate(req: FastifyRequest, reply: FastifyReply): Pr
       error:
         process.env.NODE_ENV === 'development'
           ? `Database error during sign-in: ${message}`
-          : 'Internal server error',
+          : 'Internal Server Error',
     });
   }
 }

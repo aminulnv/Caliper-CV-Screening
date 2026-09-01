@@ -4,6 +4,7 @@ import { HERO_PROFILE, getCandidateRowsForJob } from '@/caliper/data'
 import { api } from '@/services/api'
 import {
   getCachedApplicants,
+  invalidateApplicants,
   loadRecruiteeApplicants,
   prefetchRecruiteeApplicants,
 } from '@/lib/applicants-cache'
@@ -15,7 +16,6 @@ import { RelatedProfilesPane } from '@/caliper/components/RelatedProfilesPane'
 import { JobDetailMeta } from '@/caliper/components/jobs/JobDetailMeta'
 import { JobTabNav } from '@/caliper/components/jobs/JobTabNav'
 import { JobsPanel } from '@/caliper/components/jobs/JobsPanel'
-import { withViewTransition } from '@/lib/view-transition'
 import {
   Icon,
   Badge,
@@ -35,13 +35,16 @@ import { OverviewPane } from '@/caliper/components/jobs/OverviewPane'
 import { CriteriaPane } from '@/caliper/components/jobs/CriteriaPane'
 import { RunsPane } from '@/caliper/components/jobs/RunsPane'
 import { JobCandidatesPane } from '@/caliper/components/jobs/JobCandidatesPane'
+import { UserAvatar } from '@/caliper/components/UserAvatar'
 
 function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpenRunSheet, canEdit = true }) {
   const { user } = useAuth();
   const userId = user?.sub ?? null;
   const isHero = initialProfile.id === HERO_PROFILE.id;
+  const needsRecruiteeDetailRefresh =
+    !isHero && initialProfile.source === 'recruitee' && String(initialProfile.id).startsWith('REC-');
   const [profile, setProfile] = React.useState(initialProfile);
-  const [detailRefreshing, setDetailRefreshing] = React.useState(false);
+  const [detailRefreshing, setDetailRefreshing] = React.useState(needsRecruiteeDetailRefresh);
 
   React.useEffect(() => {
     if (initialProfile.source === 'recruitee' && initialProfile.sourceRef) {
@@ -98,20 +101,20 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
     if (!canEdit || isHero) return;
     if (!isUsableJobDescription(desc)) {
       const msg = isRecruiteePlaceholderDescription(desc)
-        ? 'Job description is still the Recruitee placeholder. Open Overview, wait for sync, or paste the full JD, then try again.'
-        : 'Paste the full job description on the Overview tab first (at least a short paragraph).';
+        ? 'Job Description Is Still the Recruitee Placeholder. Open Overview, Wait for Sync, or Paste the Full JD, Then Try Again.'
+        : 'Paste the Full Job Description on the Overview Tab First (at Least a Short Paragraph).';
       setCriteriaGenState({ status: 'error', message: msg });
       return;
     }
     if (mode === 'manual' && totalCriteria > 0) {
       const ok = window.confirm(
-        'Replace current criteria with new AI-generated ones from the job description?',
+        'Replace Current Criteria with New AI-generated Ones from the Job Description?',
       );
       if (!ok) return;
     }
     setCriteriaGenState({
       status: 'loading',
-      message: mode === 'auto' ? 'Generating criteria from job description…' : 'Generating criteria…',
+      message: mode === 'auto' ? 'Generating Criteria from Job Description…' : 'Generating Criteria…',
     });
     generatingCriteriaRef.current = true;
     try {
@@ -122,15 +125,15 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
       applyGeneratedCriteria(data);
       const count = data.must_have.length + data.nice_to_have.length + data.red_flags.length;
       const skipped =
-        data.skipped_count > 0 ? ` ${data.skipped_count} line(s) skipped (policy).` : '';
+        data.skipped_count > 0 ? ` ${data.skipped_count} Line(s) Skipped (Policy).` : '';
       setCriteriaGenState({
         status: 'done',
-        message: `Generated ${count} criteria.${skipped} Review and click Save.`,
+        message: `Generated ${count} criteria.${skipped} Review and Click Save.`,
       });
     } catch (err) {
       setCriteriaGenState({
         status: 'error',
-        message: err?.message ?? 'Could not generate criteria.',
+        message: err?.message ?? 'Could Not Generate Criteria.',
       });
     } finally {
       generatingCriteriaRef.current = false;
@@ -152,7 +155,7 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
     if (criteriaDirtyRef.current) return;
     if (generatingCriteriaRef.current) return;
 
-    const fingerprint = `${profile.id}:${desc.length}`;
+    const fingerprint = `${profile.id}:${desc.length}:${desc.slice(0, 64)}`;
     if (lastAutoCriteriaFingerprintRef.current === fingerprint) return;
     lastAutoCriteriaFingerprintRef.current = fingerprint;
 
@@ -239,7 +242,7 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
       if (criteria.length === 0) {
         setSaveState({
           status: 'error',
-          message: 'Add at least one criterion (click + Add), then save.',
+          message: 'Add at Least One Criterion (Click + Add), Then Save.',
         });
         return;
       }
@@ -274,7 +277,7 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
       setSaveState({ status: 'saved', message: 'Saved.' });
       setTimeout(() => setSaveState({ status: 'idle', message: '' }), 2500);
     } catch (err) {
-      setSaveState({ status: 'error', message: err?.message ?? 'Save failed.' });
+      setSaveState({ status: 'error', message: err?.message ?? 'Save Failed.' });
     }
   }, [canEdit, isHero, profile, mh, nh, rf, desc, screeningModel, shortlistStageId, shortlistStageName, userId]);
 
@@ -326,7 +329,7 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
     ? fallbackRuns
     : runsForDisplay(profile.screeningRuns ?? []);
 
-  const jobTitle = profile.name?.trim() || 'Untitled job';
+  const jobTitle = profile.name?.trim() || 'Untitled Job';
   const runsCount = profile.runsCount || 0;
 
   useSetPageTitle(jobTitle, profile.dept || null);
@@ -342,11 +345,10 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
         <div className="job-detail-hero__badges">
           {profile.source === 'recruitee'
             ? <Badge tone="info"><Icon name="database" size={11} aria-hidden /> Recruitee · {profile.sourceRef}</Badge>
-            : <Badge tone="ghost"><Icon name="edit" size={11} aria-hidden /> Manually added</Badge>}
+            : <Badge tone="ghost"><Icon name="edit" size={11} aria-hidden /> Manually Added</Badge>}
           <Badge tone={profile.status === 'open' ? 'ok' : 'ghost'} dot={profile.status === 'open'}>
             {profile.status === 'open' ? 'Open' : profile.status === 'closed' ? 'Closed' : 'Archived'}
           </Badge>
-          <span className="job-detail-hero__id mono" title={profile.id}>{profile.id}</span>
         </div>
 
         <div className="job-detail-hero__titlerow">
@@ -420,17 +422,15 @@ function ProfileTabs({
   const [calibration, setCalibration] = React.useState(null);
 
   const setTab = React.useCallback((next) => {
-    withViewTransition(() => {
-      setTabState(next);
-      try {
-        const url = new URL(window.location.href);
-        if (next === 'overview') url.searchParams.delete('tab');
-        else url.searchParams.set('tab', next);
-        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-      } catch {
-        // ignore URL sync failures
-      }
-    });
+    setTabState(next);
+    try {
+      const url = new URL(window.location.href);
+      if (next === 'overview') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', next);
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // ignore URL sync failures
+    }
   }, []);
 
   React.useLayoutEffect(() => {
@@ -502,13 +502,13 @@ function ProfileTabs({
             key: `${c.run_id}-${c.id}`,
             candidateId: c.id,
             name: c.name ?? 'Unknown',
-            title: c.title ?? '—',
-            loc: c.location ?? '—',
-            score: c.score ?? '—',
+            title: c.title ?? '-',
+            loc: c.location ?? '-',
+            score: c.score ?? '-',
             status: c.status ?? 'review',
             confidence: c.confidence ?? 'medium',
             runId: c.run_id,
-            runDate: formatJobDate(c.run_created_at) ?? '—',
+            runDate: formatJobDate(c.run_created_at) ?? '-',
             disposition: c.disposition,
           })),
         );
@@ -516,7 +516,7 @@ function ProfileTabs({
       .catch((err) => {
         if (!cancelled) {
           setScoredRows([]);
-          setScoredError(err?.message ?? 'Failed to load scored candidates.');
+          setScoredError(err?.message ?? 'Failed to Load Scored Candidates.');
         }
       })
       .finally(() => {
@@ -555,6 +555,23 @@ function ProfileTabs({
       .catch(() => setRelatedCount(0));
   }, [profile.id]);
 
+  const reloadRecruiteeApplicants = React.useCallback(() => {
+    if (profile.source !== 'recruitee' || !profile.sourceRef) return;
+    setRecruiteeAppsLoading(true);
+    setRecruiteeAppsError(null);
+    invalidateApplicants(profile.sourceRef);
+    loadRecruiteeApplicants(profile.sourceRef, { force: true })
+      .then((data) => {
+        setRecruiteeData(data);
+        setRecruiteeAppsError(null);
+      })
+      .catch((err) => {
+        setRecruiteeData(null);
+        setRecruiteeAppsError(err?.message ?? 'Failed to Load Applicants from Recruitee.');
+      })
+      .finally(() => setRecruiteeAppsLoading(false));
+  }, [profile.source, profile.sourceRef]);
+
   React.useEffect(() => {
     if (profile.source !== 'recruitee' || !profile.sourceRef) {
       setRecruiteeData(null);
@@ -584,7 +601,7 @@ function ProfileTabs({
       .catch((err) => {
         if (!cancelled) {
           setRecruiteeData(null);
-          setRecruiteeAppsError(err?.message ?? 'Failed to load applicants from Recruitee.');
+          setRecruiteeAppsError(err?.message ?? 'Failed to Load Applicants from Recruitee.');
         }
       })
       .finally(() => {
@@ -612,11 +629,11 @@ function ProfileTabs({
             icon="sparkle"
             disabled={criteriaGenState?.status === 'loading' || !isUsableJobDescription(desc)}
             title={isUsableJobDescription(desc)
-              ? 'Draft criteria from the saved job description'
-              : 'Paste the full job description on the Overview tab first'}
+              ? 'Draft Criteria from the Saved Job Description'
+              : 'Paste the Full Job Description on the Overview Tab First'}
             onClick={() => onGenerateCriteria && onGenerateCriteria()}
           >
-            {criteriaGenState?.status === 'loading' ? 'Generating…' : 'Generate from job description'}
+            {criteriaGenState?.status === 'loading' ? 'Generating…' : 'Generate from Job Description'}
           </Btn>
         ) : null}
         counts={{
@@ -628,7 +645,7 @@ function ProfileTabs({
         }}
       />
 
-      <div className="job-tab-panel" style={{ viewTransitionName: 'job-tab-panel' }}>
+      <div className="job-tab-panel">
       {tab === 'overview' && (
         <OverviewPane
           profile={profile}
@@ -675,6 +692,7 @@ function ProfileTabs({
           recruiteeData={recruiteeData}
           recruiteeLoading={recruiteeAppsLoading}
           recruiteeError={recruiteeAppsError}
+          onRetryRecruitee={reloadRecruiteeApplicants}
           scoredLoading={scoredLoading}
           scoredError={scoredError}
           completedRuns={completedRunsForJob}
@@ -763,21 +781,21 @@ function AuditPane({ jobId, isHero, active, onCount, go, canEdit = true }) {
   return (
     <JobsPanel
       icon="list"
-      title="Activity log"
+      title="Activity Log"
       sub={loading ? 'Loading…' : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
       actions={!loading && entries.length > 0 ? <Btn size="sm" variant="ghost" onClick={loadAudit}>Refresh</Btn> : null}
       flush
     >
         {loading && (
-          <div className="jobs-skeleton" role="status">Loading activity…</div>
+          <div className="jobs-skeleton" role="status">Loading Activity…</div>
         )}
         {!loading && entries.length === 0 && (
           <PageEmpty
             icon="history"
-            title="No activity yet"
+            title="No Activity Yet"
             description={canEdit
-              ? 'Saving criteria, running screening, and overriding scores on this job are recorded here automatically.'
-              : 'Activity from editors and admins on this job appears here once changes are made.'}
+              ? 'Saving Criteria, Running Screening, and Overriding Scores on This Job Are Recorded Here Automatically.'
+              : 'Activity from Editors and Admins on This Job Appears Here Once Changes Are Made.'}
           />
         )}
         {!loading && entries.length > 0 && (
@@ -793,14 +811,22 @@ function AuditPane({ jobId, isHero, active, onCount, go, canEdit = true }) {
                       <span>{meta.label}</span>
                     </div>
                     <div className="log__msg">
-                      <b>{a.who}</b> {a.msg}
+                      <span className="log__actor">
+                        <UserAvatar
+                          name={a.who}
+                          avatarUrl={a.avatarUrl ?? a.avatar_url ?? null}
+                          size={20}
+                        />
+                        <b>{a.who}</b>
+                      </span>{' '}
+                      {a.msg}
                       {a.warned && (
                         <Badge tone="warn" style={{ marginLeft: 8, verticalAlign: 'middle' }}>
-                          Bias criteria
+                          Bias Criteria
                         </Badge>
                       )}
                     </div>
-                    {a.reason !== '—' && (
+                    {a.reason !== '-' && (
                       <div className="log__reason muted">Reason: {a.reason}</div>
                     )}
                     {a.runId && go && (a.kind === 'run' || a.kind === 'override') && (

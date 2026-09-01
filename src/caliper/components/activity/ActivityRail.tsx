@@ -31,7 +31,7 @@ export function ActivityRail({
   onRefresh: () => void
 }) {
   return (
-    <aside className="activity-rail" aria-label="Activity filters">
+    <aside className="activity-rail" aria-label="Activity Filters">
       <div className="activity-rail__head">
         <h1 className="activity-rail__title">Activity</h1>
         <p className="activity-rail__sub">
@@ -40,7 +40,7 @@ export function ActivityRail({
         </p>
       </div>
 
-      <nav className="activity-rail__group" aria-label="Filter by type">
+      <nav className="activity-rail__group" aria-label="Filter by Type">
         <div className="activity-rail__label">Type</div>
         <ul className="activity-rail__list">
           {ACTIVITY_TYPE_FILTERS.map((filter) => {
@@ -71,7 +71,7 @@ export function ActivityRail({
       </nav>
 
       {showPeople && summary.people.length > 0 && (
-        <nav className="activity-rail__group" aria-label="Filter by person">
+        <nav className="activity-rail__group" aria-label="Filter by Person">
           <div className="activity-rail__label">
             People active · {summary.people.length}
           </div>

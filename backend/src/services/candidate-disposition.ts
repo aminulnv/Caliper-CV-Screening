@@ -126,13 +126,13 @@ async function pushDispositionToRecruitee(
   requalify = false,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (ctx.jobSource !== 'recruitee') {
-    return { ok: false, error: 'Job is not linked to Recruitee' };
+    return { ok: false, error: 'Job Is Not Linked to Recruitee' };
   }
   if (!ctx.recruiteeApplicantId) {
-    return { ok: false, error: 'Candidate is not linked to a Recruitee applicant' };
+    return { ok: false, error: 'Candidate Is Not Linked to a Recruitee Applicant' };
   }
   if (!ctx.jobSourceRef) {
-    return { ok: false, error: 'Job has no Recruitee offer id' };
+    return { ok: false, error: 'Job Has No Recruitee Offer ID' };
   }
 
   const creds = await getRecruiteeCredentials(workspaceId);
@@ -154,7 +154,7 @@ async function pushDispositionToRecruitee(
     }
 
     if (disposition === 'hold') {
-      return { ok: false, error: 'Hold does not sync to Recruitee' };
+      return { ok: false, error: 'Hold Does Not Sync to Recruitee' };
     }
 
     if (!stageId) {
@@ -208,19 +208,19 @@ export async function setCandidateDisposition(
   | ({ ok: true } & DispositionResult)
 > {
   if (!DISPOSITION_VALUES.includes(input.disposition)) {
-    return { ok: false, status: 400, error: 'Invalid disposition' };
+    return { ok: false, status: 400, error: 'Invalid Disposition' };
   }
 
   const ctx = await getRunCandidateContext(runId, candidateId, workspaceId, userId);
-  if (!ctx) return { ok: false, status: 404, error: 'Candidate not found' };
+  if (!ctx) return { ok: false, status: 404, error: 'Candidate Not Found' };
 
   if (input.disposition === 'advanced' && !input.targetStageId?.trim()) {
-    return { ok: false, status: 400, error: 'target_stage_id is required for advanced disposition' };
+    return { ok: false, status: 400, error: 'Target Stage ID Is Required for Advanced Disposition' };
   }
 
   const pushRequested = Boolean(input.pushToRecruitee);
   if (pushRequested && ctx.jobSource !== 'recruitee') {
-    return { ok: false, status: 400, error: 'Recruitee push is only available for Recruitee-linked jobs' };
+    return { ok: false, status: 400, error: 'Recruitee Push Is Only Available for Recruitee-Linked Jobs' };
   }
 
   const pushStageId = resolvePushStageId(input.disposition, input, ctx);
@@ -303,7 +303,7 @@ export async function pushCandidateDispositionToRecruitee(
   | ({ ok: true } & DispositionResult)
 > {
   const ctx = await getRunCandidateContext(runId, candidateId, workspaceId, userId);
-  if (!ctx) return { ok: false, status: 404, error: 'Candidate not found' };
+  if (!ctx) return { ok: false, status: 404, error: 'Candidate Not Found' };
 
   const [current] = await sql`
     SELECT disposition, target_stage_id, target_stage_name
@@ -311,7 +311,7 @@ export async function pushCandidateDispositionToRecruitee(
   `;
   const disposition = (current?.disposition as DispositionValue | null) ?? null;
   if (!disposition) {
-    return { ok: false, status: 400, error: 'Set a Caliper disposition before pushing to Recruitee' };
+    return { ok: false, status: 400, error: 'Set a Caliper Disposition Before Pushing to Recruitee' };
   }
 
   const pushStageId =

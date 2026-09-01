@@ -26,6 +26,8 @@ const ACTION_ICONS: Record<string, string> = {
   'job.upserted': 'doc',
   'job.criteria_generated': 'sparkle',
   'related_profiles.discover': 'search',
+  'cv_search.query': 'search',
+  'cv_search.open': 'eye',
   'run.created': 'play',
   'run.completed': 'check',
   'run.failed': 'alert',
@@ -56,7 +58,7 @@ export function resolveActivityMeta(entry: JobAuditEntry) {
 }
 
 export function splitActivityTimestamp(ts: string): { when: string; clock: string } {
-  if (!ts || ts === '—') return { when: '—', clock: '' }
+  if (!ts || ts === '-') return { when: '-', clock: '' }
   const comma = ts.indexOf(',')
   if (comma === -1) return { when: ts, clock: '' }
   return {

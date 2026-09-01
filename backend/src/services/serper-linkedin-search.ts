@@ -222,15 +222,15 @@ export async function searchLinkedInProfileUrls(
         if (addHits(hits)) return true;
 
         if (hits.length === 0) {
-          attemptErrors.push(`Serper #${keyIndex}: "${query.slice(0, 60)}…" — no profile URLs in results`);
+          attemptErrors.push(`Serper #${keyIndex}: "${query.slice(0, 60)}…": no profile URLs in results`);
         }
       } catch (err) {
         if (err instanceof SerperQueryBlockedError) {
-          attemptErrors.push(`Serper #${keyIndex}: query blocked on free plan — trying simpler query`);
+          attemptErrors.push(`Serper #${keyIndex}: query blocked on free plan, trying simpler query`);
           continue;
         }
         if (err instanceof SerperQuotaError) {
-          attemptErrors.push(`Serper #${keyIndex}: quota exceeded — trying next key`);
+          attemptErrors.push(`Serper #${keyIndex}: quota exceeded, trying next key`);
           return 'quota';
         }
         const msg = err instanceof Error ? err.message : 'search failed';

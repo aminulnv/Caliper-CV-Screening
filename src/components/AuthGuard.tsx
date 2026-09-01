@@ -1,20 +1,16 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import AccessDenied from '@/pages/AccessDenied'
+import { LoadingLottieBlock } from '@/components/LoadingLottie'
 
 export function SessionLoading() {
   return (
-    <div
-      className="access-denied__loading"
-      style={{
-        display: 'grid',
-        placeItems: 'center',
-        height: '100vh',
-        fontSize: 14,
-        color: 'var(--muted, #736d66)',
-      }}
-    >
-      Checking access…
+    <div className="access-denied__loading">
+      <LoadingLottieBlock
+        title="Checking Access"
+        message="Verifying Your Session…"
+        variant="hero"
+      />
     </div>
   )
 }
@@ -38,10 +34,10 @@ export function SessionUnavailable({
     >
       <div style={{ maxWidth: '24rem' }}>
         <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: 'var(--ink)' }}>
-          Cannot reach Caliper backend
+          Cannot Reach Caliper Backend
         </h2>
         <p style={{ margin: '0 0 0.75rem', fontSize: '0.9375rem', color: 'var(--muted)', lineHeight: 1.5 }}>
-          Start the API locally with <code>npm run dev:backend</code>, then retry.
+          Start the API Locally with <code>npm run dev:backend</code>, Then Retry.
         </p>
         <p className="mono muted" style={{ margin: '0 0 1rem', fontSize: '0.75rem' }}>
           {message}
@@ -85,7 +81,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   if (accessStatus === 'unavailable') {
     return (
       <SessionUnavailable
-        message={sessionError ?? 'Request failed'}
+        message={sessionError ?? 'Request Failed'}
         onRetry={() => void refreshSession()}
       />
     )
@@ -117,7 +113,7 @@ export function RedirectIfSignedIn({ children }: { children: React.ReactNode }) 
   if (accessStatus === 'unavailable') {
     return (
       <SessionUnavailable
-        message={sessionError ?? 'Request failed'}
+        message={sessionError ?? 'Request Failed'}
         onRetry={() => void refreshSession()}
       />
     )

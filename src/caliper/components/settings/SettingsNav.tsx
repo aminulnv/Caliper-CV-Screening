@@ -30,14 +30,14 @@ export function SettingsNav({ sections = SETTINGS_SECTIONS, active, onNavigate }
 
   return (
     <div className="settings-nav-wrap">
-      <nav className="settings-nav settings-nav--mobile" aria-label="Settings sections">
+      <nav className="settings-nav settings-nav--mobile" aria-label="Settings Sections">
         <div className="settings-nav__scroll">
           {sections.map((s) => (
             <NavLink key={s.id} section={s} active={active} onClick={handleNavigate} />
           ))}
         </div>
       </nav>
-      <nav className="settings-nav settings-nav--desktop" aria-label="Settings sections">
+      <nav className="settings-nav settings-nav--desktop" aria-label="Settings Sections">
         {sections.map((s) => (
           <NavLink key={s.id} section={s} active={active} onClick={handleNavigate} />
         ))}

@@ -17,10 +17,8 @@ const ProfilesPage = React.lazy(() => import('@/caliper/pages/ProfilesPage'))
 
 function JobsPageFallback() {
   return (
-    <div className="page">
-      <div className="card">
-        <PageLoading title="Loading jobs" message="Fetching your job list…" />
-      </div>
+    <div className="page page--loading">
+      <PageLoading title="Loading Jobs" message="Fetching Your Job List…" />
     </div>
   )
 }

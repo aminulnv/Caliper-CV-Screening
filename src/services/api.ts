@@ -13,7 +13,7 @@ export class NeedsCountryError extends Error {
 
 async function getAuthHeader(): Promise<Record<string, string>> {
   const token = await getIdToken();
-  if (!token) throw new Error('Not authenticated');
+  if (!token) throw new Error('Not Authenticated');
   return { Authorization: `Bearer ${token}` };
 }
 
@@ -28,11 +28,22 @@ async function request<T>(
   const hasBody = body != null;
   if (hasBody) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    body: hasBody ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: hasBody ? JSON.stringify(body) : undefined,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/failed to fetch|fetch failed|networkerror|load failed|connection/i.test(msg)) {
+      throw new Error(
+        `Cannot Reach the API at ${BASE_URL}. Check That the Backend Is Running and VITE_API_URL Is Correct.`,
+      );
+    }
+    throw err instanceof Error ? err : new Error(msg);
+  }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({})) as { error?: string; message?: string };
@@ -41,7 +52,7 @@ async function request<T>(
         ? err.message
         : null;
     throw new Error(
-      generic ?? err.error ?? err.message ?? res.statusText ?? `Request failed: ${res.status}`,
+      generic ?? err.error ?? err.message ?? res.statusText ?? `Request Failed: ${res.status}`,
     );
   }
 
@@ -53,7 +64,7 @@ async function relatedProfilesNeedsCountry(
   payload: { error?: string; needs_country?: boolean },
 ): Promise<void> {
   if (res.status === 422 && payload.needs_country) {
-    throw new NeedsCountryError(payload.error ?? 'Select a country or Global to continue.');
+    throw new NeedsCountryError(payload.error ?? 'Select a Country or Global to Continue.');
   }
 }
 
@@ -65,8 +76,9 @@ async function discoverRelatedProfilesRequest(
     search_country?: string;
     model_id?: string;
     search_query?: string;
+    rescore_existing?: boolean;
   },
-): Promise<DiscoverRelatedProfilesResponse> {
+): Promise<StartDiscoveryResponse> {
   const headers: Record<string, string> = {
     ...(await getAuthHeader()),
     'Content-Type': 'application/json',
@@ -76,6 +88,14 @@ async function discoverRelatedProfilesRequest(
     method: 'POST',
     headers,
     body: JSON.stringify(body ?? {}),
+  }).catch((err) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/failed to fetch|fetch failed|networkerror|load failed|connection/i.test(msg)) {
+      throw new Error(
+        `Cannot Reach the API at ${BASE_URL}. Check That the Backend Is Running and VITE_API_URL Is Correct.`,
+      );
+    }
+    throw err instanceof Error ? err : new Error(msg);
   });
 
   const payload = await res.json().catch(() => ({})) as {
@@ -92,11 +112,40 @@ async function discoverRelatedProfilesRequest(
         ? payload.message
         : null;
     throw new Error(
-      generic ?? payload.error ?? payload.message ?? res.statusText ?? `Request failed: ${res.status}`,
+      generic ?? payload.error ?? payload.message ?? res.statusText ?? `Request Failed: ${res.status}`,
     );
   }
 
-  return payload as DiscoverRelatedProfilesResponse;
+  return payload as StartDiscoveryResponse;
+}
+
+async function pollDiscoveryUntilDone(
+  jobId: string,
+  discoveryId: string,
+  onTick?: (discovery: RelatedProfileDiscoveryRow) => void,
+  intervalMs = 2000,
+  maxAttempts = 120,
+): Promise<RelatedProfileDiscoveryRow> {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const discovery = await request<RelatedProfileDiscoveryRow>(
+      'GET',
+      `/api/v1/jobs/${jobId}/related-profiles/discoveries/${discoveryId}`,
+    );
+    onTick?.(discovery);
+    if (discovery.status === 'completed' || discovery.status === 'failed') {
+      if (discovery.needs_country) {
+        throw new NeedsCountryError(
+          discovery.error_message ?? 'Select a Country or Global to Continue.',
+        );
+      }
+      if (discovery.status === 'failed') {
+        throw new Error(discovery.error_message ?? 'Discovery Failed');
+      }
+      return discovery;
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+  throw new Error('Discovery Timed Out. Refresh the Page to See Partial Results.');
 }
 
 // ── Runs ───────────────────────────────────────────────────────────────────────
@@ -151,7 +200,7 @@ export const api = {
       const res = await fetch(`${BASE_URL}/api/v1/candidates/${candidateId}/cv`, { headers });
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
-        throw new Error(err.error ?? 'Could not load CV');
+        throw new Error(err.error ?? 'Could Not Load CV');
       }
       const blob = await res.blob();
       return URL.createObjectURL(blob);
@@ -177,6 +226,8 @@ export const api = {
         'GET',
         `/api/v1/cv-search?q=${encodeURIComponent(q)}&limit=${limit}`,
       ),
+    logOpen: (body: { candidate_id: string; run_id: string; query: string }) =>
+      request<{ ok: boolean }>('POST', '/api/v1/cv-search/open', body),
   },
 
   cv: {
@@ -191,7 +242,7 @@ export const api = {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }));
-        throw new Error((err as { error?: string }).error ?? 'Upload failed');
+        throw new Error((err as { error?: string }).error ?? 'Upload Failed');
       }
       return res.json();
     },
@@ -213,8 +264,30 @@ export const api = {
     calibration: (id: string) => request<JobCalibrationResponse>('GET', `/api/v1/jobs/${id}/calibration`),
     pipelineStages: (id: string) =>
       request<JobPipelineStagesResponse>('GET', `/api/v1/jobs/${id}/pipeline-stages`),
-    relatedProfiles: (id: string) =>
-      request<RelatedProfileRow[]>('GET', `/api/v1/jobs/${id}/related-profiles`),
+    relatedProfiles: (
+      id: string,
+      params?: { pipeline?: PipelineStatus; min_stars?: number; complete_only?: boolean },
+    ) => {
+      const qs = new URLSearchParams();
+      if (params?.pipeline) qs.set('pipeline', params.pipeline);
+      if (params?.min_stars != null) qs.set('min_stars', String(params.min_stars));
+      if (params?.complete_only) qs.set('complete_only', 'true');
+      const query = qs.toString();
+      return request<RelatedProfileRow[]>(
+        'GET',
+        `/api/v1/jobs/${id}/related-profiles${query ? `?${query}` : ''}`,
+      );
+    },
+    relatedProfileDiscoveries: (id: string) =>
+      request<RelatedProfileDiscoveryRow[]>(
+        'GET',
+        `/api/v1/jobs/${id}/related-profiles/discoveries`,
+      ),
+    getRelatedProfileDiscovery: (jobId: string, discoveryId: string) =>
+      request<RelatedProfileDiscoveryRow>(
+        'GET',
+        `/api/v1/jobs/${jobId}/related-profiles/discoveries/${discoveryId}`,
+      ),
     suggestRelatedProfileSearch: async (
       id: string,
       body?: { search_country?: string; model_id?: string },
@@ -234,11 +307,11 @@ export const api = {
       };
       await relatedProfilesNeedsCountry(res, payload);
       if (!res.ok) {
-        throw new Error(payload.error ?? res.statusText ?? 'Could not suggest search terms');
+        throw new Error(payload.error ?? res.statusText ?? 'Could Not Suggest Search Terms');
       }
       return payload as SuggestRelatedProfileSearchResponse;
     },
-    discoverRelatedProfiles: (
+    discoverRelatedProfiles: async (
       id: string,
       body?: {
         linkedin_urls?: string[];
@@ -246,8 +319,66 @@ export const api = {
         search_country?: string;
         model_id?: string;
         search_query?: string;
+        rescore_existing?: boolean;
       },
-    ) => discoverRelatedProfilesRequest(id, body),
+      options?: { onProgress?: (discovery: RelatedProfileDiscoveryRow) => void },
+    ): Promise<DiscoverRelatedProfilesResponse> => {
+      const started = await discoverRelatedProfilesRequest(id, body);
+      const discovery = await pollDiscoveryUntilDone(
+        id,
+        started.discovery_id,
+        options?.onProgress,
+      );
+      const profiles = await request<RelatedProfileRow[]>(
+        'GET',
+        `/api/v1/jobs/${id}/related-profiles`,
+      );
+      return {
+        discovery_id: discovery.id,
+        profiles_found: discovery.profiles_found ?? 0,
+        search_query: discovery.search_query ?? '',
+        urls_found: discovery.urls_found ?? 0,
+        search_provider: discovery.search_provider ?? '',
+        model_id: started.model_id,
+        model_substituted: started.model_substituted,
+        profiles,
+      };
+    },
+    rescoreRelatedProfile: (
+      jobId: string,
+      profileId: string,
+      body?: { model_id?: string },
+    ) =>
+      request<RelatedProfileRow>(
+        'POST',
+        `/api/v1/jobs/${jobId}/related-profiles/${profileId}/rescore`,
+        body ?? {},
+      ),
+    updateRelatedProfile: (
+      jobId: string,
+      profileId: string,
+      body: { pipeline_status?: PipelineStatus; recruiter_note?: string | null },
+    ) =>
+      request<RelatedProfileRow>(
+        'PATCH',
+        `/api/v1/jobs/${jobId}/related-profiles/${profileId}`,
+        body,
+      ),
+    relatedProfileOutreachDraft: (
+      jobId: string,
+      profileId: string,
+      body?: { model_id?: string },
+    ) =>
+      request<{ draft: string }>(
+        'POST',
+        `/api/v1/jobs/${jobId}/related-profiles/${profileId}/outreach-draft`,
+        body ?? {},
+      ),
+    relatedProfileScreenedMatch: (jobId: string, profileId: string) =>
+      request<RelatedProfileScreenedMatchResponse>(
+        'GET',
+        `/api/v1/jobs/${jobId}/related-profiles/${profileId}/screened-match`,
+      ),
     deleteRelatedProfile: (jobId: string, profileId: string) =>
       request<{ success: boolean }>(
         'DELETE',
@@ -273,7 +404,7 @@ export const api = {
       );
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string };
-        throw new Error(err.error ?? `Failed to load CV (${res.status})`);
+        throw new Error(err.error ?? `Failed to Load CV (${res.status})`);
       }
       return res.blob();
     },
@@ -299,7 +430,7 @@ export const api = {
       }
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { error?: string; message?: string };
-        throw new Error(err.error ?? err.message ?? `Request failed: ${res.status}`);
+        throw new Error(err.error ?? err.message ?? `Request Failed: ${res.status}`);
       }
       return res.json() as Promise<MeResponse>;
     },
@@ -389,6 +520,27 @@ export type MeResponse =
       role: UserRole;
     };
 
+export interface TalentRecentQuery {
+  query: string;
+  result_count: number;
+  at: string;
+}
+
+export interface TalentInsights {
+  searches_30d: number;
+  avg_results: number | null;
+  zero_result_rate: number | null;
+  recent_queries: TalentRecentQuery[];
+  internet_discoveries_30d: number;
+  internet_profiles_30d: number;
+  pipeline: {
+    watching: number;
+    interested: number;
+    reach_out: number;
+  };
+  cv_search_enabled: boolean;
+}
+
 export interface ProfileResponse {
   joined_at: string;
   last_seen_at: string;
@@ -398,7 +550,10 @@ export interface ProfileResponse {
     cvs_processed: number;
     jobs_screened: number;
     activity_30d: number;
+    talent_searches_30d: number;
+    internet_profiles_30d: number;
   };
+  talent?: TalentInsights;
   usage?: MemberUsageSummary;
   recent_activity: JobAuditEntry[];
 }
@@ -439,7 +594,7 @@ export interface WorkspaceInvite {
 export interface WorkspaceMembersResponse {
   members: WorkspaceMember[];
   pending_invites: WorkspaceInvite[];
-  seats: { used: number; max: number };
+  Seats: { used: number; max: number };
 }
 
 export interface InviteMemberBody {
@@ -452,6 +607,7 @@ export interface MemberUsageSummary {
   email: string;
   name: string | null;
   role: UserRole;
+  avatar_url?: string | null;
   budget_usd: number | null;
   spent_usd: number;
   remaining_usd: number | null;
@@ -485,6 +641,7 @@ export interface UsageTeamMonthlyMember {
   email: string;
   name: string | null;
   role: UserRole;
+  avatar_url?: string | null;
   by_month: Record<string, number>;
   total_usd: number;
 }
@@ -782,6 +939,16 @@ export interface JobAuditEntry {
   jobName?: string | null;
 }
 
+export type PipelineStatus = 'new' | 'watching' | 'interested' | 'reach_out' | 'rejected';
+
+export interface AlignmentEvidence {
+  matched_must: string[];
+  missing_must: string[];
+  matched_nice: string[];
+  matched_flags: string[];
+  summary_bullets: string[];
+}
+
 export interface RelatedProfileRow {
   id: string;
   job_id: string;
@@ -794,9 +961,47 @@ export interface RelatedProfileRow {
   profile_summary: string | null;
   alignment_stars: 1 | 2 | 3 | 4 | 5 | null;
   alignment_rationale: string | null;
+  alignment_evidence: AlignmentEvidence | null;
+  pipeline_status: PipelineStatus;
+  recruiter_note: string | null;
+  profile_complete: boolean;
+  photo_url: string | null;
   source: string;
   discovered_at: string;
   created_at: string;
+}
+
+export interface RelatedProfileDiscoveryRow {
+  id: string;
+  job_id: string;
+  status: 'queued' | 'in_progress' | 'completed' | 'failed';
+  profiles_found: number;
+  error_message: string | null;
+  needs_country: boolean;
+  search_query: string | null;
+  search_country: string | null;
+  model_id: string | null;
+  urls_found: number | null;
+  search_provider: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface StartDiscoveryResponse {
+  discovery_id: string;
+  status: 'in_progress';
+  limit: number;
+  model_id?: string;
+  model_substituted?: boolean;
+}
+
+export interface RelatedProfileScreenedMatchResponse {
+  match: {
+    candidate_id: string;
+    run_id: string;
+    name: string;
+  } | null;
 }
 
 export interface SuggestRelatedProfileSearchResponse {

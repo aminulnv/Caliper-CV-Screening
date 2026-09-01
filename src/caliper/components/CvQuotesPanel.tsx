@@ -3,7 +3,7 @@ import React from 'react'
 import { Icon } from '@/caliper/ui'
 import { isBinaryMet } from '@/lib/criteria-checklist'
 
-const KIND_LABEL = { must: 'Must-have', nice: 'Nice-to-have', flag: 'Red flag' };
+const KIND_LABEL = { must: 'Must-Have', nice: 'Nice-to-Have', flag: 'Red Flag' };
 
 export function CvQuotesPanel({ evaluations, onQuoteHover, activeQuote }) {
   const items = React.useMemo(() => {
@@ -41,7 +41,7 @@ export function CvQuotesPanel({ evaluations, onQuoteHover, activeQuote }) {
             <div className="cv-quotes__meta">
               <span className="cv-quotes__criterion">{it.name}</span>
               <span className="mono muted" style={{ fontSize: 10.5 }}>{KIND_LABEL[it.kind] ?? it.kind}</span>
-              <span className="cv-quotes__link-hint">View in CV →</span>
+              <span className="cv-quotes__link-hint">View In CV →</span>
               {isBinaryMet(it.met) && it.kind !== 'flag' && (
                 <span className="cv-quotes__badge cv-quotes__badge--ok">Met</span>
               )}

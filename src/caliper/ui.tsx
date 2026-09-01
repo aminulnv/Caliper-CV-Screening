@@ -1,10 +1,12 @@
 // @ts-nocheck
 /** Caliper UI primitives (Tailwind + caliper.css design tokens). */
 import React from 'react'
+import { LoadingLottie } from '@/components/LoadingLottie'
 import {
   AlertTriangle,
   Archive,
   ArrowUpDown,
+  Activity,
   Ban,
   Bell,
   Bot,
@@ -13,6 +15,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Columns3,
   Copy,
   Database,
@@ -26,6 +29,7 @@ import {
   History,
   Home,
   Info,
+  LayoutGrid,
   Layers,
   List,
   Lock,
@@ -46,12 +50,14 @@ import {
   Webhook,
   X,
 } from 'lucide-react'
+import { CTA } from '@/config/copy'
 
 /* ----- Icons (Lucide adapter — same name API as legacy custom icons) --- */
 const ICON_MAP = {
   home: Home,
   play: Play,
   list: List,
+  grid: LayoutGrid,
   columns: Columns3,
   layers: Layers,
   briefcase: Briefcase,
@@ -71,6 +77,8 @@ const ICON_MAP = {
   shield: Shield,
   lock: Lock,
   history: History,
+  activity: Activity,
+  clock: Clock,
   edit: Pencil,
   copy: Copy,
   archive: Archive,
@@ -94,17 +102,34 @@ const ICON_MAP = {
   'thumb-down': ThumbsDown,
 }
 
-const Icon = ({ name, size = 14, stroke = 1.6, className = '', ...rest }) => {
+const Icon = ({ name, size = 14, stroke = 1.5, className = '', animated = true, ...rest }) => {
   const LucideIcon = ICON_MAP[name]
   if (!LucideIcon) return null
+  const live = animated !== false
+  const ariaHidden = rest['aria-hidden'] ?? rest['ariaHidden'] ?? true
+  const {
+    'aria-hidden': _ariaHidden,
+    ariaHidden: _ariaHiddenCamel,
+    ...svgRest
+  } = rest
+
   return (
-    <LucideIcon
-      size={size}
-      strokeWidth={stroke}
-      className={className}
-      aria-hidden={rest['aria-hidden'] ?? rest['ariaHidden'] ?? undefined}
-      {...rest}
-    />
+    <span
+      className={['ui-icon', live && 'ui-icon--live', `ui-icon--${name}`, className]
+        .filter(Boolean)
+        .join(' ')}
+      style={{ width: size, height: size }}
+      data-icon={name}
+      aria-hidden={ariaHidden}
+    >
+      <LucideIcon
+        size={size}
+        strokeWidth={stroke}
+        absoluteStrokeWidth={size <= 18}
+        aria-hidden
+        {...svgRest}
+      />
+    </span>
   )
 }
 
@@ -181,9 +206,9 @@ const Badge = ({ tone = 'default', children, dot }) => {
 };
 
 const STATUS_BADGE = {
-  strong:    { tone: 'ok',    label: 'Strong match',    dot: true },
+  strong:    { tone: 'ok',    label: 'Strong Match',    dot: true },
   promising: { tone: 'info',  label: 'Promising',       dot: true },
-  review:    { tone: 'warn',  label: 'Review manually', dot: true },
+  review:    { tone: 'warn',  label: 'Review Manually', dot: true },
   flagged:   { tone: 'bad',   label: 'Flagged',         dot: true },
 };
 const StatusBadge = ({ s }) => {
@@ -193,7 +218,7 @@ const StatusBadge = ({ s }) => {
 
 const RUN_STATUS = {
   completed:   { tone: 'ok',    label: 'Completed' },
-  in_progress: { tone: 'info',  label: 'In progress' },
+  in_progress: { tone: 'info',  label: 'In Progress' },
   failed:      { tone: 'bad',   label: 'Failed' },
   draft:       { tone: 'ghost', label: 'Draft' },
 };
@@ -258,10 +283,10 @@ const ScoreBar = ({ score, must, nice, flag, variant = 'stacked' }) => {
 };
 
 /* ----- Segmented control -------------------------------------------- */
-/** Options may carry a `count`, rendered as a pill so totals stay scannable. */
+/** Options may carry `count` and optional `icon` (Caliper Icon name). */
 const Segmented = ({ value, onChange, options }) => (
   <div
-    className="inline-flex max-w-full shrink-0 flex-nowrap items-stretch gap-px rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5"
+    className="ui-seg inline-flex max-w-full shrink-0 flex-nowrap items-stretch gap-px rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5"
     role="group"
   >
     {options.map(o => {
@@ -270,14 +295,17 @@ const Segmented = ({ value, onChange, options }) => (
         <button
           key={o.value}
           type="button"
-          className={`ui-btn flex items-center gap-1 rounded-md px-2 py-1 text-[11px] whitespace-nowrap ${
+          className={`ui-btn ui-seg__btn flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] whitespace-nowrap ${
             active
-              ? 'bg-[var(--brand-primary)] font-semibold text-[var(--brand-primary-contrast)]'
+              ? 'ui-seg__btn--on bg-[var(--brand-primary)] font-semibold text-[var(--brand-primary-contrast)]'
               : 'border border-transparent font-medium text-[var(--subtle)] hover:bg-white/5 hover:text-[var(--ink)]'
           }`}
           aria-pressed={active}
           onClick={() => onChange(o.value)}
         >
+          {o.icon ? (
+            <Icon name={o.icon} size={13} className="ui-seg__icon" aria-hidden />
+          ) : null}
           {o.label}
           {o.count != null && (
             <span
@@ -337,13 +365,13 @@ const Crumbs = ({ items }) => (
 /* ----- Page states --------------------------------------------------- */
 const PageLoading = ({ title = 'Loading', message, className = '' }) => (
   <div className={`page-state ${className}`} role="status" aria-live="polite">
-    <div className="page-state__spinner" aria-hidden />
+    <LoadingLottie size={140} className="page-state__lottie" />
     <div className="page-state__title">{title}</div>
     {message && <div className="page-state__message">{message}</div>}
   </div>
 );
 
-const PageError = ({ title = 'Something went wrong', message, onRetry, retryLabel = 'Try again' }) => (
+const PageError = ({ title = 'Something Went Wrong', message, onRetry, retryLabel = CTA.tryAgain }) => (
   <div className="page-state" role="alert">
     <div className="page-state__title">{title}</div>
     {message && <div className="page-state__message">{message}</div>}
@@ -355,9 +383,9 @@ const PageError = ({ title = 'Something went wrong', message, onRetry, retryLabe
   </div>
 );
 
-const VIEW_ONLY_RUN_MESSAGE = 'View-only access. Editors and admins can run screenings.';
+const VIEW_ONLY_RUN_MESSAGE = 'View-only Access. Editors and Admins Can Run Screenings.';
 
-const RunScreeningLocked = ({ variant = 'primary', size, children = 'Run screening', compact = false }) => {
+const RunScreeningLocked = ({ variant = 'primary', size, children = CTA.runScreening, compact = false }) => {
   const hintId = React.useId();
   return (
     <div className={`run-screening-locked${compact ? ' run-screening-locked--compact' : ''}`}>
@@ -368,7 +396,7 @@ const RunScreeningLocked = ({ variant = 'primary', size, children = 'Run screeni
         disabled
         aria-disabled="true"
         aria-describedby={hintId}
-        aria-label={`${children} (view-only)`}
+        aria-label={`${children} (View-only)`}
       >
         {children}
       </Btn>
@@ -379,7 +407,7 @@ const RunScreeningLocked = ({ variant = 'primary', size, children = 'Run screeni
   );
 };
 
-const RunScreeningBtn = ({ canEdit, onClick, variant = 'primary', size, children = 'Run screening', compact = false, ...rest }) => (
+const RunScreeningBtn = ({ canEdit, onClick, variant = 'primary', size, children = CTA.runScreening, compact = false, ...rest }) => (
   canEdit ? (
     <Btn variant={variant} size={size} icon="play" onClick={onClick} {...rest}>{children}</Btn>
   ) : (
@@ -389,7 +417,7 @@ const RunScreeningBtn = ({ canEdit, onClick, variant = 'primary', size, children
 
 const PageEmpty = ({
   icon = 'history',
-  title = 'Nothing here yet',
+  title = 'Nothing Here Yet',
   description,
   actionLabel,
   onAction,
@@ -416,7 +444,7 @@ const PageEmpty = ({
               disabled
               aria-disabled="true"
               aria-describedby={hintId}
-              aria-label={`${actionLabel} (view-only)`}
+              aria-label={`${actionLabel} (View-only)`}
             >
               {actionLabel}
             </Btn>

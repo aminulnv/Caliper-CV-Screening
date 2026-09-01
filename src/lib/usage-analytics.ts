@@ -25,6 +25,42 @@ export interface UsageEventRecord {
   run_id?: string | null
 }
 
+export interface UsageEventFeatureGroup {
+  feature: string
+  events: UsageEventRecord[]
+  totalUsd: number
+  latestAt: string
+}
+
+/** Newest-first feature buckets for expandable live/statement lists. */
+export function groupUsageEventsByFeature(
+  events: UsageEventRecord[] | null | undefined,
+  options?: { limit?: number },
+): UsageEventFeatureGroup[] {
+  const newest = [...(events ?? [])]
+    .filter((event) => !Number.isNaN(new Date(event.created_at).getTime()))
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+
+  const capped = options?.limit != null ? newest.slice(0, options.limit) : newest
+  const byFeature = new Map<string, UsageEventRecord[]>()
+  for (const event of capped) {
+    const list = byFeature.get(event.feature)
+    if (list) list.push(event)
+    else byFeature.set(event.feature, [event])
+  }
+
+  return [...byFeature.entries()]
+    .map(([feature, featureEvents]) => {
+      const totalUsd = featureEvents.reduce((sum, event) => sum + Number(event.cost_usd || 0), 0)
+      const latestAt = featureEvents.reduce(
+        (latest, event) => (event.created_at > latest ? event.created_at : latest),
+        featureEvents[0].created_at,
+      )
+      return { feature, events: featureEvents, totalUsd, latestAt }
+    })
+    .sort((a, b) => new Date(b.latestAt).getTime() - new Date(a.latestAt).getTime())
+}
+
 export type TrendDirection = 'up' | 'down' | 'flat'
 
 export interface MetricDelta {

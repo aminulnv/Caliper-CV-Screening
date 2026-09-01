@@ -50,13 +50,13 @@ export function toneForGroup(group: ActivityGroup | 'all'): string {
 
 /** Plural nouns used to describe a run of same-kind events in a digest card. */
 const KIND_NOUNS: Record<ActivityKind, [string, string]> = {
-  run: ['screening run', 'screening runs'],
-  criteria: ['criteria change', 'criteria changes'],
-  candidate: ['candidate decision', 'candidate decisions'],
-  override: ['override', 'overrides'],
-  sync: ['Recruitee sync', 'Recruitee syncs'],
-  job: ['job update', 'job updates'],
-  other: ['other event', 'other events'],
+  run: ['Screening Run', 'Screening Runs'],
+  criteria: ['Criteria Change', 'Criteria Changes'],
+  candidate: ['Candidate Decision', 'Candidate Decisions'],
+  override: ['Override', 'Overrides'],
+  sync: ['Recruitee Sync', 'Recruitee Syncs'],
+  job: ['Job Update', 'Job Updates'],
+  other: ['Other Event', 'Other Events'],
 }
 
 function nounFor(kind: ActivityKind, count: number): string {
@@ -271,7 +271,7 @@ export function buildDigest(entries: JobAuditEntry[]): ActivityDigestCard[] {
     return {
       key: `${key}-${first?.id ?? 'empty'}`,
       jobId: key === WORKSPACE_KEY ? null : key,
-      title: key === WORKSPACE_KEY ? 'Workspace & settings' : (first?.jobName || 'Untitled job'),
+      title: key === WORKSPACE_KEY ? 'Workspace & Settings' : (first?.jobName || 'Untitled Job'),
       summary,
       entries: grouped,
       latestClock: clockOf(first),
@@ -304,8 +304,8 @@ export function formatRelativeClock(
   const at = new Date(entry.tsIso)
   if (Number.isNaN(at.getTime())) return clockOf(entry)
   const deltaSec = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 1000))
-  if (deltaSec < 45) return 'just now'
-  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)}m ago`
-  if (deltaSec < 86400) return `${Math.floor(deltaSec / 3600)}h ago`
+  if (deltaSec < 45) return 'Just Now'
+  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)}m Ago`
+  if (deltaSec < 86400) return `${Math.floor(deltaSec / 3600)}h Ago`
   return clockOf(entry)
 }

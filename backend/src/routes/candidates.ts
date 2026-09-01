@@ -114,7 +114,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
         AND sr.workspace_id = ${req.workspaceId}
         AND ${screeningRunAccessible(req.userId)}
     `;
-    if (!candidate) return reply.status(404).send({ error: 'Candidate not found' });
+    if (!candidate) return reply.status(404).send({ error: 'Candidate Not Found' });
 
     const evaluations = await sql`
       SELECT ce.id, ce.criterion_id, ce.met, ce.confidence, ce.quote, ce.inferred, ce.notes,
@@ -157,7 +157,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
         AND sr.workspace_id = ${req.workspaceId}
         AND ${screeningRunAccessible(req.userId)}
     `;
-    if (!row) return reply.status(404).send({ error: 'Candidate not found' });
+    if (!row) return reply.status(404).send({ error: 'Candidate Not Found' });
 
     const storagePath = (row.cvStoragePath ?? row.cv_storage_path) as string | null;
     const recruiteeId = (row.recruiteeApplicantId ?? row.recruitee_applicant_id) as string | null;
@@ -183,7 +183,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: message });
       }
     } else {
-      return reply.status(404).send({ error: 'No CV available for this candidate' });
+      return reply.status(404).send({ error: 'No CV Available for This Candidate' });
     }
 
     const safeName = filename.replace(/[^\w\s.-]/g, '').trim() || 'cv.pdf';
@@ -201,7 +201,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
       JOIN screening_runs sr ON rc.run_id = sr.id
       WHERE rc.id = ${req.params.id} AND sr.workspace_id = ${req.workspaceId}
     `;
-    if (!current) return reply.status(404).send({ error: 'Candidate not found' });
+    if (!current) return reply.status(404).send({ error: 'Candidate Not Found' });
 
     const ownerId = (current.ownerId ?? current.owner_id) as string;
     const runId = (current.runId ?? current.run_id) as string;
@@ -271,7 +271,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { met, override_note } = req.body;
       if (typeof met !== 'boolean') {
-        return reply.status(400).send({ error: 'met (boolean) is required' });
+        return reply.status(400).send({ error: 'Met (Boolean) Is Required' });
       }
 
       const [evalRow] = await sql`
@@ -286,7 +286,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
           AND sr.workspace_id = ${req.workspaceId}
           AND ${screeningRunAccessible(req.userId)}
       `;
-      if (!evalRow) return reply.status(404).send({ error: 'Evaluation not found' });
+      if (!evalRow) return reply.status(404).send({ error: 'Evaluation Not Found' });
 
       const aiMet = (evalRow.aiMet ?? evalRow.ai_met) as boolean | null;
       const preservedAiMet = aiMet ?? (evalRow.met as boolean | null);
@@ -347,7 +347,7 @@ export async function candidatesRoutes(app: FastifyInstance) {
           AND sr.workspace_id = ${req.workspaceId}
           AND ${screeningRunAccessible(req.userId)}
       `;
-      if (!evalRow) return reply.status(404).send({ error: 'Evaluation not found' });
+      if (!evalRow) return reply.status(404).send({ error: 'Evaluation Not Found' });
 
       await sql`
         UPDATE candidate_evaluations

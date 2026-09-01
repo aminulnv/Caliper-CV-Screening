@@ -59,6 +59,70 @@ export function parseTitleAtCompany(text: string): { role?: string; company?: st
   };
 }
 
+/** Parse "Role — Company | XING" style headlines from search snippets. */
+export function parseTitleDashCompany(text: string | undefined): { role?: string; company?: string } {
+  if (!text?.trim()) return {};
+  const cleaned = text
+    .trim()
+    .replace(/\s*[|·]\s*(LinkedIn|XING|Indeed|Wellfound|GitHub).*$/i, '')
+    .trim();
+  const dashMatch = cleaned.match(/^(.{3,90}?)\s[—–-]\s(.{2,65})$/);
+  if (!dashMatch) return {};
+  return {
+    role: sanitizeRoleTitle(dashMatch[1].trim()),
+    company: sanitizeCompany(dashMatch[2].trim()),
+  };
+}
+
+export function resolveProfileDisplayFields(profile: {
+  title?: string | null;
+  company?: string | null;
+  headline?: string | null;
+  profileSummary?: string | null;
+}): { title: string | null; company: string | null; summaryLen: number } {
+  const summary = profile.profileSummary?.trim() ?? '';
+  const headline = profile.headline?.trim() ?? null;
+  const rawTitle = profile.title?.trim() ?? null;
+  const rawCompany = profile.company?.trim() ?? null;
+
+  const sources = [
+    { role: rawTitle ?? undefined, company: rawCompany ?? undefined, score: 40 },
+    headline ? { ...parseTitleDashCompany(headline), score: 90 } : { score: 0 },
+    rawTitle ? { ...parseTitleDashCompany(rawTitle), score: 85 } : { score: 0 },
+    rawTitle?.includes(' at ') ? { ...parseTitleAtCompany(rawTitle), score: 80 } : { score: 0 },
+    headline?.includes(' at ') ? { ...parseTitleAtCompany(headline), score: 75 } : { score: 0 },
+    { ...extractRoleCompanyFromText(summary), score: 70 },
+  ];
+
+  const merged = mergeRoleCompany(...sources.filter((s) => s.score > 0));
+  const title =
+    sanitizeRoleTitle(merged.role) ??
+    sanitizeRoleTitle(rawTitle ?? undefined) ??
+    sanitizeRoleTitle(headline ?? undefined) ??
+    null;
+  const company =
+    sanitizeCompany(merged.company) ??
+    sanitizeCompany(rawCompany ?? undefined) ??
+    null;
+
+  return { title, company, summaryLen: summary.length };
+}
+
+export function isProfileComplete(profile: {
+  title?: string | null;
+  company?: string | null;
+  headline?: string | null;
+  profileSummary?: string | null;
+  alignmentRationale?: string | null;
+}): boolean {
+  const { title, company, summaryLen } = resolveProfileDisplayFields(profile);
+  const hasRationale = Boolean(profile.alignmentRationale?.trim());
+
+  if (title && (summaryLen >= 80 || hasRationale)) return true;
+  if (summaryLen >= 160) return true;
+  return Boolean(title && company && summaryLen >= 80);
+}
+
 /** Collect role/company candidates from Exa/LinkedIn highlight blobs; prefer (Current) roles. */
 export function extractRoleCompanyFromText(text: string): { role?: string; company?: string } {
   const cleaned = cleanHighlightText(text);

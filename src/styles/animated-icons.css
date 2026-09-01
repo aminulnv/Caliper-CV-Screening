@@ -1,0 +1,433 @@
+/**
+ * Icons8 / Lordicon-style animated icons for Caliper.
+ * Thin strokes, always-on brand accent on the live path, hover signature motion.
+ */
+
+:root {
+  --icon-accent: var(--brand-primary);
+}
+
+.ui-icon {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.ui-icon svg {
+  display: block;
+  overflow: visible;
+}
+
+.ui-icon--live {
+  color: inherit;
+}
+
+.ui-icon--live svg {
+  transition: color 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ui-icon--live svg :is(path, circle, line, polyline, polygon, rect, ellipse) {
+  transition: stroke 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    fill 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    stroke-dashoffset 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Icons8 dual-tone: accent the trailing stroke at rest */
+.ui-icon--live svg :is(path, circle, line, polyline, polygon):last-of-type {
+  stroke: var(--icon-accent);
+}
+
+.ui-icon--live:hover svg :is(path, circle, line, polyline, polygon):last-of-type,
+:is(button, a, [role='button'], [data-icon-host], .nav-item, .sidebar-link, .shell-nav__link, .ui-btn, .ui-icon-btn, .shell-icon-btn):hover
+  .ui-icon--live
+  svg
+  :is(path, circle, line, polyline, polygon):last-of-type,
+:is(button, a, [role='button'], [data-icon-host], .shell-nav__link, .ui-btn, .ui-icon-btn, .shell-icon-btn):focus-visible
+  .ui-icon--live
+  svg
+  :is(path, circle, line, polyline, polygon):last-of-type {
+  stroke: var(--icon-accent);
+  filter: brightness(1.12);
+}
+
+/* Soft idle life (very subtle) */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-icon--live svg :is(path, circle, line, polyline, polygon):last-of-type {
+    animation: ui-icon-accent-breathe 2.8s ease-in-out infinite;
+  }
+
+  :is(button, a, [role='button'], .shell-nav__link, .ui-btn, .ui-icon-btn, .shell-icon-btn):hover
+    .ui-icon--live
+    svg
+    :is(path, circle, line, polyline, polygon):last-of-type {
+    animation: none;
+  }
+}
+
+@keyframes ui-icon-accent-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Draw-on sweep on hover */
+@keyframes ui-icon-draw {
+  from {
+    stroke-dashoffset: 56;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ui-icon--live:hover svg :is(path, line, polyline),
+:is(button, a, [role='button'], [data-icon-host], .shell-nav__link, .ui-btn, .ui-icon-btn, .shell-icon-btn):hover
+  .ui-icon--live
+  svg
+  :is(path, line, polyline) {
+  stroke-dasharray: 56;
+  animation: ui-icon-draw 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ── Signature motions ──────────────────────────────────────────────── */
+
+@keyframes ui-icon-bell {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-14deg);
+  }
+  30% {
+    transform: rotate(12deg);
+  }
+  45% {
+    transform: rotate(-8deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+}
+
+/* Same shake as hover, with idle time so unread doesn’t thrash the icon. */
+@keyframes ui-icon-bell-attention {
+  0%,
+  25%,
+  100% {
+    transform: rotate(0deg);
+  }
+  3.75% {
+    transform: rotate(-14deg);
+  }
+  7.5% {
+    transform: rotate(12deg);
+  }
+  11.25% {
+    transform: rotate(-8deg);
+  }
+  15% {
+    transform: rotate(5deg);
+  }
+  18.75% {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes ui-icon-spark {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.18) rotate(12deg);
+  }
+  70% {
+    transform: scale(0.96) rotate(-6deg);
+  }
+}
+
+@keyframes ui-icon-bounce-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-2.5px);
+  }
+  70% {
+    transform: translateY(1px);
+  }
+}
+
+@keyframes ui-icon-nudge {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+  }
+  40% {
+    transform: translateX(1.5px) scale(1.1);
+  }
+  70% {
+    transform: translateX(-0.5px) scale(1.03);
+  }
+}
+
+@keyframes ui-icon-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes ui-icon-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes ui-icon-spin-soft {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes ui-icon-slide-right {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+
+@keyframes ui-icon-slide-down {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2.5px);
+  }
+}
+
+@keyframes ui-icon-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22);
+  }
+  65% {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes ui-icon-chart {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-1px) scaleY(1.08);
+  }
+  70% {
+    transform: translateY(0.5px) scaleY(0.97);
+  }
+}
+
+.ui-hover-host:is(button, a, [role='button'], .shell-nav__link, .ui-btn, .ui-icon-btn, .shell-icon-btn, .nav-item, .sidebar-link) {
+  /* marker for readability in selectors below */
+}
+
+.ui-icon--live.ui-icon--bell:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-icon-btn, .shell-nav__link):hover .ui-icon--bell svg {
+  animation: ui-icon-bell 0.7s ease;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell-icon-btn.has-unread .ui-icon--bell svg {
+    animation: ui-icon-bell-attention 2.8s ease infinite;
+    transform-origin: top center;
+  }
+
+  .shell-icon-btn.has-unread:hover .ui-icon--bell svg {
+    animation: ui-icon-bell 0.7s ease;
+  }
+}
+
+.ui-icon--live.ui-icon--sparkle:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--sparkle svg {
+  animation: ui-icon-spark 0.55s ease;
+}
+
+.ui-icon--live.ui-icon--download:hover svg,
+.ui-icon--live.ui-icon--upload:hover svg,
+.ui-icon--live.ui-icon--archive:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--download svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--upload svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--archive svg {
+  animation: ui-icon-bounce-y 0.5s ease;
+}
+
+.ui-icon--live.ui-icon--search:hover svg,
+.ui-icon--live.ui-icon--filter:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-icon-btn):hover .ui-icon--search svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--filter svg {
+  animation: ui-icon-nudge 0.45s ease;
+}
+
+.ui-icon--live.ui-icon--trash:hover svg,
+.ui-icon--live.ui-icon--ban:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--trash svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--ban svg {
+  animation: ui-icon-shake 0.45s ease;
+}
+
+.ui-icon--live.ui-icon--alert:hover svg,
+.ui-icon--live.ui-icon--info:hover svg,
+.ui-icon--live.ui-icon--flag:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--alert svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--info svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--flag svg {
+  animation: ui-icon-pulse 0.5s ease;
+}
+
+.ui-icon--live.ui-icon--sliders:hover svg,
+.ui-icon--live.ui-icon--sort:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--sliders svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--sort svg {
+  animation: ui-icon-spin-soft 0.45s ease;
+}
+
+.ui-icon--live.ui-icon--chevron-right:hover svg,
+.ui-icon--live.ui-icon--external:hover svg,
+.ui-icon--live.ui-icon--share:hover svg,
+.ui-icon--live.ui-icon--play:hover svg,
+:is(button, a, [role='button'], [data-icon-host], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--chevron-right svg,
+:is(button, a, [role='button'], [data-icon-host], .ui-btn, .ui-icon-btn):hover .ui-icon--external svg,
+:is(button, a, [role='button'], [data-icon-host], .ui-btn, .ui-icon-btn):hover .ui-icon--share svg,
+:is(button, a, [role='button'], [data-icon-host], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--play svg {
+  animation: ui-icon-slide-right 0.4s ease;
+}
+
+.ui-icon--live.ui-icon--chevron-down:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-icon-btn):hover .ui-icon--chevron-down svg {
+  animation: ui-icon-slide-down 0.4s ease;
+}
+
+.ui-icon--live.ui-icon--check:hover svg,
+.ui-icon--live.ui-icon--plus:hover svg,
+.ui-icon--live.ui-icon--thumb-up:hover svg,
+.ui-icon--live.ui-icon--thumb-down:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--check svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--plus svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--thumb-up svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--thumb-down svg {
+  animation: ui-icon-pop 0.45s ease;
+}
+
+.ui-icon--live.ui-icon--generic:hover svg,
+.ui-icon--live.ui-icon--users:hover svg,
+.ui-icon--live.ui-icon--bot:hover svg,
+.ui-icon--live.ui-icon--briefcase:hover svg,
+.ui-icon--live.ui-icon--home:hover svg,
+.ui-icon--live.ui-icon--shield:hover svg,
+.ui-icon--live.ui-icon--lock:hover svg,
+.ui-icon--live.ui-icon--eye:hover svg,
+.ui-icon--live.ui-icon--history:hover svg,
+.ui-icon--live.ui-icon--database:hover svg,
+.ui-icon--live.ui-icon--webhook:hover svg,
+.ui-icon--live.ui-icon--layers:hover svg,
+.ui-icon--live.ui-icon--grid:hover svg,
+.ui-icon--live.ui-icon--list:hover svg,
+.ui-icon--live.ui-icon--columns:hover svg,
+.ui-icon--live.ui-icon--file:hover svg,
+.ui-icon--live.ui-icon--doc:hover svg,
+.ui-icon--live.ui-icon--edit:hover svg,
+.ui-icon--live.ui-icon--copy:hover svg,
+.ui-icon--live.ui-icon--map-pin:hover svg,
+.ui-icon--live.ui-icon--chart:hover svg,
+.ui-icon--live.ui-icon--panel:hover svg,
+:is(button, a, [role='button'], [data-icon-host], .ui-btn, .ui-icon-btn, .shell-nav__link, .shell-icon-btn):hover
+  .ui-icon--live:is(
+    .ui-icon--generic,
+    .ui-icon--users,
+    .ui-icon--bot,
+    .ui-icon--briefcase,
+    .ui-icon--home,
+    .ui-icon--shield,
+    .ui-icon--lock,
+    .ui-icon--eye,
+    .ui-icon--history,
+    .ui-icon--database,
+    .ui-icon--webhook,
+    .ui-icon--layers,
+    .ui-icon--grid,
+    .ui-icon--list,
+    .ui-icon--columns,
+    .ui-icon--file,
+    .ui-icon--doc,
+    .ui-icon--edit,
+    .ui-icon--copy,
+    .ui-icon--map-pin,
+    .ui-icon--chart,
+    .ui-icon--panel
+  )
+  svg {
+  animation: ui-icon-pulse 0.45s ease;
+}
+
+.ui-icon--live.ui-icon--clock:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn):hover .ui-icon--clock svg {
+  animation: ui-icon-spin-soft 0.55s ease;
+}
+
+.ui-icon--live.ui-icon--activity:hover svg,
+:is(button, a, [role='button'], .ui-btn, .ui-icon-btn, .shell-nav__link):hover .ui-icon--activity svg {
+  animation: ui-icon-pulse 0.5s ease;
+}
+
+.ui-icon--live.ui-icon--chart:hover svg,
+:is(button, a, [role='button'], .shell-nav__link):hover .ui-icon--chart svg {
+  animation: ui-icon-chart 0.5s ease;
+  transform-origin: bottom center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-icon--live svg,
+  .ui-icon--live svg :is(path, circle, line, polyline, polygon, rect, ellipse) {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -55,17 +55,17 @@ export function pickRunnableModel(
   const parts: string[] = [];
   if (wantsClaude && !keys.anthropic) {
     parts.push(
-      'add an Anthropic API key in Settings (for Claude), or switch this job to GPT-4o and enable it under allowed models',
+      'Add an Anthropic API Key in Settings (for Claude), or Switch This Job to GPT-4o and Enable It Under Allowed Models',
     );
   }
   if (wantsOpenai && !keys.openai) {
-    parts.push('add an OpenAI API key in Settings (for GPT models)');
+    parts.push('Add an OpenAI API Key in Settings (for GPT Models)');
   }
   const hint =
     parts.length > 0
       ? parts.join('; ')
-      : 'configure an AI provider API key in Settings → AI provider';
-  throw new Error(`AI screening is not configured: ${hint}.`);
+      : 'Configure an AI Provider API Key in Settings → AI Provider';
+  throw new Error(`AI Screening Is Not Configured: ${hint}.`);
 }
 
 export function mapCriterionRows(rows: Record<string, unknown>[]) {

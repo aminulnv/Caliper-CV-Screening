@@ -27,13 +27,13 @@ describe('formatRelativeClock', () => {
   it('returns just now for recent timestamps', () => {
     const now = new Date('2026-08-17T12:00:00Z')
     const e = entry({ tsIso: '2026-08-17T11:59:30Z' })
-    expect(formatRelativeClock(e, now)).toBe('just now')
+    expect(formatRelativeClock(e, now)).toBe('Just Now')
   })
 
   it('returns minutes ago within an hour', () => {
     const now = new Date('2026-08-17T12:00:00Z')
     const e = entry({ tsIso: '2026-08-17T11:45:00Z' })
-    expect(formatRelativeClock(e, now)).toBe('15m ago')
+    expect(formatRelativeClock(e, now)).toBe('15m Ago')
   })
 })
 

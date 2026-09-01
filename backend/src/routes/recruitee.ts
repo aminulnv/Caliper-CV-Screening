@@ -24,7 +24,7 @@ export async function recruiteeRoutes(app: FastifyInstance) {
         if (message.includes('not configured')) {
           return reply.status(400).send({ error: message });
         }
-        return reply.status(400).send({ error: `Recruitee sync failed: ${message}` });
+        return reply.status(400).send({ error: `Recruitee Sync Failed: ${message}` });
       }
     },
   );
@@ -32,7 +32,7 @@ export async function recruiteeRoutes(app: FastifyInstance) {
   // GET /recruitee/jobs
   app.get('/recruitee/jobs', { preHandler: requireRole('recruiter') }, async (req, reply) => {
     const creds = await getRecruiteeCredentials(req.workspaceId).catch(() => null);
-    if (!creds) return reply.status(400).send({ error: 'Recruitee not configured' });
+    if (!creds) return reply.status(400).send({ error: 'Recruitee Not Configured' });
 
     const jobs = await fetchRecruiteeJobs(creds.baseUrl, creds.apiKey);
     return jobs;
@@ -44,10 +44,16 @@ export async function recruiteeRoutes(app: FastifyInstance) {
     { preHandler: requireRole('viewer') },
     async (req, reply) => {
       const creds = await getRecruiteeCredentials(req.workspaceId).catch(() => null);
-      if (!creds) return reply.status(400).send({ error: 'Recruitee not configured' });
+      if (!creds) return reply.status(400).send({ error: 'Recruitee Not Configured' });
 
-      const applicants = await fetchRecruiteeApplicants(creds.baseUrl, creds.apiKey, req.params.jobId);
-      return applicants;
+      try {
+        const applicants = await fetchRecruiteeApplicants(creds.baseUrl, creds.apiKey, req.params.jobId);
+        return applicants;
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Failed to load applicants from Recruitee';
+        req.log.warn({ err: e, jobId: req.params.jobId }, 'Recruitee applicants fetch failed');
+        return reply.status(502).send({ error: message });
+      }
     },
   );
 
@@ -56,7 +62,7 @@ export async function recruiteeRoutes(app: FastifyInstance) {
     { preHandler: requireRole('viewer') },
     async (req, reply) => {
       const creds = await getRecruiteeCredentials(req.workspaceId).catch(() => null);
-      if (!creds) return reply.status(400).send({ error: 'Recruitee not configured' });
+      if (!creds) return reply.status(400).send({ error: 'Recruitee Not Configured' });
 
       try {
         const { buffer, filename } = await fetchRecruiteeCandidateCv(

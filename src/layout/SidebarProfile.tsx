@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { AnimatedLucide } from '@/components/AnimatedLucide'
 import { SIDEBAR_LABEL_SPRING, useSidebarExpand, useSidebarOverlayLock } from './SidebarExpandContext'
 
 export interface SidebarAccount {
@@ -71,7 +72,7 @@ export function SidebarProfile({
         type="button"
         className="shell-profile-trigger shell-profile-trigger--sidebar"
         onClick={() => setOpen((isOpen) => !isOpen)}
-        aria-label="Account menu"
+        aria-label="Account Menu"
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -104,7 +105,9 @@ export function SidebarProfile({
           </motion.span>
         )}
         {showMeta && (
-          <ChevronDown
+          <AnimatedLucide
+            icon={ChevronDown}
+            motionKey="chevron-down"
             size={12}
             strokeWidth={2}
             className="shell-profile-trigger__chevron"
@@ -117,7 +120,7 @@ export function SidebarProfile({
         <div
           className="shell-dropdown shell-dropdown--profile shell-dropdown--sidebar"
           role="menu"
-          aria-label="Profile menu"
+          aria-label="Profile Menu"
         >
           <div className="shell-dropdown__head">
             <div className="shell-dropdown__title" title={userName ?? undefined}>
@@ -135,7 +138,7 @@ export function SidebarProfile({
             onClick={() => goTo('/profile')}
             role="menuitem"
           >
-            <User size={14} color="var(--muted)" strokeWidth={2} />
+            <AnimatedLucide icon={User} motionKey="users" size={14} strokeWidth={1.5} />
             Profile
           </button>
           {showSettingsLink && (
@@ -145,7 +148,7 @@ export function SidebarProfile({
               onClick={() => goTo('/settings')}
               role="menuitem"
             >
-              <Settings size={14} color="var(--muted)" strokeWidth={2} />
+              <AnimatedLucide icon={Settings} motionKey="sliders" size={14} strokeWidth={1.5} />
               Settings
             </button>
           )}
@@ -159,8 +162,8 @@ export function SidebarProfile({
             }}
             role="menuitem"
           >
-            <LogOut size={14} strokeWidth={2} />
-            Sign out
+            <AnimatedLucide icon={LogOut} motionKey="external" size={14} strokeWidth={1.5} />
+            Sign Out
           </button>
         </div>
       )}
@@ -172,9 +175,9 @@ export function SidebarProfile({
           setShowSignOutConfirm(false)
           onSignOut?.()
         }}
-        title="Sign out?"
-        message="Are you sure you want to sign out?"
-        confirmLabel="Sign out"
+        title="Sign Out?"
+        message="Are You Sure You Want to Sign Out?"
+        confirmLabel="Sign Out"
         cancelLabel="Cancel"
         variant="danger"
       />

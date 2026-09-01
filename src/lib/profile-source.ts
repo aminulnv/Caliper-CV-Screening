@@ -58,7 +58,7 @@ export function profileSourceLabel(
 
 export function openProfileCta(source?: string | null, url?: string | null): string {
   const label = profileSourceLabel(source, url)
-  return label === 'Profile' ? 'Open profile' : `Open ${label}`
+  return label === 'Profile' ? 'Open Profile' : `Open ${label}`
 }
 
 /** Visible origin for Talent leads, e.g. "Found on LinkedIn". */

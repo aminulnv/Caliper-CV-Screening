@@ -231,7 +231,7 @@ export function CinematicHero({
                 {brandName}
               </h2>
               <p className="text-blue-100/60 text-sm md:text-base max-w-md leading-relaxed">
-                Building world-class tools for traders worldwide.
+                Building World-Class Tools for Traders Worldwide.
               </p>
             </div>
           </div>

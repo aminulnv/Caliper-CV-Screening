@@ -309,14 +309,51 @@
   transition: background var(--motion-fast), color var(--motion-fast);
 }
 
-/* ─── Table rows ────────────────────────────────────────────── */
+/* ─── Zoom hover (interactive cards + clickable rows) ───────── */
+.ui-zoom-hover,
+.jobs-list-card,
+.runs-list-card,
+.runs-hub-card--openable,
+.cand-card,
+.activity-card,
 .tbl tbody tr.is-clickable,
-.jobs-table tbody tr.is-clickable {
-  transition: background var(--motion-fast), box-shadow var(--motion-fast);
+.jobs-table tbody tr,
+.cal-table tbody tr.is-clickable {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.ui-zoom-hover:hover,
+.jobs-list-card:hover,
+.runs-list-card:hover,
+.runs-hub-card--openable:hover,
+.cand-card:hover,
+.activity-card:hover,
+.tbl tbody tr.is-clickable:hover,
+.jobs-table tbody tr:hover,
+.cal-table tbody tr.is-clickable:hover {
+  transform: scale(1.015);
+}
+
+.ui-zoom-hover:active,
+.jobs-list-card:active,
+.runs-list-card:active,
+.runs-hub-card--openable:active,
+.cand-card:active,
+.activity-card:active,
+.tbl tbody tr.is-clickable:active,
+.jobs-table tbody tr:active,
+.cal-table tbody tr.is-clickable:active {
+  transform: scale(0.99);
 }
 
 .tbl tbody tr.is-clickable:active,
-.jobs-table tbody tr.is-clickable:active {
+.jobs-table tbody tr.is-clickable:active,
+.jobs-table tbody tr:active,
+.cal-table tbody tr.is-clickable:active {
   background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
 }
 
@@ -327,6 +364,27 @@
 
 /* ─── Accessibility ─────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  .ui-zoom-hover:hover,
+  .ui-zoom-hover:active,
+  .jobs-list-card:hover,
+  .runs-list-card:hover,
+  .runs-hub-card--openable:hover,
+  .cand-card:hover,
+  .activity-card:hover,
+  .tbl tbody tr.is-clickable:hover,
+  .jobs-table tbody tr:hover,
+  .cal-table tbody tr.is-clickable:hover,
+  .jobs-list-card:active,
+  .runs-list-card:active,
+  .runs-hub-card--openable:active,
+  .cand-card:active,
+  .activity-card:active,
+  .tbl tbody tr.is-clickable:active,
+  .jobs-table tbody tr:active,
+  .cal-table tbody tr.is-clickable:active {
+    transform: none;
+  }
+
   .page,
   .page > .page-header,
   .page > .page__head,

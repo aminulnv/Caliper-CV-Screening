@@ -13,7 +13,7 @@ function entry(overrides: Partial<JobAuditEntry> & { id: string }): JobAuditEntr
     actorId: null,
     avatarUrl: null,
     msg: 'Started screening',
-    reason: '—',
+    reason: '-',
     warned: false,
     kind: 'run',
     runId: null,

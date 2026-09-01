@@ -3,13 +3,13 @@ export function formatJoined(iso) {
   try {
     return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   } catch {
-    return '—';
+    return '-';
   }
 }
 
 export function formatUsd(amount) {
   const n = Number(amount);
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '-';
   if (n < 0.01) return `$${n.toFixed(4)}`;
   if (n < 1) return `$${n.toFixed(3)}`;
   return `$${n.toFixed(2)}`;
@@ -55,9 +55,9 @@ export function computeTeamKpis(members) {
 }
 
 export const SETTINGS_SECTIONS = [
-  { id: 'ai-provider', label: 'AI provider', icon: 'sparkle' },
+  { id: 'ai-provider', label: 'AI Provider', icon: 'sparkle' },
   { id: 'screening', label: 'Screening', icon: 'sliders' },
-  { id: 'team', label: 'Team & credits', icon: 'users' },
+  { id: 'team', label: 'Team and Credits', icon: 'users' },
   { id: 'integrations', label: 'Integrations', icon: 'database' },
-  { id: 'retention', label: 'Data retention', icon: 'history' },
+  { id: 'retention', label: 'Data Retention', icon: 'history' },
 ];

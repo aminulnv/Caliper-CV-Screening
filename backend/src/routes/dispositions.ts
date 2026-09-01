@@ -39,7 +39,7 @@ export async function dispositionsRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { disposition } = req.body;
       if (!disposition || !DISPOSITION_VALUES.includes(disposition)) {
-        return reply.status(400).send({ error: 'disposition is required (shortlist, hold, reject, advanced)' });
+        return reply.status(400).send({ error: 'Disposition Is Required (Shortlist, Hold, Reject, Advanced)' });
       }
 
       const ctx = await getRunCandidateContext(
@@ -48,7 +48,7 @@ export async function dispositionsRoutes(app: FastifyInstance) {
         req.workspaceId,
         req.userId,
       );
-      if (!ctx) return reply.status(404).send({ error: 'Candidate not found' });
+      if (!ctx) return reply.status(404).send({ error: 'Candidate Not Found' });
 
       const result = await setCandidateDisposition(
         req.params.runId,
@@ -106,13 +106,13 @@ export async function dispositionsRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { disposition, candidate_ids: candidateIds } = req.body;
       if (!disposition || !DISPOSITION_VALUES.includes(disposition)) {
-        return reply.status(400).send({ error: 'disposition is required (shortlist, hold, reject, advanced)' });
+        return reply.status(400).send({ error: 'Disposition Is Required (Shortlist, Hold, Reject, Advanced)' });
       }
       if (!Array.isArray(candidateIds) || candidateIds.length === 0) {
-        return reply.status(400).send({ error: 'candidate_ids must be a non-empty array' });
+        return reply.status(400).send({ error: 'Candidate IDs Must Be a Non-Empty Array' });
       }
       if (candidateIds.length > 100) {
-        return reply.status(400).send({ error: 'Too many candidates (max 100)' });
+        return reply.status(400).send({ error: 'Too Many Candidates (Max 100)' });
       }
 
       const uniqueIds = [...new Set(candidateIds.map(String))];
@@ -128,7 +128,7 @@ export async function dispositionsRoutes(app: FastifyInstance) {
           req.userId,
         );
         if (!ctx) {
-          errors.push({ candidate_id: candidateId, error: 'Candidate not found' });
+          errors.push({ candidate_id: candidateId, error: 'Candidate Not Found' });
           continue;
         }
 
@@ -202,7 +202,7 @@ export async function dispositionsRoutes(app: FastifyInstance) {
         req.workspaceId,
         req.userId,
       );
-      if (!ctx) return reply.status(404).send({ error: 'Candidate not found' });
+      if (!ctx) return reply.status(404).send({ error: 'Candidate Not Found' });
 
       const result = await pushCandidateDispositionToRecruitee(
         req.params.runId,

@@ -20,10 +20,10 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
   }
 
   return (
-    <div className="pro-kpi" role="group" aria-label="Jobs overview">
+    <div className="pro-kpi" role="group" aria-label="Jobs Overview">
       <div className="pro-kpi__cell">
         <div className="pro-kpi__top">
-          <div className="pro-kpi__label">Open roles</div>
+          <div className="pro-kpi__label">Open Roles</div>
           <span className="pro-kpi__icon" aria-hidden>
             <Briefcase size={16} strokeWidth={1.75} />
           </span>
@@ -46,20 +46,20 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
         </div>
         <div className="pro-kpi__value">{totalApplicants.toLocaleString()}</div>
         <div className="pro-kpi__foot">
-          <div className="pro-kpi__hint">Across Recruitee roles</div>
+          <div className="pro-kpi__hint">Across Recruitee Roles</div>
         </div>
       </div>
 
       <div className="pro-kpi__cell">
         <div className="pro-kpi__top">
-          <div className="pro-kpi__label">Screening runs</div>
+          <div className="pro-kpi__label">Screening Runs</div>
           <span className="pro-kpi__icon" aria-hidden>
             <Play size={16} strokeWidth={1.75} />
           </span>
         </div>
         <div className="pro-kpi__value">{totalRuns.toLocaleString()}</div>
         <div className="pro-kpi__foot">
-          <div className="pro-kpi__hint">{lastRun ? `Last run ${lastRun}` : 'No runs yet'}</div>
+          <div className="pro-kpi__hint">{lastRun ? `Last Screening ${lastRun}` : 'No Screenings Yet'}</div>
         </div>
       </div>
 
@@ -71,7 +71,7 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
           aria-pressed={filteringMissing}
         >
           <div className="pro-kpi__top">
-            <div className="pro-kpi__label">Missing criteria</div>
+            <div className="pro-kpi__label">Missing Criteria</div>
             <span className="pro-kpi__icon" aria-hidden>
               <AlertTriangle size={16} strokeWidth={1.75} />
             </span>
@@ -92,14 +92,14 @@ export function JobsKpiStrip({ kpis, totalJobs = 0, lastRun, filter, onFilterCha
       ) : (
         <div className="pro-kpi__cell">
           <div className="pro-kpi__top">
-            <div className="pro-kpi__label">Missing criteria</div>
+            <div className="pro-kpi__label">Missing Criteria</div>
             <span className="pro-kpi__icon" aria-hidden>
               <AlertTriangle size={16} strokeWidth={1.75} />
             </span>
           </div>
           <div className="pro-kpi__value">{needsCriteria.toLocaleString()}</div>
           <div className="pro-kpi__foot">
-            <div className="pro-kpi__hint">All jobs ready to screen</div>
+            <div className="pro-kpi__hint">All Jobs Ready to Screen</div>
           </div>
         </div>
       )}

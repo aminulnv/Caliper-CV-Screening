@@ -104,7 +104,7 @@ export const DISPOSITION_LABELS = {
   shortlist: 'Shortlist',
   hold: 'Hold',
   reject: 'Reject',
-  advanced: 'Move to stage',
+  advanced: 'Move to Stage',
 };
 
 export function dispositionSuccessLabel(
@@ -114,16 +114,16 @@ export function dispositionSuccessLabel(
 ) {
   const who = candidateName ?? 'Candidate';
   if (body.requalify && body.target_stage_name) {
-    return `${who} re-qualified to ${body.target_stage_name}.`;
+    return `${who} Re-Qualified to ${body.target_stage_name}.`;
   }
   if (body.target_stage_name) {
-    return `${who} moved to ${body.target_stage_name}.`;
+    return `${who} Moved to ${body.target_stage_name}.`;
   }
   if (body.disposition === 'reject') {
-    return `${who} marked as ${useRecruiteePipeline ? 'disqualified' : 'rejected'}.`;
+    return `${who} Marked as ${useRecruiteePipeline ? 'Disqualified' : 'Rejected'}.`;
   }
   const label = DISPOSITION_LABELS[body.disposition] ?? body.disposition;
-  return `${who} marked as ${label}.`;
+  return `${who} Marked as ${label}.`;
 }
 
 export function patchCandidatesDisposition(candidates, candidateIds, body) {

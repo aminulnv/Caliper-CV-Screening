@@ -32,8 +32,8 @@ export function CompareMatrix({
     return (
       <div className="compare-matrix__empty muted">
         {differencesOnly
-          ? 'No criterion disagreements between these candidates.'
-          : 'No criteria to compare.'}
+          ? 'No Criterion Disagreements Between These Candidates.'
+          : 'No Criteria to Compare.'}
       </div>
     );
   }
@@ -53,7 +53,7 @@ export function CompareMatrix({
                     className="compare-matrix__candidate-hd"
                     onClick={() => onOpenCandidate?.(c.id)}
                   >
-                    <span className="compare-matrix__candidate-name">{c.name ?? '—'}</span>
+                    <span className="compare-matrix__candidate-name">{c.name ?? '-'}</span>
                     <span className="compare-matrix__candidate-meta muted">
                       {c.title}{c.location ? ` · ${c.location}` : ''}
                     </span>
@@ -69,7 +69,7 @@ export function CompareMatrix({
                     <div className="compare-matrix__candidate-badges">
                       <StatusBadge s={c.status}/>
                     </div>
-                    <span className="compare-matrix__open-hint muted">Open detail →</span>
+                    <span className="compare-matrix__open-hint muted">Open Detail →</span>
                   </button>
                 </th>
               );

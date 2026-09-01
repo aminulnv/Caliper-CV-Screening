@@ -1,7 +1,15 @@
 // @ts-nocheck
-// Page — Runs hub (all screening history)
+// Page: Processed CVs hub (screening history)
 import React from 'react'
-import { Btn, Icon, Segmented, RunStatusBadge, PageError, PageEmpty, Badge, KpiStrip, PageToolbar, PageToolbarSearch, DataTable, TableSkeleton, ListCardSkeleton } from '@/caliper/ui'
+import { Link } from 'react-router-dom'
+import {
+  Btn,
+  Icon,
+  RunStatusBadge,
+  PageError,
+  PageLoading,
+  Badge,
+} from '@/caliper/ui'
 import { api } from '@/services/api'
 import type { RunListItem, WorkspaceMember } from '@/services/api'
 import { RunAccessControl } from '@/caliper/components/RunAccessControl'
@@ -19,224 +27,268 @@ import {
 import { matchesTextQuery } from '@/lib/text-search'
 import { memberUserId, parseSharedUserIds, isRunSharedWithViewer } from '@/lib/run-share'
 
-const RUN_TABLE_SORT_KEYS = {
-  id: 'id',
-  job: 'job',
-  date: 'date',
-  cvs: 'cvs',
-  scoreRange: 'scoreRange',
-  duration: 'duration',
-  status: 'status',
-};
+const FILTERS = [
+  { value: 'all', label: 'All', icon: 'layers' },
+  { value: 'shared', label: 'Shared', icon: 'share' },
+  { value: 'completed', label: 'Completed', icon: 'check' },
+  { value: 'in_progress', label: 'Active', icon: 'play' },
+  { value: 'queued', label: 'Queued', icon: 'clock' },
+  { value: 'failed', label: 'Failed', icon: 'alert' },
+]
 
-function runSortValue(run, key) {
-  switch (key) {
-    case RUN_TABLE_SORT_KEYS.id:
-      return run.id?.toLowerCase() ?? '';
-    case RUN_TABLE_SORT_KEYS.job:
-      return (run.job_profiles?.name ?? run.job_id ?? run.jobId ?? '').toLowerCase();
-    case RUN_TABLE_SORT_KEYS.date:
-      return runDateSortKey(run);
-    case RUN_TABLE_SORT_KEYS.cvs:
-      return runCvCount(run);
-    case RUN_TABLE_SORT_KEYS.scoreRange: {
-      const range = runScoreRange(run);
-      return range ? range[1] : -1;
-    }
-    case RUN_TABLE_SORT_KEYS.duration:
-      return runDurationSortKey(run);
-    case RUN_TABLE_SORT_KEYS.status:
-      return run.status ?? '';
-    default:
-      return '';
+const SORT_OPTIONS = [
+  { value: 'recent', label: 'Most Recent' },
+  { value: 'cvs', label: 'Most CVs' },
+  { value: 'score', label: 'Highest Score' },
+  { value: 'duration', label: 'Longest Run' },
+]
+
+function runJobTitle(run) {
+  return run.job_profiles?.name ?? run.job_id ?? run.jobId ?? 'Untitled Job'
+}
+
+function fitScoreFill(min, max) {
+  const safeMin = Math.max(0, Math.min(100, min))
+  const safeMax = Math.max(safeMin, Math.min(100, max))
+  const span = Math.max(safeMax - safeMin, 0.001)
+  return {
+    left: `${safeMin}%`,
+    right: `${100 - safeMax}%`,
+    bgSize: `${(100 / span) * 100}%`,
+    bgPos: `${span >= 100 ? 0 : (safeMin / (100 - span)) * 100}%`,
   }
 }
 
-function compareRunSortValues(a, b) {
-  const aNum = typeof a === 'number';
-  const bNum = typeof b === 'number';
-  if (aNum && bNum) return a - b;
-  return String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
-}
-
-function isRunDateSortKey(key) {
-  return key === RUN_TABLE_SORT_KEYS.date || key === RUN_TABLE_SORT_KEYS.duration;
-}
-
-function compareRunDateSortValues(a, b, dir) {
-  const aEmpty = a <= 0;
-  const bEmpty = b <= 0;
-  if (aEmpty && bEmpty) return 0;
-  if (aEmpty) return 1;
-  if (bEmpty) return -1;
-  return dir === 'asc' ? a - b : b - a;
-}
-
-function sortRuns(list, sortState) {
-  if (!sortState) return list;
+function sortRunsList(list, sortKey) {
   return [...list].sort((a, b) => {
-    const va = runSortValue(a, sortState.key);
-    const vb = runSortValue(b, sortState.key);
-    if (isRunDateSortKey(sortState.key)) {
-      return compareRunDateSortValues(va, vb, sortState.dir);
+    if (sortKey === 'cvs') return runCvCount(b) - runCvCount(a)
+    if (sortKey === 'score') {
+      const aMax = runScoreRange(a)?.[1] ?? -1
+      const bMax = runScoreRange(b)?.[1] ?? -1
+      return bMax - aMax
     }
-    const mult = sortState.dir === 'asc' ? 1 : -1;
-    return mult * compareRunSortValues(va, vb);
-  });
+    if (sortKey === 'duration') return runDurationSortKey(b) - runDurationSortKey(a)
+    return runDateSortKey(b) - runDateSortKey(a)
+  })
 }
 
-function cycleRunTableSort(prev, key) {
-  if (prev?.key !== key) return { key, dir: 'desc' };
-  if (prev.dir === 'desc') return { key, dir: 'asc' };
-  return null;
-}
-
-function RunsSortableTh({ label, sortKey, sortState, onSort, style, className }) {
-  const active = sortState?.key === sortKey;
-  const dir = active ? sortState.dir : null;
+function RunFitScore({ min, max }) {
+  const fill = fitScoreFill(min, max)
   return (
-    <th
-      className={[
-        'tbl-sort-th',
-        active ? 'tbl-sort-th--active' : '',
-        className ?? '',
-      ].filter(Boolean).join(' ')}
-      style={style}
-      aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-    >
-      <button type="button" className="tbl-sort-btn" onClick={() => onSort(sortKey)}>
-        <span>{label}</span>
-        {active && (
-          <span className="tbl-sort-indicator" aria-hidden>
-            {dir === 'desc' ? '↓' : '↑'}
-          </span>
-        )}
-      </button>
-    </th>
-  );
+    <div className="runs-hub-card__fit">
+      <div className="runs-hub-card__fit-head">
+        <span className="runs-hub-card__fit-label">Fit Score</span>
+        <span className="runs-hub-card__fit-range">
+          <b>{min}</b>
+          {' to '}
+          <b>{max}</b>
+        </span>
+      </div>
+      <div className="runs-hub-card__fit-track" aria-hidden>
+        <div
+          className="runs-hub-card__fit-fill"
+          style={{
+            left: fill.left,
+            right: fill.right,
+            backgroundSize: `${fill.bgSize} 100%`,
+            backgroundPosition: `${fill.bgPos} 0`,
+          }}
+        />
+      </div>
+    </div>
+  )
 }
 
-function runJobTitle(run) {
-  return run.job_profiles?.name ?? run.job_id ?? run.jobId ?? 'Untitled job'
-}
-
-function runJobMeta(run, { shared } = {}) {
-  const parts = []
-  if (run.job_profiles?.dept) parts.push(run.job_profiles.dept)
-  if (shared && run.owner_name) parts.push(`From ${run.owner_name}`)
-  return parts.join(' · ')
-}
-
-function RunListCard({ run, onOpen, isOpenable }) {
+function RunHubCard({
+  run,
+  view,
+  isOpenable,
+  displayName,
+  avatarUrl,
+  user,
+  members,
+  membersLoading,
+  shareOpen,
+  onOpenShare,
+  onCloseShare,
+  onToggleShare,
+}) {
   const scoreRange = runScoreRange(run)
   const shared = isRunSharedWithViewer(run)
-  const meta = runJobMeta(run, { shared })
   const errorLabel = formatRunError(run.error_message)
+  const failed = run.status === 'failed'
+  const completed = run.status === 'completed'
+  const dept = run.job_profiles?.dept
+  const duration =
+    run.status === 'in_progress' ? 'In Progress' : formatRunDuration(run)
+
   return (
-    <button
-      type="button"
-      className="runs-list-card"
-      onClick={() => isOpenable && onOpen(run)}
-      disabled={!isOpenable}
+    <article
+      className={[
+        'runs-hub-card',
+        view === 'list' ? 'runs-hub-card--list' : '',
+        failed ? 'runs-hub-card--failed' : '',
+        isOpenable ? 'runs-hub-card--openable' : '',
+      ].filter(Boolean).join(' ')}
+      {...(isOpenable ? { 'data-icon-host': true } : {})}
     >
-      <div className="runs-list-card__head">
-        <div className="runs-list-card__title-block">
-          <div className="runs-list-card__title">{runJobTitle(run)}</div>
-          {shared && <Badge tone="info" dot>Shared</Badge>}
+      <Link
+        to={`/runs/${encodeURIComponent(run.id)}`}
+        className="runs-hub-card__main"
+        aria-label={`Open Run ${runJobTitle(run)}`}
+      >
+        <div className="runs-hub-card__top">
+          <div className="runs-hub-card__badges">
+            <RunStatusBadge s={run.status} />
+            {shared && <Badge tone="info" dot>Shared</Badge>}
+          </div>
+          <Icon name="chevron-right" size={16} className="runs-hub-card__chevron" />
         </div>
-        <RunStatusBadge s={run.status} />
+
+        <h2 className="runs-hub-card__title">{runJobTitle(run)}</h2>
+        {dept ? (
+          <div className="runs-hub-card__meta muted">
+            <span>{dept}</span>
+          </div>
+        ) : null}
+
+        <div className="runs-hub-card__stats">
+          <div className="runs-hub-card__stat">
+            <div className="runs-hub-card__stat-val">{runCvCount(run)}</div>
+            <div className="runs-hub-card__stat-lbl">CVs</div>
+          </div>
+          <div className="runs-hub-card__stat-divider" aria-hidden />
+          <div className="runs-hub-card__stat">
+            <div className="runs-hub-card__stat-val runs-hub-card__stat-val--sm">{duration}</div>
+            <div className="runs-hub-card__stat-lbl">Duration</div>
+          </div>
+          <div className="runs-hub-card__stat-divider" aria-hidden />
+          <div className="runs-hub-card__stat">
+            <div className="runs-hub-card__stat-val runs-hub-card__stat-val--sm">{formatRunDate(run)}</div>
+            <div className="runs-hub-card__stat-lbl">Date</div>
+          </div>
+        </div>
+
+        {failed && errorLabel ? (
+          <div className="runs-hub-card__error">
+            <Icon name="alert" size={15} />
+            <span title={run.error_message}>{errorLabel}</span>
+          </div>
+        ) : null}
+
+        {completed && scoreRange ? (
+          <RunFitScore min={scoreRange[0]} max={scoreRange[1]} />
+        ) : null}
+      </Link>
+
+      <div
+        className="runs-hub-card__access"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <RunAccessControl
+          run={run}
+          currentUserName={displayName}
+          currentUserEmail={user?.email}
+          currentUserAvatar={avatarUrl}
+          members={members}
+          membersLoading={membersLoading}
+          open={shareOpen}
+          onOpen={() => onOpenShare(run.id)}
+          onClose={onCloseShare}
+          onToggleShare={(member) => onToggleShare(run.id, member)}
+        />
       </div>
-      <div className="runs-list-card__meta muted">
-        <span className="mono">{run.id}</span>
-        {meta ? <span> · {meta}</span> : null}
-      </div>
-      <div className="runs-list-card__stats">
-        <span>{formatRunDate(run)}</span>
-        <span>{runCvCount(run)} CVs</span>
-        {scoreRange && <span>{scoreRange[0]}–{scoreRange[1]}</span>}
-        {errorLabel && (
-          <span className="runs-list-card__error" title={run.error_message}>{errorLabel}</span>
-        )}
-      </div>
-    </button>
+    </article>
   )
 }
 
 function RunsPage({ go }) {
-  const { displayName, avatarUrl, user } = useAuth();
-  const [filter, setFilter] = React.useState('all');
-  const [runs, setRuns] = React.useState<RunListItem[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [shareMenuRunId, setShareMenuRunId] = React.useState<string | null>(null);
-  const [members, setMembers] = React.useState<WorkspaceMember[] | null>(null);
-  const [membersLoading, setMembersLoading] = React.useState(false);
-  const [sortState, setSortState] = React.useState(null);
-  const [runSearchQuery, setRunSearchQuery] = React.useState('');
+  const { displayName, avatarUrl, user } = useAuth()
+  const [filter, setFilter] = React.useState('all')
+  const [sort, setSort] = React.useState('recent')
+  const [view, setView] = React.useState(() => {
+    try {
+      return sessionStorage.getItem('caliper.runs.view') === 'list' ? 'list' : 'grid'
+    } catch {
+      return 'grid'
+    }
+  })
+  const [runs, setRuns] = React.useState<RunListItem[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [shareMenuRunId, setShareMenuRunId] = React.useState<string | null>(null)
+  const [members, setMembers] = React.useState<WorkspaceMember[] | null>(null)
+  const [membersLoading, setMembersLoading] = React.useState(false)
+  const [runSearchQuery, setRunSearchQuery] = React.useState('')
   const [sharedBannerDismissed, setSharedBannerDismissed] = React.useState(() => {
     try {
-      return sessionStorage.getItem('caliper.runs.sharedBannerDismissed') === '1';
+      return sessionStorage.getItem('caliper.runs.sharedBannerDismissed') === '1'
     } catch {
-      return false;
+      return false
     }
-  });
+  })
 
   React.useEffect(() => {
     api.runs.list()
       .then(setRuns)
       .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => setLoading(false))
+  }, [])
 
-  const hasActiveRuns = runs.some((r) => r.status === 'in_progress' || r.status === 'queued');
+  const hasActiveRuns = runs.some((r) => r.status === 'in_progress' || r.status === 'queued')
   React.useEffect(() => {
-    if (!hasActiveRuns) return;
+    if (!hasActiveRuns) return
     const interval = setInterval(() => {
       api.runs.list()
         .then(setRuns)
-        .catch(() => {});
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [hasActiveRuns]);
+        .catch(() => {})
+    }, 3000)
+    return () => clearInterval(interval)
+  }, [hasActiveRuns])
 
-  const openRun = (run) => {
-    if (run.status === 'completed' || run.status === 'in_progress' || run.status === 'failed' || run.status === 'queued') {
-      go('results', run.id);
+  const setViewMode = (next) => {
+    setView(next)
+    try {
+      sessionStorage.setItem('caliper.runs.view', next)
+    } catch {
+      /* ignore */
     }
-  };
+  }
+
   const isRunOpenable = (run) =>
-    run.status === 'completed' || run.status === 'in_progress' || run.status === 'failed' || run.status === 'queued';
+    run.status === 'completed' || run.status === 'in_progress' || run.status === 'failed' || run.status === 'queued'
 
   const openShareMenu = (runId: string) => {
-    setShareMenuRunId(runId);
+    setShareMenuRunId(runId)
     if (!members && !membersLoading) {
-      setMembersLoading(true);
+      setMembersLoading(true)
       api.workspace.listMembers()
         .then((res) => setMembers(res.members))
         .catch(() => setMembers([]))
-        .finally(() => setMembersLoading(false));
+        .finally(() => setMembersLoading(false))
     }
-  };
+  }
 
   const toggleShare = (runId, member) => {
-    const memberId = memberUserId(member);
-    if (!memberId) return;
+    const memberId = memberUserId(member)
+    if (!memberId) return
 
-    let nextIds;
-    let rollback;
+    let nextIds
+    let rollback
 
     setRuns((prev) => {
-      const run = prev.find((item) => item.id === runId);
-      if (!run) return prev;
+      const run = prev.find((item) => item.id === runId)
+      if (!run) return prev
 
-      const current = parseSharedUserIds(run.shared_user_ids, run.shared_users);
-      const currentShared = Array.isArray(run.shared_users) ? run.shared_users : [];
-      rollback = { shared_user_ids: current, shared_users: currentShared };
+      const current = parseSharedUserIds(run.shared_user_ids, run.shared_users)
+      const currentShared = Array.isArray(run.shared_users) ? run.shared_users : []
+      rollback = { shared_user_ids: current, shared_users: currentShared }
 
-      const isRemoving = current.some((id) => String(id) === memberId);
+      const isRemoving = current.some((id) => String(id) === memberId)
       nextIds = isRemoving
         ? current.filter((id) => String(id) !== memberId)
-        : [...current, memberId];
+        : [...current, memberId]
       const nextShared = isRemoving
         ? currentShared.filter((u) => String(u.user_id ?? u.userId) !== memberId)
         : [...currentShared, {
@@ -244,48 +296,61 @@ function RunsPage({ go }) {
             name: member.name,
             email: member.email,
             avatar_url: member.avatar_url,
-          }];
+          }]
 
       return prev.map((item) => (
         item.id === runId ? { ...item, shared_user_ids: nextIds, shared_users: nextShared } : item
-      ));
-    });
+      ))
+    })
 
-    if (!nextIds) return;
+    if (!nextIds) return
 
     api.runs.setShares(runId, nextIds).catch(() => {
-      if (!rollback) return;
+      if (!rollback) return
       setRuns((prev) => prev.map((item) => (
         item.id === runId ? { ...item, ...rollback } : item
-      )));
-    });
-  };
+      )))
+    })
+  }
 
-  const sharedRuns = runs.filter((r) => isRunSharedWithViewer(r));
-  const completedCount = runs.filter((r) => r.status === 'completed').length;
-  const inProgressCount = runs.filter((r) => r.status === 'in_progress').length;
-  const queuedCount = runs.filter((r) => r.status === 'queued').length;
-  const failedCount = runs.filter((r) => r.status === 'failed').length;
+  const sharedRuns = runs.filter((r) => isRunSharedWithViewer(r))
+  const completedCount = runs.filter((r) => r.status === 'completed').length
+  const inProgressCount = runs.filter((r) => r.status === 'in_progress').length
+  const queuedCount = runs.filter((r) => r.status === 'queued').length
+  const failedCount = runs.filter((r) => r.status === 'failed').length
+
+  const filterCounts = {
+    all: runs.length,
+    shared: sharedRuns.length,
+    completed: completedCount,
+    in_progress: inProgressCount,
+    queued: queuedCount,
+    failed: failedCount,
+  }
+
   const filtered = runs.filter((r) => {
-    if (filter === 'shared') return isRunSharedWithViewer(r);
-    if (filter === 'all') return true;
-    return r.status === filter;
-  });
+    if (filter === 'shared') return isRunSharedWithViewer(r)
+    if (filter === 'all') return true
+    return r.status === filter
+  })
+
   const dismissSharedBanner = () => {
-    setSharedBannerDismissed(true);
+    setSharedBannerDismissed(true)
     try {
-      sessionStorage.setItem('caliper.runs.sharedBannerDismissed', '1');
+      sessionStorage.setItem('caliper.runs.sharedBannerDismissed', '1')
     } catch {
       /* ignore */
     }
-  };
+  }
+
   const searchFiltered = React.useMemo(() => {
-    const q = runSearchQuery.trim();
-    if (!q) return filtered;
+    const q = runSearchQuery.trim()
+    if (!q) return filtered
     return filtered.filter((r) =>
       matchesTextQuery(q, [
         r.id,
         r.job_profiles?.name,
+        r.job_profiles?.dept,
         r.job_id,
         r.owner_name,
         r.owner_id,
@@ -293,298 +358,234 @@ function RunsPage({ go }) {
         r.status,
         r.model_used,
       ]),
-    );
-  }, [filtered, runSearchQuery]);
-  const displayRuns = React.useMemo(() => {
-    const sorted = sortRuns(searchFiltered, sortState);
-    if (sortState || filter !== 'all' || runSearchQuery.trim()) return sorted;
-    const shared = sorted.filter((r) => isRunSharedWithViewer(r));
-    const own = sorted.filter((r) => !isRunSharedWithViewer(r));
-    return [...shared, ...own];
-  }, [searchFiltered, sortState, filter, runSearchQuery]);
+    )
+  }, [filtered, runSearchQuery])
 
-  const handleSort = (key) => {
-    setSortState((prev) => cycleRunTableSort(prev, key));
-  };
+  const displayRuns = React.useMemo(() => {
+    const sorted = sortRunsList(searchFiltered, sort)
+    if (filter !== 'all' || runSearchQuery.trim() || sort !== 'recent') return sorted
+    const shared = sorted.filter((r) => isRunSharedWithViewer(r))
+    const own = sorted.filter((r) => !isRunSharedWithViewer(r))
+    return [...shared, ...own]
+  }, [searchFiltered, sort, filter, runSearchQuery])
 
   const thisMonth = runs.filter((r) => {
-    const d = runCreatedAt(r);
-    if (!d) return false;
-    const now = new Date();
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
+    const d = runCreatedAt(r)
+    if (!d) return false
+    const now = new Date()
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+  })
   const avgCvs = runs.length
     ? Math.round(runs.reduce((s, r) => s + runCvCount(r), 0) / runs.length)
-    : 0;
+    : 0
+
+  const clearFilters = () => {
+    setFilter('all')
+    setRunSearchQuery('')
+  }
 
   if (loading) {
     return (
-      <div className="page" aria-busy="true">
-        <KpiStrip
-          columns={3}
-          items={[
-            { key: 'month', label: 'This month', value: '—' },
-            { key: 'avg', label: 'Avg. CVs / run', value: '—' },
-            { key: 'total', label: 'Total runs', value: '—' },
-          ]}
-        />
-        <div className="card">
-          <div className="runs-table-wrap runs-table-wrap--desktop">
-            <TableSkeleton rows={8} columns={6} />
-          </div>
-          <div className="runs-list-cards runs-list-cards--mobile">
-            <ListCardSkeleton count={5} />
-          </div>
-        </div>
+      <div className="page runs-hub page--loading" aria-busy="true">
+        <PageLoading title="Loading Processed CVs" message="Fetching Screening Runs…" />
       </div>
     )
   }
+
   if (error) {
     return (
-      <div className="page">
-        <div className="card">
-          <PageError message={error} onRetry={() => window.location.reload()} />
-        </div>
+      <div className="page runs-hub">
+        <PageError message={error} onRetry={() => window.location.reload()} />
       </div>
     )
   }
 
   return (
-    <div className="page">
-      <KpiStrip
-        columns={3}
-        items={[
-          { key: 'month', label: 'This month', value: String(thisMonth.length) },
-          { key: 'avg', label: 'Avg. CVs / run', value: avgCvs ? String(avgCvs) : '—' },
-          { key: 'total', label: 'Total runs', value: String(runs.length) },
-        ]}
-      />
-
-      <PageToolbar className="jobs-toolbar">
-        {sharedRuns.length > 0 && !sharedBannerDismissed && filter !== 'shared' && !runSearchQuery.trim() && (
-          <div className="runs-shared-banner" role="status">
-            <span>
-              <strong>{sharedRuns.length}</strong> run{sharedRuns.length === 1 ? '' : 's'} shared with you
-              {' — '}
-              <button type="button" className="runs-shared-banner__link" onClick={() => setFilter('shared')}>
-                View shared
-              </button>
-            </span>
-            <button
-              type="button"
-              className="runs-shared-banner__dismiss"
-              aria-label="Dismiss shared runs notice"
-              onClick={dismissSharedBanner}
-            >
-              <Icon name="x" size={14} />
-            </button>
+    <div className="page runs-hub">
+      <div className="runs-hub-kpi" role="group" aria-label="Run Summary">
+        <div className="runs-hub-kpi__cell" data-icon-host>
+          <span className="runs-hub-kpi__icon runs-hub-kpi__icon--brand" aria-hidden>
+            <Icon name="history" size={18} />
+          </span>
+          <div>
+            <div className="runs-hub-kpi__lbl">This Month</div>
+            <div className="runs-hub-kpi__val">
+              {thisMonth.length}
+              <span className="runs-hub-kpi__unit">
+                {' '}
+                {thisMonth.length === 1 ? 'run' : 'runs'}
+              </span>
+            </div>
           </div>
-        )}
-        <PageToolbarSearch
-          value={runSearchQuery}
-          onChange={setRunSearchQuery}
-          placeholder="Search runs by ID, job, owner…"
-          ariaLabel="Search runs"
-        />
-        <Segmented value={filter} onChange={setFilter} options={[
-          { value: 'all',         label: `All ${runs.length}` },
-          { value: 'shared',      label: `Shared ${sharedRuns.length}` },
-          { value: 'completed',   label: `Completed ${completedCount}` },
-          { value: 'in_progress', label: `Active ${inProgressCount}` },
-          { value: 'queued',      label: `Queued ${queuedCount}` },
-          { value: 'failed',      label: `Failed ${failedCount}` },
-        ]}/>
-        <div className="spacer"/>
-        <Btn icon="briefcase" variant="primary" size="sm" onClick={() => go('profiles')}>Jobs</Btn>
-      </PageToolbar>
-
-      <div className="card runs-panel card--flush card--rows">
-        <div className="runs-table-wrap runs-table-wrap--desktop">
-        <DataTable variant="runs">
-          <thead>
-            <tr>
-              <RunsSortableTh
-                label="Job"
-                sortKey={RUN_TABLE_SORT_KEYS.job}
-                sortState={sortState}
-                onSort={handleSort}
-              />
-              <RunsSortableTh
-                label="Date"
-                sortKey={RUN_TABLE_SORT_KEYS.date}
-                sortState={sortState}
-                onSort={handleSort}
-                style={{ width: 108 }}
-              />
-              <RunsSortableTh
-                label="CVs"
-                sortKey={RUN_TABLE_SORT_KEYS.cvs}
-                sortState={sortState}
-                onSort={handleSort}
-                style={{ width: 68 }}
-                className="col-right"
-              />
-              <RunsSortableTh
-                label="Score range"
-                sortKey={RUN_TABLE_SORT_KEYS.scoreRange}
-                sortState={sortState}
-                onSort={handleSort}
-                style={{ width: 140 }}
-              />
-              <RunsSortableTh
-                label="Duration"
-                sortKey={RUN_TABLE_SORT_KEYS.duration}
-                sortState={sortState}
-                onSort={handleSort}
-                style={{ width: 92 }}
-              />
-              <RunsSortableTh
-                label="Status"
-                sortKey={RUN_TABLE_SORT_KEYS.status}
-                sortState={sortState}
-                onSort={handleSort}
-                style={{ width: 140 }}
-              />
-              <th style={{ width: 152 }}>Access</th>
-              <th style={{ width: 36 }}><span className="sr-only">Open</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {displayRuns.length === 0 && (
-              <tr>
-                <td colSpan={8}>
-                  <PageEmpty
-                    icon="play"
-                    title={runs.length === 0 ? 'No runs yet' : 'No runs match your search'}
-                    description={
-                      runs.length === 0
-                        ? 'Start a screening run from a job to see processed CVs here.'
-                        : 'Try a different search term or status filter.'
-                    }
-                    actionLabel={runs.length === 0 ? 'Go to jobs' : undefined}
-                    onAction={runs.length === 0 ? () => go('profiles') : undefined}
-                  />
-                </td>
-              </tr>
-            )}
-            {displayRuns.map((r) => {
-              const scoreRange = runScoreRange(r);
-              const shared = isRunSharedWithViewer(r);
-              const meta = runJobMeta(r, { shared });
-              const errorLabel = formatRunError(r.error_message);
-              return (
-              <tr
-                key={r.id}
-                className={isRunOpenable(r) ? 'is-clickable' : ''}
-                onClick={(e) => {
-                  if (e.target.closest('.run-access-control')) return;
-                  openRun(r);
-                }}
-                onKeyDown={(e) => {
-                  if (!isRunOpenable(r)) return;
-                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRun(r); }
-                }}
-                tabIndex={isRunOpenable(r) ? 0 : undefined}
-                role={isRunOpenable(r) ? 'button' : undefined}
-              >
-                <td>
-                  <div className="runs-table__job">
-                    <div className="runs-table__job-title-row">
-                      <span className="runs-table__job-title">{runJobTitle(r)}</span>
-                      {shared && <Badge tone="info" dot>Shared</Badge>}
-                    </div>
-                    <div className="runs-table__job-meta">
-                      <span className="mono">{r.id}</span>
-                      {meta ? <span className="runs-table__job-meta-sep">·</span> : null}
-                      {meta ? <span>{meta}</span> : null}
-                    </div>
-                  </div>
-                </td>
-                <td className="mono muted" style={{ fontSize: 12.5 }}>{formatRunDate(r)}</td>
-                <td className="col-num col-right mono">{runCvCount(r)}</td>
-                <td>
-                  {scoreRange ? (
-                    <div className="runs-table__score">
-                      <span className="mono tnum">{scoreRange[0]}</span>
-                      <span
-                        className="runs-table__score-bar"
-                        style={{
-                          background: `linear-gradient(90deg, var(--bad) 0%, var(--warn) ${scoreRange[0]}%, var(--ok) ${scoreRange[1]}%, var(--line-soft) ${scoreRange[1]}%)`,
-                        }}
-                      />
-                      <span className="mono tnum">{scoreRange[1]}</span>
-                    </div>
-                  ) : <span className="muted">—</span>}
-                </td>
-                <td className="mono muted" style={{ fontSize: 12.5 }}>
-                  {r.status === 'in_progress'
-                    ? 'In progress…'
-                    : formatRunDuration(r)}
-                </td>
-                <td>
-                  <div className="runs-table__status">
-                    <RunStatusBadge s={r.status}/>
-                    {errorLabel && (
-                      <div className="runs-table__error" title={r.error_message}>
-                        {errorLabel}
-                      </div>
-                    )}
-                  </div>
-                </td>
-                <td
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                >
-                  <RunAccessControl
-                    run={r}
-                    currentUserName={displayName}
-                    currentUserEmail={user?.email}
-                    currentUserAvatar={avatarUrl}
-                    members={members}
-                    membersLoading={membersLoading}
-                    open={shareMenuRunId === r.id}
-                    onOpen={() => openShareMenu(r.id)}
-                    onClose={() => setShareMenuRunId(null)}
-                    onToggleShare={(member) => toggleShare(r.id, member)}
-                  />
-                </td>
-                <td>
-                  <Icon name="chevron-right" size={14} className="muted"/>
-                </td>
-              </tr>
-            );
-            })}
-          </tbody>
-        </DataTable>
         </div>
-
-        <div className="runs-list-cards runs-list-cards--mobile">
-          {displayRuns.length === 0 ? (
-            <PageEmpty
-              icon="play"
-              title={runs.length === 0 ? 'No runs yet' : 'No runs match your search'}
-              description="Try a different search term or status filter."
-              actionLabel={runs.length === 0 ? 'Go to jobs' : undefined}
-              onAction={runs.length === 0 ? () => go('profiles') : undefined}
-            />
-          ) : (
-            displayRuns.map((r) => (
-              <RunListCard
-                key={r.id}
-                run={r}
-                isOpenable={isRunOpenable(r)}
-                onOpen={openRun}
-              />
-            ))
-          )}
+        <div className="runs-hub-kpi__divider" aria-hidden />
+        <div className="runs-hub-kpi__cell" data-icon-host>
+          <span className="runs-hub-kpi__icon runs-hub-kpi__icon--info" aria-hidden>
+            <Icon name="doc" size={18} />
+          </span>
+          <div>
+            <div className="runs-hub-kpi__lbl">Avg CVs / Run</div>
+            <div className="runs-hub-kpi__val">{avgCvs || '-'}</div>
+          </div>
+        </div>
+        <div className="runs-hub-kpi__divider" aria-hidden />
+        <div className="runs-hub-kpi__cell" data-icon-host>
+          <span className="runs-hub-kpi__icon runs-hub-kpi__icon--ok" aria-hidden>
+            <Icon name="play" size={18} />
+          </span>
+          <div>
+            <div className="runs-hub-kpi__lbl">Total Runs</div>
+            <div className="runs-hub-kpi__val">{runs.length}</div>
+          </div>
         </div>
       </div>
+
+      {sharedRuns.length > 0 && !sharedBannerDismissed && filter !== 'shared' && !runSearchQuery.trim() && (
+        <div className="runs-hub-banner" role="status">
+          <span className="runs-hub-banner__icon" aria-hidden>
+            <Icon name="share" size={15} />
+          </span>
+          <div className="runs-hub-banner__text">
+            <strong>{sharedRuns.length}</strong>
+            {' '}
+            run{sharedRuns.length === 1 ? '' : 's'} shared with you
+            {' · '}
+            <button type="button" className="runs-hub-banner__link" onClick={() => setFilter('shared')}>
+              View shared
+            </button>
+          </div>
+          <button
+            type="button"
+            className="runs-hub-banner__dismiss"
+            aria-label="Dismiss Shared Runs Notice"
+            onClick={dismissSharedBanner}
+          >
+            <Icon name="x" size={16} />
+          </button>
+        </div>
+      )}
+
+      <div className="runs-hub-toolbar">
+        <label className="runs-hub-search">
+          <Icon name="search" size={15} className="muted" aria-hidden />
+          <input
+            className="runs-hub-search__input"
+            type="search"
+            value={runSearchQuery}
+            onChange={(e) => setRunSearchQuery(e.target.value)}
+            placeholder="Search Runs by Job, Owner…"
+            aria-label="Search Runs"
+          />
+        </label>
+
+        <div className="runs-hub-filters" role="group" aria-label="Filter Runs">
+          {FILTERS.map((f) => {
+            const active = filter === f.value
+            return (
+              <button
+                key={f.value}
+                type="button"
+                className={`runs-hub-filter${active ? ' runs-hub-filter--on' : ''}`}
+                aria-pressed={active}
+                onClick={() => setFilter(f.value)}
+              >
+                <Icon name={f.icon} size={14} className="runs-hub-filter__icon" aria-hidden />
+                {f.label}
+                <span className="runs-hub-filter__count">{filterCounts[f.value]}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="runs-hub-toolbar__end">
+          <label className="runs-hub-sort">
+            <span className="runs-hub-sort__lbl">Sort</span>
+            <select
+              className="runs-hub-sort__select"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort Runs"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <Icon name="chevron-down" size={14} className="runs-hub-sort__caret" aria-hidden />
+          </label>
+
+          <div className="runs-hub-view" role="group" aria-label="View Mode">
+            <button
+              type="button"
+              className={`runs-hub-view__btn${view === 'grid' ? ' runs-hub-view__btn--on' : ''}`}
+              aria-pressed={view === 'grid'}
+              title="Grid View"
+              onClick={() => setViewMode('grid')}
+            >
+              <Icon name="grid" size={16} />
+            </button>
+            <button
+              type="button"
+              className={`runs-hub-view__btn${view === 'list' ? ' runs-hub-view__btn--on' : ''}`}
+              aria-pressed={view === 'list'}
+              title="List View"
+              onClick={() => setViewMode('list')}
+            >
+              <Icon name="list" size={16} />
+            </button>
+          </div>
+
+          <Btn icon="briefcase" variant="primary" size="sm" onClick={() => go('profiles')}>
+            Jobs
+          </Btn>
+        </div>
+      </div>
+
+      {displayRuns.length === 0 ? (
+        <div className="runs-hub-empty">
+          <div className="runs-hub-empty__icon" aria-hidden>
+            <Icon name="search" size={24} />
+          </div>
+          <div className="runs-hub-empty__title">
+            {runs.length === 0 ? 'No Screenings Yet' : 'No Runs Match Your Filters'}
+          </div>
+          <p className="runs-hub-empty__copy muted">
+            {runs.length === 0
+              ? 'Start a Screening Run from a Job to See Processed CVs Here.'
+              : 'Try a Different Search Term or Clear the Active Filter to See All Your Processed CV Runs.'}
+          </p>
+          {runs.length === 0 ? (
+            <Btn variant="default" onClick={() => go('profiles')}>Open Jobs</Btn>
+          ) : (
+            <Btn variant="default" onClick={clearFilters}>Clear Filters</Btn>
+          )}
+        </div>
+      ) : (
+        <div className={`runs-hub-grid${view === 'list' ? ' runs-hub-grid--list' : ''}`}>
+          {displayRuns.map((r) => (
+            <RunHubCard
+              key={r.id}
+              run={r}
+              view={view}
+              isOpenable={isRunOpenable(r)}
+              displayName={displayName}
+              avatarUrl={avatarUrl}
+              user={user}
+              members={members}
+              membersLoading={membersLoading}
+              shareOpen={shareMenuRunId === r.id}
+              onOpenShare={openShareMenu}
+              onCloseShare={() => setShareMenuRunId(null)}
+              onToggleShare={toggleShare}
+            />
+          ))}
+        </div>
+      )}
 
       <p className="jobs-footer-meta">
         Showing {displayRuns.length} of {runs.length} runs
       </p>
     </div>
-  );
+  )
 }
 
-export default RunsPage;
+export default RunsPage

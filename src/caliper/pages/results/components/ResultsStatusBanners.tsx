@@ -28,14 +28,14 @@ export function ResultsStatusBanners({
 
       {run.status === 'failed' && run.error_message && (
         <div className="results-banner results-banner--failed">
-          <div className="results-banner--failed__title">Run failed</div>
+          <div className="results-banner--failed__title">Run Failed</div>
           <div className="results-banner--failed__message">{run.error_message}</div>
         </div>
       )}
 
       {run.run_note && (
         <div className="results-banner results-banner--note">
-          <div className="results-banner--note__label">Run note</div>
+          <div className="results-banner--note__label">Run Note</div>
           <div className="results-banner--note__body">{run.run_note}</div>
         </div>
       )}

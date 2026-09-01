@@ -16,7 +16,7 @@ export function CompareCell({ cell, kind }) {
   const binaryMet = isBinaryMet(cell.met);
   const label = isFlag
     ? (binaryMet ? 'Triggered' : 'Clear')
-    : (binaryMet ? 'Met' : 'Not met');
+    : (binaryMet ? 'Met' : 'Not Met');
   const quote = truncateQuote(cell.quote);
 
   return (

@@ -42,9 +42,9 @@ export function CandidateCompareSheet({
       >
         <header className="compare-sheet__head">
           <div>
-            <h2 id="compare-sheet-title" className="compare-sheet__title">Compare candidates</h2>
+            <h2 id="compare-sheet-title" className="compare-sheet__title">Compare Candidates</h2>
             <p className="compare-sheet__sub muted">
-              Side-by-side checklist for {data?.candidates?.length ?? '…'} candidates — read-only.
+              Side-by-side checklist for {data?.candidates?.length ?? '…'} candidates (read-only).
             </p>
           </div>
           <div className="compare-sheet__actions">
@@ -55,15 +55,15 @@ export function CandidateCompareSheet({
                 onChange={(e) => setDifferencesOnly(e.target.checked)}
                 disabled={loading || !data}
               />
-              <span>Differences only</span>
+              <span>Differences Only</span>
             </label>
-            <IconBtn ref={closeBtnRef} name="x" size={18} onClick={onClose} aria-label="Close comparison"/>
+            <IconBtn ref={closeBtnRef} name="x" size={18} onClick={onClose} aria-label="Close Comparison"/>
           </div>
         </header>
 
         <div className="compare-sheet__body">
           {loading && (
-            <div className="compare-sheet__state muted">Loading comparison…</div>
+            <div className="compare-sheet__state muted">Loading Comparison…</div>
           )}
           {!loading && error && (
             <div className="compare-sheet__state" style={{ color: 'var(--bad-ink)' }}>{error}</div>
@@ -80,7 +80,7 @@ export function CandidateCompareSheet({
 
         <footer className="compare-sheet__foot">
           <span className="muted" style={{ fontSize: 12 }}>
-            Click a candidate header to open full evaluation detail.
+            Click a Candidate Header to Open Full Evaluation Detail.
           </span>
           <Btn variant="ghost" size="sm" onClick={onClose}>Close</Btn>
         </footer>

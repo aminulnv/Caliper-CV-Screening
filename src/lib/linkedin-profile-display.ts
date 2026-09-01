@@ -47,6 +47,20 @@ export function normalizeLocation(location: string | null | undefined): string |
   return deduped.join(', ') || null;
 }
 
+export function parseTitleDashCompany(text: string | null | undefined): { role?: string; company?: string } {
+  if (!text?.trim()) return {};
+  const cleaned = text
+    .trim()
+    .replace(/\s*[|·]\s*(LinkedIn|XING|Indeed|Wellfound|GitHub).*$/i, '')
+    .trim();
+  const dashMatch = cleaned.match(/^(.{3,90}?)\s[—–-]\s(.{2,65})$/);
+  if (!dashMatch) return {};
+  return {
+    role: sanitizeRoleTitle(dashMatch[1].trim()) ?? undefined,
+    company: sanitizeCompany(dashMatch[2].trim()) ?? undefined,
+  };
+}
+
 export function extractRoleCompanyFromText(text: string | null | undefined): { role?: string; company?: string } {
   if (!text) return {};
   const cleaned = cleanHighlightText(text);
@@ -96,6 +110,8 @@ export function displayTitle(
   for (const raw of [headline, title]) {
     const sanitized = sanitizeRoleTitle(raw);
     if (sanitized && sanitized !== jobName) return sanitized;
+    const fromDash = raw ? parseTitleDashCompany(raw) : {};
+    if (fromDash.role && fromDash.role !== jobName) return fromDash.role;
     if (raw?.includes(' at ')) {
       const parsed = extractRoleCompanyFromText(raw);
       if (parsed.role) return parsed.role;
@@ -107,6 +123,10 @@ export function displayTitle(
 export function displayCompany(company: string | null, summary: string | null, headline: string | null): string | null {
   const sanitized = sanitizeCompany(company);
   if (sanitized) return sanitized;
+  for (const raw of [headline, company]) {
+    const fromDash = parseTitleDashCompany(raw);
+    if (fromDash.company) return fromDash.company;
+  }
   const fromSummary = extractRoleCompanyFromText(summary);
   if (fromSummary.company) return fromSummary.company;
   if (headline?.includes(' at ')) {
@@ -126,7 +146,7 @@ export function displayLocation(location: string | null, summary: string | null)
 }
 
 export function displayBackground(summary: string | null): string {
-  if (!summary?.trim() || /^Found via LinkedIn search/i.test(summary.trim())) return '—';
+  if (!summary?.trim() || /^Found via LinkedIn search/i.test(summary.trim())) return '-';
 
   const cleaned = cleanHighlightText(summary);
   const parsed = extractRoleCompanyFromText(cleaned);
@@ -161,5 +181,5 @@ export function displayBackground(summary: string | null): string {
 
   const text = parts.join(' ').trim();
   if (text.length >= 20) return text.slice(0, 320);
-  return '—';
+  return '-';
 }

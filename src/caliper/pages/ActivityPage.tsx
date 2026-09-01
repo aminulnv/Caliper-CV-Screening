@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react'
-import { Icon, PageError, TableSkeleton } from '@/caliper/ui'
+import { Icon, PageError, PageLoading } from '@/caliper/ui'
 import { api } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCaliperGo } from '@/caliper/CaliperNavContext'
@@ -36,7 +36,7 @@ function ActivityPage() {
       })
       .catch((e) => {
         if (cancelled) return
-        setError(e?.message ?? 'Failed to load activity')
+        setError(e?.message ?? 'Failed to Load Activity')
         setEntries([])
       })
       .finally(() => {
@@ -64,15 +64,8 @@ function ActivityPage() {
 
   if (loading) {
     return (
-      <div className="page activity-page" aria-busy="true">
-        <div className="activity-page-skeleton">
-          <div className="activity-page-skeleton__stats">
-            {Array.from({ length: 3 }, (_, i) => (
-              <div key={i} className="activity-page-skeleton__stat" aria-hidden />
-            ))}
-          </div>
-          <TableSkeleton rows={10} columns={4} />
-        </div>
+      <div className="page activity-page page--loading" aria-busy="true">
+        <PageLoading title="Loading Activity" message="Fetching Workspace Activity…" />
       </div>
     )
   }
@@ -121,7 +114,7 @@ function ActivityPage() {
             )}
           </div>
 
-          <div className="activity-modes" role="group" aria-label="Feed grouping">
+          <div className="activity-modes" role="group" aria-label="Feed Grouping">
             <button
               type="button"
               className={`activity-modes__btn${mode === 'digest' ? ' is-active' : ''}`}
@@ -144,17 +137,17 @@ function ActivityPage() {
         {shown.length === 0 ? (
           <div className="activity-feed-empty">
             <div className="activity-feed-empty__icon" aria-hidden>
-              <Icon name="history" size={24} />
+              <Icon name="activity" size={24} />
             </div>
             <div className="activity-feed-empty__title">
-              {isFiltered ? 'Nothing matches this filter' : 'No activity yet'}
+              {isFiltered ? 'Nothing Matches This Filter' : 'No Activity Yet'}
             </div>
             <p className="activity-feed-empty__message">
               {isFiltered
-                ? 'Try a different type or person, or clear the filter to see the full log.'
+                ? 'Try a Different Type or Person, or Clear the Filter to See the Full Log.'
                 : isAdmin
-                  ? 'Screening runs, criteria changes, candidate decisions, and Recruitee syncs across every job are recorded here automatically.'
-                  : 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs are recorded here automatically.'}
+                  ? 'Screening Runs, Criteria Changes, Candidate Decisions, and Recruitee Syncs Across Every Job Are Recorded Here Automatically.'
+                  : 'Your Screening Runs, Criteria Changes, Candidate Decisions, and Recruitee Syncs Are Recorded Here Automatically.'}
             </p>
           </div>
         ) : (

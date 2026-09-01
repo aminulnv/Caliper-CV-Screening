@@ -1,6 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
-import OpenAI from 'openai';
 import type { Criterion, ScoringRequest, ScoringResult, CriterionResult } from '../types/index.js';
+import { createAnthropicClient, createOpenAIClient } from '../lib/ai-client.js';
 import { anthropicUsage, openaiChatUsage } from '../lib/token-usage.js';
 import type { TokenUsage } from './ai-usage.js';
 import { computeScore } from './scoring.js';
@@ -150,7 +149,7 @@ function demoteShallowMatches(
         ...result,
         met: false,
         confidence: 'low',
-        notes: [result.notes, 'Insufficient depth — keyword or inferred match only.']
+        notes: [result.notes, 'Insufficient depth: keyword or inferred match only.']
           .filter(Boolean)
           .join(' '),
       };
@@ -194,7 +193,7 @@ export interface ScoringResponse {
 }
 
 async function scoreClaude(req: ScoringRequest, apiKey: string): Promise<ScoringResponse> {
-  const client = new Anthropic({ apiKey });
+  const client = createAnthropicClient(apiKey);
   const userMsg = buildUserMessage(req.cvText, req.criteria, req.candidateName);
 
   const response = await client.messages.create({
@@ -215,7 +214,7 @@ async function scoreClaude(req: ScoringRequest, apiKey: string): Promise<Scoring
 }
 
 async function scoreOpenAI(req: ScoringRequest, apiKey: string): Promise<ScoringResponse> {
-  const client = new OpenAI({ apiKey });
+  const client = createOpenAIClient(apiKey);
   const userMsg = buildUserMessage(req.cvText, req.criteria, req.candidateName);
 
   const response = await client.chat.completions.create({
@@ -245,14 +244,14 @@ export interface WorkspaceKeys {
 
 export async function scoreCV(req: ScoringRequest, keys: WorkspaceKeys): Promise<ScoringResponse> {
   if (req.modelId.startsWith('claude-')) {
-    if (!keys.anthropic) throw new Error('Anthropic API key not configured for this workspace');
+    if (!keys.anthropic) throw new Error('Anthropic API Key Not Configured for This Workspace');
     return scoreClaude(req, keys.anthropic);
   }
   if (req.modelId.startsWith('gpt-') || req.modelId.startsWith('o1') || req.modelId.startsWith('o3')) {
-    if (!keys.openai) throw new Error('OpenAI API key not configured for this workspace');
+    if (!keys.openai) throw new Error('OpenAI API Key Not Configured for This Workspace');
     return scoreOpenAI(req, keys.openai);
   }
-  throw new Error(`Unsupported model: ${req.modelId}`);
+  throw new Error(`Unsupported Model: ${req.modelId}`);
 }
 
 export { computeScore } from './scoring.js';

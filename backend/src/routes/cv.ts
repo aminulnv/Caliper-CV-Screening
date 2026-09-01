@@ -17,12 +17,12 @@ export async function cvRoutes(app: FastifyInstance) {
     { preHandler: requireRole('recruiter') },
     async (req, reply) => {
       const file = await req.file();
-      if (!file) return reply.status(400).send({ error: 'No file provided' });
+      if (!file) return reply.status(400).send({ error: 'No File Provided' });
 
       // Validate file type (OWASP A03 / strict input validation)
       const mime = file.mimetype;
       if (!ALLOWED_MIME_TYPES.has(mime)) {
-        return reply.status(400).send({ error: 'Only PDF files are accepted' });
+        return reply.status(400).send({ error: 'Only PDF Files Are Accepted' });
       }
 
       const buffer = await file.toBuffer();
@@ -40,7 +40,7 @@ export async function cvRoutes(app: FastifyInstance) {
     { preHandler: requireRole('recruiter') },
     async (req, reply) => {
       const { path } = req.body;
-      if (!path) return reply.status(400).send({ error: 'path is required' });
+      if (!path) return reply.status(400).send({ error: 'Path Is Required' });
 
       // Ensure path belongs to this workspace
       if (!isWorkspaceStoragePath(path, req.workspaceId)) {

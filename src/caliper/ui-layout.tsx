@@ -71,7 +71,7 @@ function KpiCell({
         className={className}
         onClick={onClick}
         aria-pressed={active}
-        title={title ?? (active ? 'Show all candidates' : `Show only ${label.toLowerCase()}`)}
+        title={title ?? (active ? 'Show All Candidates' : `Show Only ${label}`)}
       >
         {inner}
       </button>
@@ -132,7 +132,7 @@ export function DataTable({
 
 export function TableSkeleton({ rows = 6, columns = 5 }) {
   return (
-    <div className="table-skeleton" aria-busy="true" aria-label="Loading table">
+    <div className="table-skeleton" aria-busy="true" aria-label="Loading Table">
       {Array.from({ length: rows }, (_, row) => (
         <div key={row} className="table-skeleton__row">
           {Array.from({ length: columns }, (_, col) => (
@@ -149,7 +149,7 @@ export function TableSkeleton({ rows = 6, columns = 5 }) {
 
 export function ListCardSkeleton({ count = 4 }) {
   return (
-    <div className="list-card-skeleton" aria-busy="true" aria-label="Loading list">
+    <div className="list-card-skeleton" aria-busy="true" aria-label="Loading List">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="list-card-skeleton__card">
           <div className="list-card-skeleton__line list-card-skeleton__line--title" />
@@ -164,7 +164,7 @@ export function ListCardSkeleton({ count = 4 }) {
 export function FilterChips({ chips }) {
   if (!chips?.length) return null
   return (
-    <div className="filter-chips" role="list" aria-label="Active filters">
+    <div className="filter-chips" role="list" aria-label="Active Filters">
       {chips.map((chip) => (
         <span key={chip.key} className="filter-chips__chip" role="listitem">
           <span className="filter-chips__label">{chip.label}</span>

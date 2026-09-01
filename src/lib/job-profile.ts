@@ -49,6 +49,9 @@ function mapScreeningRuns(runs: Array<Record<string, unknown>>) {
     cvCount: (r.cvCount ?? r.cv_count ?? 0) as number,
     createdAt: (r.createdAt ?? r.created_at) as string,
     scoreRange: (r.scoreRange ?? r.score_range) as number[] | null,
+    ownerName: ((r.ownerName ?? r.owner_name) as string | null | undefined) ?? null,
+    ownerEmail: ((r.ownerEmail ?? r.owner_email) as string | null | undefined) ?? null,
+    ownerAvatarUrl: ((r.ownerAvatarUrl ?? r.owner_avatar_url) as string | null | undefined) ?? null,
   }));
 }
 
@@ -94,14 +97,19 @@ export function runsForDisplay(screeningRuns: Array<{
   cvCount: number;
   createdAt: string;
   scoreRange: number[] | null;
+  ownerName?: string | null;
+  ownerEmail?: string | null;
+  ownerAvatarUrl?: string | null;
 }>) {
   return screeningRuns.map((r) => ({
     id: r.id,
-    date: formatJobDate(r.createdAt) ?? '—',
+    date: formatJobDate(r.createdAt) ?? '-',
     cvs: r.cvCount,
     scoreRange: r.scoreRange,
     status: r.status,
-    duration: '—',
-    owner: '—',
+    duration: '-',
+    owner: r.ownerName || r.ownerEmail || '-',
+    ownerEmail: r.ownerEmail ?? null,
+    ownerAvatarUrl: r.ownerAvatarUrl ?? null,
   }));
 }

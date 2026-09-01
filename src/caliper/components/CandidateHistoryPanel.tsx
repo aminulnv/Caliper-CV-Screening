@@ -6,12 +6,12 @@ import type { CandidateHistoryItem } from '@/services/api'
 
 function formatScreenedAt(iso: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 }
 
 function HistoryRow({ item, onNavigate }: { item: CandidateHistoryItem; onNavigate?: (runId: string) => void }) {
-  const scoreLabel = item.score != null ? String(item.score) : '—';
+  const scoreLabel = item.score != null ? String(item.score) : '-';
   const handleClick = () => onNavigate?.(item.run_id);
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -31,7 +31,7 @@ function HistoryRow({ item, onNavigate }: { item: CandidateHistoryItem; onNaviga
         <span className="mono">{formatScreenedAt(item.screened_at)}</span>
         <span className="candidate-history__sep">·</span>
         <span className="candidate-history__job">{item.job_name}</span>
-        <span className="candidate-history__sep">—</span>
+        <span className="candidate-history__sep">-</span>
         <span className="mono">{scoreLabel}</span>
       </span>
       {item.status && <StatusBadge s={item.status}/>}
@@ -61,7 +61,7 @@ export function CandidateHistoryPanel({
   if (loading) {
     return (
       <div className="candidate-history candidate-history--loading">
-        <span className="muted" style={{ fontSize: 11.5 }}>Checking prior screenings…</span>
+        <span className="muted" style={{ fontSize: 11.5 }}>Checking Prior Screenings…</span>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function CandidateHistoryPanel({
 
   return (
     <div className="candidate-history">
-      <div className="candidate-history__label mono">Prior screenings</div>
+      <div className="candidate-history__label mono">Prior Screenings</div>
       <div className="candidate-history__list">
         {history.map((item) => (
           <HistoryRow key={item.candidate_id} item={item} onNavigate={onNavigate}/>

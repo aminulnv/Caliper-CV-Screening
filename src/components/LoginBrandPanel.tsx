@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import type { CoreValueSlide } from '@/components/ui/cinematic-hero'
 import { assets } from '@/config/assets'
+import { BRAND, CTA, KICKER, UVP } from '@/config/copy'
 
 type LoginBrandPanelProps = {
   slides: CoreValueSlide[]
@@ -106,7 +107,7 @@ export function LoginBrandPanel({ slides, slideDurationMs = 2600 }: LoginBrandPa
       <div className="login-split__logo">
         <img src={assets.logoUrl} alt="" aria-hidden />
       </div>
-      <p className="login-split__eyebrow">NEXT Ventures · Internal hiring</p>
+      <p className="login-split__eyebrow">{KICKER}</p>
 
       <div className="login-split__values-stage" ref={stageRef}>
         {slides.map((slide, i) => (
@@ -126,16 +127,14 @@ export function LoginBrandPanel({ slides, slideDurationMs = 2600 }: LoginBrandPa
         ))}
 
         <div ref={endRef} className="login-split__values-slide login-split__values-end">
-          <h1 className="login-split__title">Caliper</h1>
-          <p className="login-split__lead">
-            Screen CVs against your criteria and shortlist with a clear score spectrum.
-          </p>
+          <h1 className="login-split__title">{BRAND.name}</h1>
+          <p className="login-split__lead">{UVP.eyebrow}</p>
           <p className="login-split__org">
-            <span className="login-split__org-label">We are NEXT</span>
+            <span className="login-split__org-label">We Are NEXT</span>
             <span className="login-split__org-url">nextventures.io</span>
           </p>
           <Link to="/" className="login-split__home-link">
-            Back to product overview
+            {CTA.backToProductOverview}
           </Link>
         </div>
       </div>

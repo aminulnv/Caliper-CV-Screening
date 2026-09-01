@@ -1,24 +1,44 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
+import type { LucideIcon } from 'lucide-react'
 import type { NavItem } from './types'
 import { SIDEBAR_LABEL_SPRING, useSidebarExpand } from './SidebarExpandContext'
+import { AnimatedLucide } from '@/components/AnimatedLucide'
 
 const NAV_ICON_SIZE = 16
-const NAV_ICON_STROKE = 1.75
+const NAV_ICON_STROKE = 1.5
+
+const LUCIDE_MOTION_KEYS: Record<string, string> = {
+  Briefcase: 'briefcase',
+  List: 'list',
+  Activity: 'activity',
+  History: 'history',
+  BarChart3: 'chart',
+  DraftingCompass: 'sliders',
+}
+
+function motionKeyFor(Icon: LucideIcon): string {
+  const name = Icon.displayName || Icon.name || ''
+  return LUCIDE_MOTION_KEYS[name] || 'generic'
+}
 
 function isPathUnder(parentPath: string, pathname: string): boolean {
   return pathname === parentPath || (parentPath !== '/' && pathname.startsWith(parentPath + '/'))
 }
 
 function NavComingSoon({ item, showLabel }: { item: NavItem; showLabel: boolean }) {
-  const Icon = item.icon
   return (
     <span
       className="shell-nav__coming-soon"
       aria-disabled="true"
       title={!showLabel ? item.label : undefined}
     >
-      <Icon size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
+      <AnimatedLucide
+        icon={item.icon}
+        motionKey={motionKeyFor(item.icon)}
+        size={NAV_ICON_SIZE}
+        strokeWidth={NAV_ICON_STROKE}
+      />
       {showLabel && item.label}
       {showLabel && <span className="shell-nav__coming-soon-badge mono">Soon</span>}
     </span>
@@ -40,7 +60,7 @@ function SidebarNavItem({
     return <NavComingSoon item={item} showLabel={showLabel} />
   }
 
-  const { icon: Icon, label, path, end, children } = item
+  const { icon, label, path, end, children } = item
   const parentActive = Boolean(
     isPathUnder(path, pathname)
     || children?.some((child) => pathname === child.path || pathname.startsWith(`${child.path}/`)),
@@ -59,7 +79,12 @@ function SidebarNavItem({
         }
       >
         <span className="shell-nav__icon-wrap">
-          <Icon size={NAV_ICON_SIZE} strokeWidth={NAV_ICON_STROKE} />
+          <AnimatedLucide
+            icon={icon}
+            motionKey={motionKeyFor(icon)}
+            size={NAV_ICON_SIZE}
+            strokeWidth={NAV_ICON_STROKE}
+          />
         </span>
         {showLabel && (
           <motion.span

@@ -12,6 +12,7 @@ import {
 } from '@/lib/recruitee-pipeline'
 import { shapeJobRow } from '@/lib/job-profile'
 import { ChecklistRow } from '@/caliper/components/CriteriaChecklist'
+import { CTA } from '@/config/copy'
 import { RerunConflictAlert, formatPriorScreeningMeta } from '@/caliper/components/RerunConflictAlert'
 import { getCriteriaListsForProfile } from '@/caliper/components/jobs/jobs-utils'
 import { Icon, Btn, IconBtn, Badge } from '@/caliper/ui'
@@ -271,12 +272,12 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
             placement_id: a.placement_id ?? null,
             name: a.name || 'Unknown',
             email: a.email ?? null,
-            loc: a.location || '—',
+            loc: a.location || '-',
             stage_id: a.stage_id ?? null,
             cv_url: a.cv_url,
             status: hasFetchableCv ? 'ok' : 'warn',
             cvLabel: hasDirectCv ? 'Attached' : hasFetchableCv ? 'On Recruitee' : 'Missing',
-            reason: hasFetchableCv ? '' : 'No CV attached in Recruitee',
+            reason: hasFetchableCv ? '' : 'No CV Attached in Recruitee',
           };
         }),
     [recruiteeApplicants],
@@ -475,8 +476,8 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     selected: cvMode === 'manual' ? uploadedFiles.length : nSelectedOkRec,
     warnings: cvMode === 'recruitee' ? nWarnSelected : 0,
     noteLines: cvMode === 'manual'
-      ? (uploadedFiles.length ? uploadedFiles.map((f) => `${f.name} · ${formatFileSizeJob(f.size)}`) : ['No files added yet.'])
-      : (nWarnSelected > 0 ? rows.filter((c, i) => rowSel[i] && c.status === 'warn').map((c) => `${c.name} — ${c.reason}`) : ['No parse warnings.']),
+      ? (uploadedFiles.length ? uploadedFiles.map((f) => `${f.name} · ${formatFileSizeJob(f.size)}`) : ['No Files Added Yet.'])
+      : (nWarnSelected > 0 ? rows.filter((c, i) => rowSel[i] && c.status === 'warn').map((c) => `${c.name}: ${c.reason}`) : ['No Parse Warnings.']),
   };
 
   React.useEffect(() => {
@@ -500,7 +501,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
 
   const formatEstUsd = (n) => {
     const v = Number(n);
-    if (!Number.isFinite(v)) return '—';
+    if (!Number.isFinite(v)) return '-';
     return v < 0.01 ? `$${v.toFixed(4)}` : v < 1 ? `$${v.toFixed(3)}` : `$${v.toFixed(2)}`;
   };
 
@@ -512,19 +513,19 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
     && !(cvMode === 'recruitee' && nSelectedOkRec === 0);
 
   const continueBlockedReason = !hasCriteria
-    ? 'Add and save at least one criterion on the Criteria tab first'
+    ? 'Add and Save at Least One Criterion on the Criteria Tab First'
     : budgetBlocked
-      ? 'AI credits exhausted'
+      ? 'AI Credits Exhausted'
     : runnable.error
       ? runnable.error
       : cvMode === 'recruitee' && !priorScreeningsReady
-        ? 'Loading prior screening history…'
+        ? 'Loading Prior Screening History…'
       : cvMode === 'recruitee' && nSelectedOkRec === 0
-        ? (nSelectedRec > 0 ? 'Selected applicants need attached CVs' : 'Select at least one applicant with a CV')
+        ? (nSelectedRec > 0 ? 'Selected Applicants Need Attached CVs' : 'Select at Least One Applicant with a CV')
         : cvMode === 'recruitee' && !rowSel.some(Boolean)
-          ? 'Select at least one applicant'
+          ? 'Select at Least One Applicant'
           : cvMode === 'manual' && !uploadedFiles.length
-            ? 'Upload at least one CV'
+            ? 'Upload at Least One CV'
             : null;
 
   const startRealRun = React.useCallback(async () => {
@@ -570,13 +571,13 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
             placement_id: r.placement_id ?? undefined,
             cv_url: r.cv_url?.startsWith('http')
               ? r.cv_url
-              : `recruitee-applicant:${r.id}`,
+              : `Recruitee-applicant:${r.id}`,
             name: r.name,
             ...(r.email ? { email: r.email } : {}),
           }));
       }
       if (runCancelRef.current) { setRunProcessing(null); return; }
-      setRunProcessing({ label: 'Starting screening run…', progress: 85 });
+      setRunProcessing({ label: 'Starting Screening Run…', progress: 85 });
       const modelId = profile.screeningModel || undefined;
       const created = await api.runs.create({
         job_id: profile.id,
@@ -590,7 +591,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
         await delayJob(2500);
         setRunError(null);
       }
-      setRunProcessing({ label: 'Run created — opening results…', progress: 100 });
+      setRunProcessing({ label: 'Run Created. Opening Results…', progress: 100 });
       await delayJob(300);
       if (runCancelRef.current) { setRunProcessing(null); return; }
       setRunProcessing(null);
@@ -600,7 +601,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
       setActiveUploadId(null);
       setCompletedUploadIds(new Set());
       setRunProcessing(null);
-      setRunError(err?.message ?? 'Failed to start run. Please try again.');
+      setRunError(err?.message ?? 'Failed to Start Run. Please Try Again.');
     }
   }, [canRun, cvMode, uploadedFiles, rowSel, rows, profile.id, profile.screeningModel, runNote, go, onClose]);
 
@@ -617,22 +618,22 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
       <div className="run-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="run-sheet__head">
           <div>
-            <p className="run-sheet__eyebrow">Run screening</p>
+            <p className="run-sheet__eyebrow">{CTA.runScreening}</p>
             <h2 className="run-sheet__title">{profile.name}</h2>
             <p className="run-sheet__sub">
               {profile.dept} · {criteriaCount} saved criteria · {labelForModel(runnable.modelId)}
               {runnable.substituted && profile.screeningModel && runnable.modelId !== profile.screeningModel
-                ? ` (substituted — add key for ${labelForModel(profile.screeningModel)})`
+                ? ` (Substituted; Add Key for ${labelForModel(profile.screeningModel)})`
                 : ''}
             </p>
           </div>
-          <IconBtn name="x" size={16} onClick={onClose} aria-label="Close run screening" />
+          <IconBtn name="x" size={16} onClick={onClose} aria-label="Close Run Screening" />
         </div>
 
         <div className="run-sheet__body">
         <div className="run-sheet__layout">
         <div className="run-sheet__main">
-        <div className="run-sheet__steps" role="tablist" aria-label="Run screening steps">
+        <div className="run-sheet__steps" role="tablist" aria-label="Run Screening Steps">
           <button
             type="button"
             role="tab"
@@ -651,18 +652,18 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
             onClick={() => setStep(2)}
           >
             <span className="run-sheet__step-num">2</span>
-            Review &amp; run
+            Review &amp; Run
           </button>
         </div>
 
           {!hasCriteria && (
             <div className="callout" style={{ marginBottom: 16 }}>
-              Add at least one criterion on this job&apos;s <strong>Criteria</strong> tab and click{' '}
-              <strong>Save criteria &amp; model</strong> before continuing. Screening always uses a saved rubric.
+              Add at Least One Criterion on This Job&apos;s <strong>Criteria</strong> Tab and Click{' '}
+              <strong>{CTA.saveCriteriaAndModel}</strong> Before Continuing. Screening Always Uses a Saved Rubric.
               {onEditCriteria && (
                 <div style={{ marginTop: 10 }}>
                   <Btn size="sm" variant="default" icon="edit" onClick={onEditCriteria}>
-                    Set up criteria
+                    Set Up Criteria
                   </Btn>
                 </div>
               )}
@@ -672,7 +673,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
           {step === 1 && (
             <>
               <p className="wiz__pane-sub" style={{ marginBottom: 14 }}>
-                Pull applicants from Recruitee when this job is linked, or upload PDF / DOCX files.
+                Pull Applicants from Recruitee When This Job Is Linked, or Upload PDF / DOCX Files.
               </p>
               <div className="run-sheet__source-cards">
                 <button
@@ -682,12 +683,12 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                 >
                   <div className="run-sheet__source-card__title">
                     <Icon name="database" size={16} aria-hidden />
-                    Recruitee applicants
+                    Recruitee Applicants
                   </div>
                   <div className="run-sheet__source-card__sub">
                     {recruiteeLoading
                       ? 'Loading…'
-                      : `${recruiteeScreenableCount} screenable applicant${recruiteeScreenableCount === 1 ? '' : 's'}`}
+                      : `${recruiteeScreenableCount} Screenable Applicant${recruiteeScreenableCount === 1 ? '' : 's'}`}
                   </div>
                 </button>
                 <button
@@ -702,14 +703,14 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                   <div className="run-sheet__source-card__sub">
                     {uploadedFiles.length
                       ? `${uploadedFiles.length} file${uploadedFiles.length === 1 ? '' : 's'} added`
-                      : 'PDF or DOCX from your computer'}
+                      : 'PDF or DOCX from Your Computer'}
                   </div>
                 </button>
               </div>
 
               {cvMode === 'recruitee' && profile.source !== 'recruitee' && (
                 <div className="callout" style={{ marginTop: 12, marginBottom: 0 }}>
-                  This job is not linked to a Recruitee position. Switch to <strong>Upload</strong> to add CVs manually.
+                  This Job Is Not Linked to a Recruitee Position. Switch to <strong>Upload</strong> to Add CVs Manually.
                 </div>
               )}
               {cvMode === 'manual' ? (
@@ -737,14 +738,14 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                   >
                     <Icon name="upload" size={22} className="muted"/>
                     <div style={{ marginTop: 10, fontSize: 14 }}>
-                      Drag <strong>PDF</strong> or <strong>DOCX</strong> here, or <button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>browse</button>.
+                      Drag <strong>PDF</strong> or <strong>DOCX</strong> Here, or <button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>Browse</button>.
                     </div>
                   </div>
                   {uploadedFiles.length > 0 && (
                     <div className="card">
                       <div className="card__head">
                         <span className="card__title" style={{ fontSize: 13 }}>Files</span>
-                        <Btn size="sm" variant="ghost" onClick={() => setUploadedFiles([])}>Remove all</Btn>
+                        <Btn size="sm" variant="ghost" onClick={() => setUploadedFiles([])}>Remove All</Btn>
                       </div>
                       <div className="card__body" style={{ paddingTop: 0 }}>
                         <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
@@ -780,17 +781,17 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
               ) : (
                 <div className="col" style={{ marginTop: 18, gap: 12 }}>
                   {recruiteeLoading ? (
-                    <div className="muted" style={{ padding: 24, textAlign: 'center', fontSize: 13 }}>Loading applicants from Recruitee…</div>
+                    <div className="muted" style={{ padding: 24, textAlign: 'center', fontSize: 13 }}>Loading Applicants from Recruitee…</div>
                   ) : rows.length === 0 ? (
                     <div className="callout">
                       {disqualifiedExcludedCount > 0
-                        ? `All ${disqualifiedExcludedCount} applicants for this position are disqualified in Recruitee, so none can be screened.`
-                        : 'No applicants found in Recruitee for this position.'}
+                        ? `All ${disqualifiedExcludedCount} Applicants for This Position Are Disqualified in Recruitee, So None Can Be Screened.`
+                        : 'No Applicants Found in Recruitee for This Position.'}
                     </div>
                   ) : (
                     <>
                       <div className="wiz__pane-sub" style={{ marginBottom: 2 }}>
-                        Screen everyone, or pick a pipeline stage to screen just that segment.
+                        Screen Everyone, or Pick a Pipeline Stage to Screen Just That Segment.
                       </div>
                       <div className="seg-chips">
                         <button
@@ -815,24 +816,24 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <span className="muted" style={{ fontSize: 12 }}>
                           {stageScope === 'all'
-                            ? 'Screening every qualified applicant.'
+                            ? 'Screening Every Qualified Applicant.'
                             : stageScope === 'custom'
-                              ? 'Custom selection.'
-                              : <>Screening the <strong>{scopedStageName ?? 'selected'}</strong> stage.</>}
-                          {' '}<span className="mono">{nSelectedRec}</span> of <span className="mono">{selectableApplicantCount}</span> selected.
+                              ? 'Custom Selection.'
+                              : <>Screening the <strong>{scopedStageName ?? 'Selected'}</strong> Stage.</>}
+                          {' '}<span className="mono">{nSelectedRec}</span> of <span className="mono">{selectableApplicantCount}</span> Selected.
                         </span>
                         {nWarnSelected > 0
-                          ? <Badge tone="warn" dot>{nWarnSelected} without CV</Badge>
-                          : <Badge tone="ok" dot>All have CVs</Badge>}
+                          ? <Badge tone="warn" dot>{nWarnSelected} Without CV</Badge>
+                          : <Badge tone="ok" dot>All Have CVs</Badge>}
                       </div>
                       {nExcludedScreened > 0 && (
                         <div className="callout" style={{ fontSize: 12, marginBottom: 0 }}>
-                          <strong>{nExcludedScreened}</strong> applicants were already screened on this job and are left unselected.
+                          <strong>{nExcludedScreened}</strong> Applicants Were Already Screened on This Job and Are Left Unselected.
                         </div>
                       )}
                       {disqualifiedExcludedCount > 0 && (
                         <div className="callout" style={{ fontSize: 12, marginBottom: 0 }}>
-                          <strong>{disqualifiedExcludedCount}</strong> disqualified applicants are not screenable and are excluded from these counts.
+                          <strong>{disqualifiedExcludedCount}</strong> Disqualified Applicants Are Not Screenable and Are Excluded from These Counts.
                         </div>
                       )}
                       {rerunConflicts.length > 0 && (
@@ -874,7 +875,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                                           style={{ marginLeft: 'auto' }}
                                           onClick={() => toggleStageRows(g.stage.id, !allSel)}
                                         >
-                                          {allSel ? 'Clear' : 'Select stage'}
+                                          {allSel ? 'Clear' : 'Select Stage'}
                                         </Btn>
                                       </div>
                                     </td>
@@ -932,28 +933,28 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
               {budgetBlocked && (
                 <div className="callout" style={{ color: 'var(--bad-ink)' }}>
                   AI credits exhausted. You cannot start new screenings until your admin adds credits.{' '}
-                  <a href="/usage" style={{ color: 'inherit' }}>View usage →</a>
+                  <a href="/usage" style={{ color: 'inherit' }}>View Usage →</a>
                 </div>
               )}
               {budgetWarn && !budgetBlocked && (
                 <div className="callout" style={{ color: 'var(--warn-ink, #b45309)' }}>
-                  Low credits ({usageEstimate?.pct_used ?? '—'}% used). This run adds ~{formatEstUsd(usageEstimate?.estimated_cost_usd)}.
+                  Low credits ({usageEstimate?.pct_used ?? '-'}% used). This run adds ~{formatEstUsd(usageEstimate?.estimated_cost_usd)}.
                 </div>
               )}
               {usageEstimate && !budgetBlocked && !budgetWarn && usageEstimate.budget_usd != null && (
                 <div className="callout muted" style={{ fontSize: 12.5 }}>
-                  ~{formatEstUsd(usageEstimate.estimated_cost_usd)} estimated · {formatEstUsd(usageEstimate.spent_usd)} spent of {formatEstUsd(usageEstimate.budget_usd)} allocated ({usageEstimate.pct_used ?? 0}%)
+                  ~{formatEstUsd(usageEstimate.estimated_cost_usd)} Estimated · {formatEstUsd(usageEstimate.spent_usd)} Spent of {formatEstUsd(usageEstimate.budget_usd)} Allocated ({usageEstimate.pct_used ?? 0}%)
                 </div>
               )}
               {usageEstimate && usageEstimate.budget_usd == null && (
                 <div className="callout muted" style={{ fontSize: 12.5 }}>
-                  ~{formatEstUsd(usageEstimate.estimated_cost_usd)} estimated for this run · pay as you go (unlimited)
+                  ~{formatEstUsd(usageEstimate.estimated_cost_usd)} Estimated for This Run · Pay as You Go (Unlimited)
                 </div>
               )}
               {runnable.substituted && !runnable.error && (
                 <div className="callout">
-                  Screening will use <strong>{labelForModel(runnable.modelId)}</strong> because the job&apos;s
-                  model has no API key configured. Add keys in Settings → AI provider.
+                  Screening Will Use <strong>{labelForModel(runnable.modelId)}</strong> Because the Job&apos;s
+                  Model Has No API Key Configured. Add Keys in Settings → AI Provider.
                 </div>
               )}
               {cvMode === 'recruitee' && rerunConflicts.length > 0 && (
@@ -966,18 +967,18 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
               )}
               <div className="card">
                 <div className="card__head">
-                  <span className="card__title" style={{ fontSize: 12 }}>Scoring configuration</span>
+                  <span className="card__title" style={{ fontSize: 12 }}>Scoring Configuration</span>
                   <span className="mono muted" style={{ fontSize: 11 }}>{criteriaCount} checklist items</span>
                 </div>
                 <div className="card__body col" style={{ gap: 12, paddingTop: 8 }}>
                   <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.55, margin: 0 }}>
-                    Each CV is scored against this rubric. Every line is <strong>Met</strong> or <strong>Not met</strong> (binary).
+                    Each CV Is Scored Against This Rubric. Every Line Is <strong>Met</strong> or <strong>Not Met</strong> (binary).
                     Overall score = % of must + nice met, minus red-flag deductions.
                   </p>
                   {[
                     { kind: 'must', label: 'Must-haves', items: criteria.must },
                     { kind: 'nice', label: 'Nice-to-have', items: criteria.nice },
-                    { kind: 'flag', label: 'Red flags', items: criteria.flag },
+                    { kind: 'flag', label: 'Red Flags', items: criteria.flag },
                   ].filter((s) => s.items.length > 0).map((sec) => (
                     <div key={sec.kind}>
                       <div className="eval-sec">
@@ -1005,27 +1006,27 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                 <div className="card__body">
                   <div className="row" style={{ gap: 24 }}>
                     <div><div className="stats__lbl">Selected</div><div style={{ fontSize: 20, fontWeight: 500 }}>{cvSum.selected}</div></div>
-                    <div><div className="stats__lbl">Parse warnings</div><div style={{ fontSize: 20, fontWeight: 500, color: cvSum.warnings ? 'var(--warn-ink)' : 'var(--muted)' }}>{cvSum.warnings}</div></div>
+                    <div><div className="stats__lbl">Parse Warnings</div><div style={{ fontSize: 20, fontWeight: 500, color: cvSum.warnings ? 'var(--warn-ink)' : 'var(--muted)' }}>{cvSum.warnings}</div></div>
                   </div>
                 </div>
               </div>
               <div className="card">
                 <div className="card__head">
-                  <span className="card__title" style={{ fontSize: 12 }}>Run note</span>
+                  <span className="card__title" style={{ fontSize: 12 }}>Run Note</span>
                   <span className="mono muted" style={{ fontSize: 11 }}>Optional</span>
                 </div>
                 <div className="card__body" style={{ paddingTop: 8 }}>
                   <textarea
                     className="ta"
                     rows={3}
-                    placeholder="e.g. TA Interview batch — focus on procurement experience in EU markets"
+                    placeholder="E.g. TA Interview Batch, Focus on Procurement Experience in EU Markets"
                     value={runNote}
                     onChange={(e) => setRunNote(e.target.value)}
                     maxLength={2000}
-                    aria-label="Run note"
+                    aria-label="Run Note"
                   />
                   <p className="muted" style={{ fontSize: 11.5, margin: '8px 0 0', lineHeight: 1.45 }}>
-                    Saved with this run so you and your team can remember why it was started.
+                    Saved with This Run So You and Your Team Can Remember Why It Was Started.
                   </p>
                 </div>
               </div>
@@ -1033,7 +1034,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
           )}
         </div>
 
-        <aside className="run-sheet__aside" aria-label="Run summary">
+        <aside className="run-sheet__aside" aria-label="Run Summary">
           <div className="run-sheet__summary-title">Summary</div>
           <div className="run-sheet__summary-row">
             <span>Selected CVs</span>
@@ -1049,7 +1050,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
           </div>
           {usageEstimate && (
             <div className="run-sheet__summary-row">
-              <span>Est. cost</span>
+              <span>Est. Cost</span>
               <span className="run-sheet__summary-val mono">{formatEstUsd(usageEstimate.estimated_cost_usd)}</span>
             </div>
           )}
@@ -1099,7 +1100,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
                 {cvSum.selected > 0 ? `Continue · ${cvSum.selected} CV${cvSum.selected === 1 ? '' : 's'}` : 'Continue'}
               </Btn>
             ) : (
-              <Btn variant="primary" icon="play" disabled={!canRun} onClick={startRealRun} title={budgetBlocked ? 'AI credits exhausted' : undefined}>Run now</Btn>
+              <Btn variant="primary" icon="play" disabled={!canRun} onClick={startRealRun} title={budgetBlocked ? 'AI Credits Exhausted' : undefined}>{CTA.runNow}</Btn>
             )}
           </div>
         </div>
@@ -1110,7 +1111,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
           <div className="demo-run-overlay__card">
             <div className="demo-run-overlay__head">
               <div>
-                <h2 id="run-progress-title" className="demo-run-overlay__title">Running screening…</h2>
+                <h2 id="run-progress-title" className="demo-run-overlay__title">Running Screening…</h2>
                 <p className="demo-run-overlay__sub">{runProcessing.label}</p>
               </div>
               <Btn
@@ -1131,7 +1132,7 @@ export function RunScreeningSheet({ profile: initialProfile, initialStage, onClo
               value={runProcessing.progress}
               label={runProcessing.label}
               pendingLabel="Working"
-              completeLabel="Run created"
+              completeLabel="Run Created"
             />
           </div>
         </div>

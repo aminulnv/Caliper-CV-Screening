@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { GoogleSignInButton } from '@/components/GoogleSignInButton'
 import { assets } from '@/config/assets'
+import { BRAND, CTA, KICKER, UVP } from '@/config/copy'
 import './marketing-landing.css'
 
 const CONTACT_MAIL = 'mailto:aleza.sharmin@nextventures.io?subject=Caliper'
@@ -50,7 +51,7 @@ export default function MarketingLanding() {
 
   useEffect(() => {
     const previous = document.title
-    document.title = 'Caliper — score CVs against the job'
+    document.title = UVP.documentTitle
     return () => {
       document.title = previous
     }
@@ -66,9 +67,9 @@ export default function MarketingLanding() {
           </a>
           <nav className="mk-nav__links" aria-label="Page">
             <a href="#product">Product</a>
-            <a href="#how">How it works</a>
+            <a href="#how">How It Works</a>
             <Link className="mk-nav__signin" to="/login">
-              Sign in
+              {CTA.signIn}
             </Link>
           </nav>
         </div>
@@ -77,16 +78,15 @@ export default function MarketingLanding() {
       <main id="top">
         <div className="mk-wrap mk-hero">
           <div className="mk-reveal">
-            <p className="mk-kicker">NEXT Ventures · internal hiring</p>
-            <h1>Score CVs against the job, not a vibe.</h1>
+            <p className="mk-kicker">{KICKER}</p>
+            <h1>{UVP.hero}</h1>
             <p className="mk-hero__lede">
-              Caliper reads the role you wrote, scores every CV against those criteria, and hands
-              you a calibrated shortlist. Recruitee in. Human override throughout.
+              {UVP.oneLine} Recruitee In. Human Override Throughout.
             </p>
             <div className="mk-hero__ctas">
-              <GoogleSignInButton label="Sign in with Google" width="240" />
+              <GoogleSignInButton width="240" />
               <a className="mk-btn-ghost" href={CONTACT_MAIL}>
-                Contact
+                {CTA.contact}
               </a>
             </div>
           </div>
@@ -165,12 +165,12 @@ export default function MarketingLanding() {
           </div>
         </div>
 
-        <section className="mk-wrap mk-kpis" id="product" aria-label="What Caliper measures">
+        <section className="mk-wrap mk-kpis" id="product" aria-label="What Caliper Measures">
           {[
-            ['Criteria-backed scores', 'Must, nice, and flag — each score traces to the job you defined.'],
-            ['Recruitee sync', 'Pull offers in, push a calibrated shortlist back. No second ATS.'],
-            ['Talent sources', 'Suggest people from LinkedIn, job boards, and GitHub when the role is technical.'],
-            ['Model choice', 'Claude or GPT for the run. Recruitee stays platform-managed.'],
+            ['Criteria-Backed Scores', 'Must, Nice, and Flag: Each Score Traces to the Job You Defined.'],
+            ['Recruitee Sync', 'Pull Offers In, Push a Calibrated Shortlist Back. No Second ATS.'],
+            ['Talent Sources', 'Suggest People from LinkedIn, Job Boards, and GitHub When the Role Is Technical.'],
+            ['Model Choice', 'Claude or GPT for the Screening. Recruitee Stays Platform-Managed.'],
           ].map(([title, copy], i) => (
             <article key={title} className="mk-kpi mk-reveal" style={{ animationDelay: `${i * 60}ms` }}>
               <h3>{title}</h3>
@@ -181,10 +181,10 @@ export default function MarketingLanding() {
 
         <section className="mk-wrap mk-section" id="how">
           <div className="mk-reveal">
-            <h2>Jobs and CVs in. A shortlist you can defend.</h2>
+            <h2>Jobs and CVs In. A Shortlist You Can Defend.</h2>
             <p className="mk-section__intro">
-              Caliper sits between your hiring stack and the model. Recruiters stay in the loop —
-              agree, override, and dispose. Nothing ships on a vibe.
+              Caliper Sits Between Your Hiring Stack and the Model. Recruiters Stay in the Loop:
+              Agree, Override, and Dispose. Nothing Ships on a Vibe.
             </p>
           </div>
           <div className="mk-diagram mk-reveal">
@@ -216,59 +216,59 @@ export default function MarketingLanding() {
 
         <section className="mk-wrap mk-section">
           <div className="mk-reveal">
-            <h2>Built for the run, not the demo.</h2>
+            <h2>Built for the Screening, Not the Demo.</h2>
             <p className="mk-section__intro">
-              Six things recruiters actually do in Caliper — launch, calibrate, source, dispose,
-              evidence, and audit.
+              Six Things Recruiters Actually Do in Caliper: Launch, Calibrate, Source, Dispose,
+              Evidence, and Audit.
             </p>
           </div>
           <div className="mk-bento">
             <article className="mk-card mk-reveal">
               <LineIcon path="M5 12h14M12 5v14" />
-              <h3>Launch a run</h3>
+              <h3>Launch a Screening</h3>
               <p>
-                Pick a job, attach CVs or pull from Recruitee, choose the model, and screen against
-                the criteria on that role.
+                Pick a Job, Attach CVs or Pull from Recruitee, Choose the Model, and Screen Against
+                the Criteria on That Role.
               </p>
             </article>
             <article className="mk-card mk-reveal">
               <LineIcon path="M4 7h16M4 12h10M4 17h7" />
-              <h3>Calibrate criteria</h3>
+              <h3>Calibrate Criteria</h3>
               <p>
-                Must-have, nice-to-have, and flags you edit before the run. The score only moves
-                when the CV matches what you wrote.
+                Must-Have, Nice-to-Have, and Flags You Edit Before the Screening. The Score Only Moves
+                When the CV Matches What You Wrote.
               </p>
             </article>
             <article className="mk-card mk-reveal">
               <LineIcon path="M12 21a9 9 0 1 0-9-9M12 8v4l3 2" />
-              <h3>Suggest talent</h3>
+              <h3>Suggest Talent</h3>
               <p>
-                When the pipeline is thin, search LinkedIn, boards, and GitHub for people who fit
-                the same criteria — then bring them in.
+                When the Pipeline Is Thin, Search LinkedIn, Boards, and GitHub for People Who Fit
+                the Same Criteria, Then Bring Them In.
               </p>
             </article>
             <article className="mk-card mk-reveal">
               <LineIcon path="M4 6h6v12H4zM14 6h6v7h-6zM14 16h6v2h-6z" />
-              <h3>Pipeline dispositions</h3>
+              <h3>Pipeline Decisions</h3>
               <p>
-                Shortlist, hold, or reject with the same language Recruitee already uses. The board
-                stays the source of truth.
+                Shortlist, Hold, or Reject with the Same Language Recruitee Already Uses. The Board
+                Stays the Source of Truth.
               </p>
             </article>
             <article className="mk-card mk-reveal">
               <LineIcon path="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-              <h3>Open-source evidence</h3>
+              <h3>Open-Source Evidence</h3>
               <p>
-                For technical roles, GitHub evidence sits next to the CV so a high score is not just
-                a polished PDF.
+                For Technical Roles, GitHub Evidence Sits Next to the CV So a High Score Is Not Just
+                a Polished PDF.
               </p>
             </article>
             <article className="mk-card mk-reveal">
               <LineIcon path="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" />
-              <h3>Audit trail</h3>
+              <h3>Audit Trail</h3>
               <p>
-                Who ran it, who agreed, who overrode. Activity is recorded so a shortlist can be
-                explained later.
+                Who Screened, Who Agreed, Who Overrode. Activity Is Recorded So a Shortlist Can Be
+                Explained Later.
               </p>
             </article>
           </div>
@@ -276,31 +276,31 @@ export default function MarketingLanding() {
 
         <section className="mk-wrap mk-section">
           <div className="mk-reveal">
-            <h2>Models and integrations, on your terms.</h2>
+            <h2>Models and Integrations, on Your Terms.</h2>
             <p className="mk-section__intro">
-              Visual only here — you set Claude or GPT in Settings after you sign in. Recruitee is
-              already wired for the workspace.
+              Visual Only Here: You Set Claude or GPT in Settings After You Sign In. Recruitee Is
+              Already Wired for the Workspace.
             </p>
           </div>
           <div className="mk-models">
             <div className="mk-model mk-reveal">
               <div>
                 <strong>Claude</strong>
-                <span>Anthropic · run scoring</span>
+                <span>Anthropic · Run Scoring</span>
               </div>
               <span className="mk-status">Connected</span>
             </div>
             <div className="mk-model mk-reveal">
               <div>
                 <strong>GPT</strong>
-                <span>OpenAI · optional</span>
+                <span>OpenAI · Optional</span>
               </div>
               <span className="mk-status mk-status--off">Unset</span>
             </div>
             <div className="mk-model mk-reveal">
               <div>
                 <strong>Recruitee</strong>
-                <span>Platform-managed ATS</span>
+                <span>Platform-Managed ATS</span>
               </div>
               <span className="mk-status">Connected</span>
             </div>
@@ -309,9 +309,9 @@ export default function MarketingLanding() {
       </main>
 
       <footer className="mk-wrap mk-foot">
-        <p>Caliper is an internal tool for NEXT Ventures. Authorized members only.</p>
+        <p>{BRAND.name} Is an Internal Tool for NEXT Ventures. Authorized Members Only.</p>
         <p>
-          <Link to="/login">Sign in</Link>
+          <Link to="/login">{CTA.signIn}</Link>
           {' · '}
           <a href={CONTACT_MAIL}>Contact</a>
         </p>

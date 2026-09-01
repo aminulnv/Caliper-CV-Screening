@@ -19,7 +19,7 @@ const CONFIDENCE_OPTIONS = [
   { value: 50, label: 'Lenient · 50%' },
   { value: 60, label: 'Balanced · 60%' },
   { value: 75, label: 'Strict · 75%' },
-  { value: 85, label: 'Very strict · 85%' },
+  { value: 85, label: 'Very Strict · 85%' },
 ]
 
 function SettingsPage() {
@@ -65,7 +65,7 @@ function SettingsPage() {
     setTeamError(null)
     api.workspace.listMembers()
       .then(setTeam)
-      .catch((e) => setTeamError(e?.message ?? 'Failed to load team.'))
+      .catch((e) => setTeamError(e?.message ?? 'Failed to Load Team.'))
       .finally(() => setTeamLoading(false))
   }, [])
 
@@ -97,7 +97,7 @@ function SettingsPage() {
       const s = await api.settings.get()
       setSettings(s)
     } catch (e) {
-      setSaveMsg({ ok: false, text: e.message ?? 'Save failed.' })
+      setSaveMsg({ ok: false, text: e.message ?? 'Save Failed.' })
     } finally {
       setSaving(false)
       setTimeout(() => setSaveMsg(null), 3000)
@@ -109,18 +109,16 @@ function SettingsPage() {
       <RoleBlockedPage
         className="settings-page"
         icon="shield"
-        title="Settings unavailable"
-        description="Your role cannot change workspace configuration. Contact an admin if you need access."
+        title="Settings Unavailable"
+        description="Your Role Cannot Change Workspace Configuration. Contact an Admin If You Need Access."
       />
     )
   }
 
   if (loading) {
     return (
-      <div className="page settings-page">
-        <div className="settings-panel">
-          <PageLoading title="Loading settings" message="Fetching workspace configuration…" />
-        </div>
+      <div className="page settings-page page--loading">
+        <PageLoading title="Loading Settings" message="Fetching Workspace Configuration…" />
       </div>
     )
   }
@@ -148,14 +146,14 @@ function SettingsPage() {
       await api.workspace.updateMemberRole(memberId, role)
       loadTeam()
     } catch (e) {
-      setTeamError(e?.message ?? 'Could not update role.')
+      setTeamError(e?.message ?? 'Could Not Update Role.')
     }
   }
 
   const handleTopUp = async (member, amountUsd) => {
     const amount = Number(amountUsd)
     if (!Number.isFinite(amount) || amount <= 0) {
-      setTeamError('Credit amount must be a positive number.')
+      setTeamError('Credit Amount Must Be a Positive Number.')
       return
     }
     setCreditSaving(member.id)
@@ -169,7 +167,7 @@ function SettingsPage() {
         return next
       })
     } catch (e) {
-      setTeamError(e?.message ?? 'Could not add credits.')
+      setTeamError(e?.message ?? 'Could Not Add Credits.')
     } finally {
       setCreditSaving(null)
     }
@@ -182,7 +180,7 @@ function SettingsPage() {
       await api.workspace.setMemberCreditsUnlimited(member.id)
       loadTeam()
     } catch (e) {
-      setTeamError(e?.message ?? 'Could not set unlimited credits.')
+      setTeamError(e?.message ?? 'Could Not Set Unlimited Credits.')
     } finally {
       setCreditSaving(null)
     }
@@ -199,7 +197,7 @@ function SettingsPage() {
       setConfirmRemove(null)
       loadTeam()
     } catch (e) {
-      setTeamError(e?.message ?? 'Could not remove.')
+      setTeamError(e?.message ?? 'Could Not Remove.')
       setConfirmRemove(null)
     }
   }
@@ -211,7 +209,7 @@ function SettingsPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        subtitle="Manage API keys, screening defaults, team access, and AI credit pools for this workspace."
+        subtitle="Manage API Keys, Screening Defaults, Team Access, and AI Credit Pools for This Workspace."
       />
 
       <SaveBanner message={saveMsg} />
@@ -223,8 +221,8 @@ function SettingsPage() {
           <SettingsPanel
             id="ai-provider"
             icon="sparkle"
-            title="AI provider"
-            sub="Workspace API keys are encrypted at rest and never exposed to the browser after saving."
+            title="AI Provider"
+            sub="Workspace API Keys Are Encrypted at Rest and Never Exposed to the Browser After Saving."
           >
             <ApiProviderSection
               settings={settings}
@@ -251,12 +249,12 @@ function SettingsPage() {
           <SettingsPanel
             id="screening"
             icon="sliders"
-            title="Screening defaults"
-            sub="Apply across every new screening run."
+            title="Screening Defaults"
+            sub="Apply Across Every New Screening Run."
           >
             <SettingsFieldRow
-              label="Minimum confidence"
-              hint="Below this, a criterion match is flagged for manual review."
+              label="Minimum Confidence"
+              hint="Below This, a Criterion Match Is Flagged for Manual Review."
             >
               <div className="row" style={{ gap: 8, alignItems: 'center' }}>
                 <select
@@ -264,7 +262,7 @@ function SettingsPage() {
                   value={confidenceThreshold}
                   onChange={(e) => setConfidenceThreshold(Number(e.target.value))}
                   style={{ minWidth: 180 }}
-                  aria-label="Minimum confidence threshold"
+                  aria-label="Minimum Confidence Threshold"
                 >
                   {CONFIDENCE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
@@ -285,8 +283,8 @@ function SettingsPage() {
               </p>
             )}
             <SettingsFieldRow
-              label="Table density"
-              hint="Comfortable spacing for job and run lists, or compact rows for large workspaces."
+              label="Table Density"
+              hint="Comfortable Spacing for Job and Run Lists, or Compact Rows for Large Workspaces."
             >
               <select
                 className="sel"
@@ -297,7 +295,7 @@ function SettingsPage() {
                   writeTableDensity(next)
                 }}
                 style={{ minWidth: 180 }}
-                aria-label="Table row density"
+                aria-label="Table Row Density"
               >
                 <option value="comfy">Comfortable</option>
                 <option value="compact">Compact</option>
@@ -308,8 +306,8 @@ function SettingsPage() {
           <SettingsPanel
             id="team"
             icon="users"
-            title="Team & credits"
-            sub="Editors run screenings. Viewers see results only. Add AI credits when someone runs out, or set unlimited pay-as-you-go."
+            title="Team & Credits"
+            sub="Editors Run Screenings. Viewers See Results Only. Add AI Credits When Someone Runs Out, or Set Unlimited Pay-as-You-Go."
             flush
           >
             <TeamAccessPanel
@@ -339,10 +337,10 @@ function SettingsPage() {
             open={Boolean(confirmRemove)}
             onClose={() => setConfirmRemove(null)}
             onConfirm={handleRemove}
-            title={confirmRemove?.type === 'invite' ? 'Revoke invite?' : 'Remove member?'}
+            title={confirmRemove?.type === 'invite' ? 'Revoke Invite?' : 'Remove Member?'}
             message={
               confirmRemove
-                ? `${confirmRemove.label} will lose access to this workspace.`
+                ? `${confirmRemove.label} Will Lose Access to This Workspace.`
                 : undefined
             }
             confirmLabel={confirmRemove?.type === 'invite' ? 'Revoke' : 'Remove'}
@@ -354,17 +352,17 @@ function SettingsPage() {
               id="integrations"
               icon="database"
               title="Integrations"
-              sub="Recruitee is connected via a platform-managed API token."
+              sub="Recruitee Is Connected Via a Platform-Managed API Token."
             >
               <div className="settings-integration-callout">
                 <div className="settings-integration-callout__icon" aria-hidden>
                   <Icon name="database" size={20} />
                 </div>
                 <p style={{ margin: 0 }}>
-                  Pipeline pushes from screening results update Recruitee using the shared integration token.
-                  Recruitee audit logs will show{' '}
-                  <strong>{settings.recruitee_platform_actor_label ?? 'the platform integration account'}</strong>,
-                  not the Caliper user who clicked. Caliper always records who made each disposition decision.
+                  Pipeline Pushes from Screening Results Update Recruitee Using the Shared Integration Token.
+                  Recruitee Audit Logs Will Show{' '}
+                  <strong>{settings.recruitee_platform_actor_label ?? 'The Platform Integration Account'}</strong>,
+                  Not the Caliper User Who Clicked. Caliper Always Records Who Made Each Disposition Decision.
                 </p>
               </div>
             </SettingsPanel>
@@ -373,8 +371,8 @@ function SettingsPage() {
           <SettingsPanel
             id="retention"
             icon="history"
-            title="Data retention"
-            sub="Uploaded CV files and old screening runs are purged automatically. Recruitee CVs are never stored in Caliper."
+            title="Data Retention"
+            sub="Uploaded CV Files and Old Screening Runs Are Purged Automatically. Recruitee CVs Are Never Stored in Caliper."
             footer={
               <Btn
                 variant="primary"
@@ -384,25 +382,25 @@ function SettingsPage() {
                   evaluation_retention_days: evaluationRetentionDays === 'never' ? null : evaluationRetentionDays,
                 })}
               >
-                Save retention
+                Save Retention
               </Btn>
             }
           >
-            <SettingsFieldRow label="CV files" hint="Uploaded PDFs in S3 only — not Recruitee.">
+            <SettingsFieldRow label="CV Files" hint="Uploaded PDFs in S3 Only, Not Recruitee.">
               <select
                 className="sel"
                 style={{ minWidth: 160 }}
                 value={cvRetentionDays}
                 onChange={(e) => setCvRetentionDays(Number(e.target.value))}
-                aria-label="CV file retention"
+                aria-label="CV File Retention"
               >
-                <option value={30}>30 days</option>
-                <option value={90}>90 days</option>
-                <option value={180}>180 days</option>
-                <option value={365}>1 year</option>
+                <option value={30}>30 Days</option>
+                <option value={90}>90 Days</option>
+                <option value={180}>180 Days</option>
+                <option value={365}>1 Year</option>
               </select>
             </SettingsFieldRow>
-            <SettingsFieldRow label="Evaluation results" hint="Scores, quotes, and run history.">
+            <SettingsFieldRow label="Evaluation Results" hint="Scores, Quotes, and Run History.">
               <select
                 className="sel"
                 style={{ minWidth: 160 }}
@@ -411,19 +409,19 @@ function SettingsPage() {
                   const v = e.target.value
                   setEvaluationRetentionDays(v === 'never' ? 'never' : Number(v))
                 }}
-                aria-label="Evaluation retention"
+                aria-label="Evaluation Retention"
               >
-                <option value={180}>180 days</option>
-                <option value={365}>1 year</option>
-                <option value={730}>2 years</option>
+                <option value={180}>180 Days</option>
+                <option value={365}>1 Year</option>
+                <option value={730}>2 Years</option>
                 <option value="never">Indefinite</option>
               </select>
             </SettingsFieldRow>
             <SettingsFieldRow
-              label="Recruiter overrides"
-              hint="Runs with an override are kept until you delete them manually."
+              label="Recruiter Overrides"
+              hint="Runs with an Override Are Kept Until You Delete Them Manually."
             >
-              <span className="mono muted" style={{ fontSize: 13 }}>Audit-protected · not auto-deleted</span>
+              <span className="mono muted" style={{ fontSize: 13 }}>Audit-Protected · Not Auto-Deleted</span>
             </SettingsFieldRow>
           </SettingsPanel>
         </main>

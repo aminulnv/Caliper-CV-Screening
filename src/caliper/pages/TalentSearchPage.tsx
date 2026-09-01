@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '@/services/api'
 import type { CvSearchResult } from '@/services/api'
 import { StatusBadge, Btn, Icon, PageLoading, PageEmpty, RoleBlockedPage, PageHeader, PageError } from '@/caliper/ui'
@@ -11,10 +11,10 @@ const MIN_QUERY_LENGTH = 3
 const SEARCH_DEBOUNCE_MS = 400
 
 const EXAMPLE_QUERIES = [
-  'Kubernetes and platform engineering',
-  'Fintech compliance background',
-  'Senior product manager B2B SaaS',
-  'Python machine learning PhD',
+  'Kubernetes and Platform Engineering',
+  'Fintech Compliance Background',
+  'Senior Product Manager B2B SaaS',
+  'Python Machine Learning PhD',
 ]
 
 function formatMatchPct(similarity: number): string {
@@ -24,7 +24,7 @@ function formatMatchPct(similarity: number): string {
 function TalentPageHeader({ subtitle }) {
   return (
     <PageHeader
-      eyebrow="Discovery"
+      eyebrow="Screened CVs"
       hideTitle
       subtitle={subtitle}
     />
@@ -35,17 +35,17 @@ function TalentSearchComingSoon() {
   return (
     <div className="page talent-search">
       <TalentPageHeader
-        subtitle="Natural-language search across screened CVs — skills, industries, tools, and experience."
+        subtitle="Natural-language Search Across Screened CVs: Skills, Industries, Tools, and Experience."
       />
       <div className="callout talent-search__coming-soon">
-        <div className="talent-search__soon-badge mono">Coming soon</div>
+        <div className="talent-search__soon-badge mono">Coming Soon</div>
         <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.55 }}>
-          Workspace-wide semantic CV search needs the PostgreSQL <strong>pgvector</strong> extension.
+          Workspace-wide Semantic CV Search Needs the PostgreSQL <strong>pgvector</strong> extension.
           Once it is enabled and migrations complete, this page will search every screened CV in your workspace.
         </p>
         <p className="muted" style={{ margin: '12px 0 0', fontSize: 12.5, lineHeight: 1.5 }}>
-          Until then, open a job and use the <strong>Talent</strong> tab to discover LinkedIn profiles for that role, or browse{' '}
-          <Link to="/runs">Processed CVs</Link> and use the global search bar for candidates by name.
+          Until Then, Open a Job and Use the <strong>Talent</strong> Tab to Discover Passive Profiles for That Role, or Browse{' '}
+          <Link to="/runs">Processed CVs</Link> and Use the Global Search Bar for Candidates by Name.
         </p>
       </div>
     </div>
@@ -55,8 +55,10 @@ function TalentSearchComingSoon() {
 export default function TalentSearchPage() {
   const { canEdit } = useAuth()
   const navigate = useNavigate()
-  const [query, setQuery] = React.useState('')
-  const [submittedQuery, setSubmittedQuery] = React.useState('')
+  const [searchParams] = useSearchParams()
+  const initialQuery = searchParams.get('q') ?? ''
+  const [query, setQuery] = React.useState(initialQuery)
+  const [submittedQuery, setSubmittedQuery] = React.useState(initialQuery.trim().length >= MIN_QUERY_LENGTH ? initialQuery.trim() : '')
   const [results, setResults] = React.useState<CvSearchResult[]>([])
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -80,7 +82,7 @@ export default function TalentSearchPage() {
         setResults(data.results ?? [])
       })
       .catch((err) => {
-        const message = err?.message ?? 'Search failed'
+        const message = err?.message ?? 'Search Failed'
         if (/openai api key/i.test(message)) {
           setNeedsOpenAiKey(true)
           setError(null)
@@ -105,16 +107,26 @@ export default function TalentSearchPage() {
     return () => window.clearTimeout(timer)
   }, [query, runSearch])
 
+  React.useEffect(() => {
+    const fromUrl = searchParams.get('q') ?? ''
+    if (fromUrl && fromUrl !== query) {
+      setQuery(fromUrl)
+      if (fromUrl.trim().length >= MIN_QUERY_LENGTH) {
+        setSubmittedQuery(fromUrl.trim())
+      }
+    }
+  }, [searchParams])
+
   if (!canEdit) {
     return (
       <div className="page talent-search">
         <RoleBlockedPage
           icon="search"
-          title="Talent search unavailable"
-          description="Your role cannot run workspace-wide CV search. Open a job and review saved profiles on its Talent tab, or browse shared screening results."
+          title="CV Search Unavailable"
+          description="Your Role Cannot Run Workspace-wide CV Search. Open a Job and Review Saved Profiles on Its Talent Tab, or Browse Shared Screening Results."
         />
         <p className="talent-search__viewer-link muted">
-          <Link to="/jobs">Browse jobs →</Link>
+          <Link to="/jobs">Browse Jobs →</Link>
         </p>
       </div>
     )
@@ -134,7 +146,7 @@ export default function TalentSearchPage() {
   return (
     <div className="page talent-search">
       <TalentPageHeader
-        subtitle="Search across all screened CVs in your workspace using natural language — skills, industries, tools, and experience."
+        subtitle="Search Across All Screened CVs in Your Workspace Using Natural Language: Skills, Industries, Tools, and Experience."
       />
 
       <form className="talent-search__form" onSubmit={handleSubmit}>
@@ -145,8 +157,8 @@ export default function TalentSearchPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="e.g. fintech + Kubernetes experience"
-            aria-label="Semantic CV search query"
+            placeholder="E.g. Fintech + Kubernetes Experience"
+            aria-label="Semantic CV Search Query"
             autoComplete="off"
           />
         </div>
@@ -180,8 +192,8 @@ export default function TalentSearchPage() {
 
       {needsOpenAiKey && (
         <div className="callout talent-search__callout">
-          Semantic CV search requires an OpenAI API key. Add one under{' '}
-          <Link to="/settings">Settings → API keys</Link>.
+          Semantic CV Search Requires an OpenAI API Key. Add One Under{' '}
+          <Link to="/settings">Settings → API Keys</Link>.
         </div>
       )}
 
@@ -201,8 +213,8 @@ export default function TalentSearchPage() {
       {!loading && submittedQuery.trim().length >= MIN_QUERY_LENGTH && !error && !needsOpenAiKey && results.length === 0 && (
         <PageEmpty
           icon="search"
-          title="No matches"
-          description={`No matches for “${submittedQuery.trim()}”. Try broader terms or run new screenings to embed more CVs.`}
+          title="No Matches"
+          description={`No Matches for “${submittedQuery.trim()}”. Try Broader Terms or Run New Screenings to Embed More CVs.`}
         />
       )}
 
@@ -219,7 +231,6 @@ export default function TalentSearchPage() {
                   <th>Match</th>
                   <th>Candidate</th>
                   <th>Job</th>
-                  <th>Run</th>
                   <th>Score</th>
                   <th>Status</th>
                 </tr>
@@ -230,18 +241,22 @@ export default function TalentSearchPage() {
                     key={row.candidate_id}
                     className="is-clickable"
                     onClick={() => {
+                      void api.cvSearch.logOpen({
+                        candidate_id: row.candidate_id,
+                        run_id: row.run_id,
+                        query: submittedQuery.trim(),
+                      }).catch(() => undefined)
                       navigate(`/runs/${row.run_id}?candidate=${encodeURIComponent(row.candidate_id)}`)
                     }}
                   >
                     <td className="mono">{formatMatchPct(row.similarity)}</td>
                     <td>
-                      <div style={{ fontWeight: 500 }}>{row.name ?? '—'}</div>
+                      <div style={{ fontWeight: 500 }}>{row.name ?? '-'}</div>
                       {row.title && <div className="muted" style={{ fontSize: 11.5 }}>{row.title}</div>}
                     </td>
-                    <td>{row.job_name ?? '—'}</td>
-                    <td className="mono" style={{ fontSize: 11.5 }}>{row.run_id}</td>
-                    <td>{row.score ?? '—'}</td>
-                    <td>{row.status ? <StatusBadge s={row.status} /> : '—'}</td>
+                    <td>{row.job_name ?? '-'}</td>
+                    <td>{row.score ?? '-'}</td>
+                    <td>{row.status ? <StatusBadge s={row.status} /> : '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -252,7 +267,7 @@ export default function TalentSearchPage() {
 
       {showEmptyHint && (
         <div className="talent-search__hint muted">
-          Only CVs screened after semantic search was enabled are indexed. Re-run screening to add older candidates.
+          Only CVs Screened After Semantic Search Was Enabled Are Indexed. Re-run Screening to Add Older Candidates.
         </div>
       )}
     </div>

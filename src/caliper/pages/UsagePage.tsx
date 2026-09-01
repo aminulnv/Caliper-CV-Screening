@@ -2,6 +2,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Btn, Icon, PageLoading, PageError } from '@/caliper/ui'
+import { UserAvatar } from '@/caliper/components/UserAvatar'
 import { api } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
 import { labelForRole } from '@/lib/roles'
@@ -19,8 +20,8 @@ import {
   sortMonthlyAscending,
 } from '@/lib/usage-analytics'
 import {
-  UsageDeck,
   UsageGuide,
+  UsageInsightBand,
   UsageMasthead,
   UsageMomentum,
   UsageStatRail,
@@ -33,6 +34,12 @@ import {
   UsageForecastRow,
 } from '@/caliper/components/usage/UsageForecastPanels'
 import { UsageStatement } from '@/caliper/components/usage/UsageStatementPanels'
+
+function growthLabelFromDelta(delta) {
+  if (delta.direction === 'flat') return 'Flat';
+  if (delta.pct == null) return delta.direction === 'up' ? 'New' : 'Down';
+  return `${delta.direction === 'up' ? '+' : '-'}${delta.pct}%`;
+}
 
 function statusTone(status) {
   if (status === 'blocked') return 'bad';
@@ -78,11 +85,11 @@ function TeamCreditsSection({ members, totals }) {
     <section className="usage-panel" aria-labelledby="usage-team-heading">
       <div className="usage-panel__head">
         <div>
-          <h2 id="usage-team-heading" className="usage-panel__title">Team credits</h2>
-          <p className="usage-panel__sub muted">Allocated credits and spend per member</p>
+          <h2 id="usage-team-heading" className="usage-panel__title">Team Credits</h2>
+          <p className="usage-panel__sub muted">Allocated Credits and Spend Per Member</p>
         </div>
         <Link to="/settings">
-          <Btn size="sm" variant="ghost" icon="sliders">Manage credits</Btn>
+          <Btn size="sm" variant="ghost" icon="sliders">Manage Credits</Btn>
         </Link>
       </div>
       <div className="usage-panel__body usage-panel__body--flush">
@@ -104,14 +111,22 @@ function TeamCreditsSection({ members, totals }) {
                 <tr key={m.user_id}>
                   <td>
                     <div className="usage-member">
-                      <span className="usage-member__name">{m.name || m.email}</span>
-                      {m.name && <span className="usage-member__email">{m.email}</span>}
+                      <UserAvatar
+                        name={m.name}
+                        email={m.email}
+                        avatarUrl={m.avatar_url}
+                        size={22}
+                      />
+                      <div className="usage-member__text">
+                        <span className="usage-member__name">{m.name || m.email}</span>
+                        {m.name && <span className="usage-member__email">{m.email}</span>}
+                      </div>
                     </div>
                   </td>
                   <td><Badge tone="ghost">{labelForRole(m.role)}</Badge></td>
                   <td className="col-right mono">{hasCap ? formatUsd(m.budget_usd) : 'Unlimited'}</td>
                   <td className="col-right mono">{formatUsd(m.spent_usd)}</td>
-                  <td className="col-right mono">{hasCap ? formatUsd(memberRemaining(m)) : '—'}</td>
+                  <td className="col-right mono">{hasCap ? formatUsd(memberRemaining(m)) : '-'}</td>
                   <td>
                     {m.status === 'ok' || m.status === 'unlimited' ? (
                       <span className="usage-status-text usage-status-text--ok">{creditsStatusLabel(m.status)}</span>
@@ -127,7 +142,7 @@ function TeamCreditsSection({ members, totals }) {
         {totals && (
           <div className="usage-team-foot">
             <span><span className="muted">Allocated</span> <span className="mono">{formatUsd(totals.budget_usd)}</span></span>
-            <span><span className="muted">Team spent</span> <span className="mono">{formatUsd(totals.spent_usd)}</span></span>
+            <span><span className="muted">Team Spent</span> <span className="mono">{formatUsd(totals.spent_usd)}</span></span>
           </div>
         )}
       </div>
@@ -143,8 +158,8 @@ function BlockedCreditsNotice({ self }) {
       <Icon name={isBlocked ? 'alert' : 'info'} size={15} aria-hidden />
       <p>
         {isBlocked
-          ? 'New screenings are blocked until an admin adds credits in Settings.'
-          : `You've used ${self.pct_used}% of your allocated credits — ask an admin to add more if needed.`}
+          ? 'New Screenings Are Blocked Until an Admin Adds Credits in Settings.'
+          : `You've Used ${self.pct_used}% of Your Allocated Credits. Ask an Admin to Add More If Needed.`}
       </p>
     </div>
   );
@@ -166,7 +181,7 @@ function UsagePage() {
     setError(null);
     api.usage.get()
       .then(setData)
-      .catch((e) => setError(e?.message ?? 'Failed to load usage.'))
+      .catch((e) => setError(e?.message ?? 'Failed to Load Usage.'))
       .finally(() => setLoading(false));
   }, [canEdit]);
 
@@ -201,8 +216,8 @@ function UsagePage() {
       <div className="page usage-page">
         <div className="usage-empty usage-empty--compact">
           <div className="usage-empty__icon" aria-hidden><Icon name="sparkle" size={22} /></div>
-          <p className="usage-empty__title">Usage tracking unavailable</p>
-          <p className="usage-empty__sub muted">Your role cannot view AI spend for this workspace.</p>
+          <p className="usage-empty__title">Usage Tracking Unavailable</p>
+          <p className="usage-empty__sub muted">Your Role Cannot View AI Spend for This Workspace.</p>
         </div>
       </div>
     );
@@ -210,8 +225,8 @@ function UsagePage() {
 
   if (loading) {
     return (
-      <div className="page usage-page">
-        <PageLoading title="Loading usage" message="Fetching AI spend and credit data…" />
+      <div className="page usage-page page--loading">
+        <PageLoading title="Loading Usage" message="Fetching AI Spend and Credit Data…" />
       </div>
     );
   }
@@ -260,9 +275,9 @@ function UsagePage() {
   const statItems = [
     {
       key: 'spend',
-      label: selectedMonth === 'all' ? 'Your spend' : `Spend · ${formatMonthShort(selectedMonth)}`,
+      label: selectedMonth === 'all' ? 'Your Spend' : `Spend · ${formatMonthShort(selectedMonth)}`,
       value: formatUsd(scopedSpend),
-      sub: (self.spent_usd ?? 0) === 0 ? 'No screenings logged yet' : `${formatUsd(self.spent_usd)} all time`,
+      sub: (self.spent_usd ?? 0) === 0 ? 'No Screenings Logged Yet' : `${formatUsd(self.spent_usd)} All Time`,
       tone: 'brand',
       spark: monthly.map((bucket) => bucket.spent_usd),
     },
@@ -270,30 +285,30 @@ function UsagePage() {
       key: 'remaining',
       label: 'Remaining',
       value: budgetUsd ? formatUsd(remainingUsd) : 'Unlimited',
-      sub: budgetUsd ? `of ${formatUsd(budgetUsd)} allocated` : 'Pay as you go',
+      sub: budgetUsd ? `Of ${formatUsd(budgetUsd)} Allocated` : 'Pay as You Go',
       tone: budgetUsd && forecast.usedFraction != null && forecast.usedFraction > 0.85 ? 'bad' : 'ok',
     },
     {
       key: 'cvs',
-      label: 'CVs screened',
+      label: 'CVs Screened',
       value: String(scopedCvCount),
-      sub: selectedMonth === 'all' ? 'across all months' : periodLabel,
+      sub: selectedMonth === 'all' ? 'Across All Months' : periodLabel,
       tone: 'violet',
       spark: monthly.map((bucket) => bucket.cv_count),
     },
     isAdmin
       ? {
         key: 'team',
-        label: 'Team spent',
+        label: 'Team Spent',
         value: formatUsd(data?.totals?.spent_usd ?? 0),
         sub: data?.members?.length
-          ? `${data.members.length} member${data.members.length === 1 ? '' : 's'}`
+          ? `${data.members.length} Member${data.members.length === 1 ? '' : 's'}`
           : undefined,
         tone: 'warn',
       }
       : {
         key: 'events',
-        label: 'AI calls',
+        label: 'AI Calls',
         value: String(scopedEventCount),
         sub: periodLabel,
         tone: 'warn',
@@ -304,18 +319,21 @@ function UsagePage() {
   const heatRows = (data?.team_monthly?.members ?? []).map((member) => ({
     id: member.user_id,
     label: shortName(member),
+    email: member.email,
+    avatarUrl: member.avatar_url ?? null,
     values: member.by_month ?? {},
     total: member.total_usd,
   }));
 
   const memberRings = (data?.members ?? [])
     .filter((member) => member.spent_usd > 0 || (member.budget_usd ?? 0) > 0)
-    .slice(0, 8)
     .map((member) => {
       const fraction = memberFraction(member);
       return {
         id: member.user_id,
         name: shortName(member),
+        email: member.email,
+        avatarUrl: member.avatar_url ?? null,
         fraction,
         centerText: fraction != null ? `${Math.round(fraction * 100)}%` : '∞',
         tone: ringTone(fraction, member.status),
@@ -337,10 +355,10 @@ function UsagePage() {
       {!hasAnyUsage(monthly) && recentEvents.length === 0 ? (
         <div className="usage-empty">
           <div className="usage-empty__icon" aria-hidden><Icon name="sparkle" size={24} /></div>
-          <p className="usage-empty__title">No usage recorded yet</p>
+          <p className="usage-empty__title">No Usage Recorded Yet</p>
           <p className="usage-empty__sub muted">
-            Run a screening from Jobs to start tracking spend per CV. Charts and forecasts appear once
-            the first AI call is logged.
+            Run a Screening from Jobs to Start Tracking Spend Per CV. Charts and Forecasts Appear Once
+            the First AI Call Is Logged.
           </p>
           <Link to="/jobs">
             <Btn variant="primary" size="sm" icon="briefcase">Open Jobs</Btn>
@@ -357,16 +375,16 @@ function UsagePage() {
             previousMonth={mom.previousMonth}
           />
 
-          <UsageDeck
+          <UsageInsightBand
+            monthly={monthly}
+            growthLabel={growthLabelFromDelta(mom.spend)}
+            totalSpendLabel={formatUsd(self.spent_usd ?? 0)}
             spentUsd={self.spent_usd ?? 0}
             budgetUsd={budgetUsd}
             usedFraction={forecast.usedFraction}
-            monthly={monthly}
             featureRollup={featureRollup}
-            peakBucket={peakBucket}
             toneByFeature={toneByFeature}
           />
-
           <UsageForecastRow
             forecast={forecast}
             spentUsd={self.spent_usd ?? 0}

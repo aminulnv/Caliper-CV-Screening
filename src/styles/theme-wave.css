@@ -1,0 +1,113 @@
+/**
+ * Theme switch wave — circular wipe + crest ripple from the click origin.
+ * Coordinates: --theme-wave-x / --theme-wave-y on :root or the overlay.
+ */
+
+/* Only during a theme switch. Unscoped rules were clipping every
+   startViewTransition (tab changes, go()) to a 0% circle. */
+html[data-theme-wave]::view-transition-old(root),
+html[data-theme-wave]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-wave]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-wave]::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-wave-clip 0.72s cubic-bezier(0.32, 0.72, 0, 1) both;
+  transform-origin: var(--theme-wave-x, 50%) var(--theme-wave-y, 50%);
+}
+
+@keyframes theme-wave-clip {
+  from {
+    clip-path: circle(0% at var(--theme-wave-x, 50%) var(--theme-wave-y, 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--theme-wave-x, 50%) var(--theme-wave-y, 50%));
+  }
+}
+
+/* Fallback when View Transitions API is unavailable */
+.theme-wave-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: var(--theme-wave-color, #10121b);
+  clip-path: circle(0% at var(--theme-wave-x, 50%) var(--theme-wave-y, 50%));
+  will-change: clip-path;
+}
+
+.theme-wave-overlay--run {
+  animation: theme-wave-clip 0.72s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+/* Decorative crest that rides outward with the wipe */
+.theme-wave-ripple {
+  position: fixed;
+  left: var(--theme-wave-x, 50%);
+  top: var(--theme-wave-y, 50%);
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  z-index: 2147483001;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--brand-primary, #635bff) 55%, white);
+  animation: theme-wave-ripple 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.theme-wave-ripple--light {
+  color: color-mix(in srgb, var(--brand-primary, #635bff) 45%, #10121b);
+}
+
+.theme-wave-ripple--dark {
+  color: color-mix(in srgb, var(--brand-primary, #635bff) 55%, #f7f8fa);
+}
+
+.theme-wave-ripple__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.theme-wave-ripple__ring {
+  stroke: currentColor;
+  stroke-width: 1.25;
+  opacity: 0.55;
+}
+
+.theme-wave-ripple__crest {
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+@keyframes theme-wave-ripple {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(18);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .theme-wave-overlay,
+  .theme-wave-overlay--run,
+  .theme-wave-ripple {
+    animation: none !important;
+  }
+}

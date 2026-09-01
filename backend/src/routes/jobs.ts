@@ -26,12 +26,14 @@ async function fetchJobDetail(workspaceId: string, jobId: string, userId: string
       COALESCE(
         json_agg(DISTINCT jsonb_build_object(
           'id', sr.id, 'status', sr.status,
-          'cv_count', sr.cv_count, 'created_at', sr.created_at, 'score_range', sr.score_range
+          'cv_count', sr.cv_count, 'created_at', sr.created_at, 'score_range', sr.score_range,
+          'owner_name', sru.name, 'owner_email', sru.email, 'owner_avatar_url', sru.avatar_url
         )) FILTER (WHERE sr.id IS NOT NULL), '[]'
       ) AS screening_runs
     FROM job_profiles jp
     LEFT JOIN job_criteria jc ON jc.job_id = jp.id AND jc.archived = false
     LEFT JOIN screening_runs sr ON sr.job_id = jp.id AND ${screeningRunAccessible(userId)}
+    LEFT JOIN users sru ON sru.sub = sr.owner_id
     WHERE jp.id = ${jobId} AND jp.workspace_id = ${workspaceId}
     GROUP BY jp.id
   `;
@@ -59,12 +61,14 @@ export async function jobsRoutes(app: FastifyInstance) {
         COALESCE(
           json_agg(DISTINCT jsonb_build_object(
             'id', sr.id, 'status', sr.status,
-            'cv_count', sr.cv_count, 'created_at', sr.created_at, 'score_range', sr.score_range
+            'cv_count', sr.cv_count, 'created_at', sr.created_at, 'score_range', sr.score_range,
+            'owner_name', sru.name, 'owner_email', sru.email, 'owner_avatar_url', sru.avatar_url
           )) FILTER (WHERE sr.id IS NOT NULL), '[]'
         ) AS screening_runs
       FROM job_profiles jp
       LEFT JOIN job_criteria jc ON jc.job_id = jp.id AND jc.archived = false
       LEFT JOIN screening_runs sr ON sr.job_id = jp.id AND ${screeningRunAccessible(req.userId)}
+      LEFT JOIN users sru ON sru.sub = sr.owner_id
       WHERE jp.workspace_id = ${req.workspaceId}
       GROUP BY jp.id
       ORDER BY jp.updated_at DESC
@@ -73,7 +77,7 @@ export async function jobsRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>('/jobs/:id', async (req, reply) => {
     const job = await fetchJobDetail(req.workspaceId, req.params.id, req.userId);
-    if (!job) return reply.status(404).send({ error: 'Job not found' });
+    if (!job) return reply.status(404).send({ error: 'Job Not Found' });
     return job;
   });
 
@@ -83,7 +87,7 @@ export async function jobsRoutes(app: FastifyInstance) {
       SELECT id, source, source_ref FROM job_profiles
       WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
     `;
-    if (!job) return reply.status(404).send({ error: 'Job not found' });
+    if (!job) return reply.status(404).send({ error: 'Job Not Found' });
     const sourceRef = (job.sourceRef ?? job.source_ref) as string | null;
     if (job.source !== 'recruitee' || !sourceRef) {
       return {
@@ -122,7 +126,7 @@ export async function jobsRoutes(app: FastifyInstance) {
       SELECT id FROM job_profiles
       WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
     `;
-    if (!job) return reply.status(404).send({ error: 'Job not found' });
+    if (!job) return reply.status(404).send({ error: 'Job Not Found' });
 
     const rows = await sql`
       SELECT rc.*, sr.created_at AS run_created_at
@@ -153,7 +157,7 @@ export async function jobsRoutes(app: FastifyInstance) {
       SELECT id FROM job_profiles
       WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
     `;
-    if (!job) return reply.status(404).send({ error: 'Job not found' });
+    if (!job) return reply.status(404).send({ error: 'Job Not Found' });
 
     const rows = await sql`
       SELECT rc.*, sr.status AS run_status, sr.created_at AS run_created_at
@@ -192,9 +196,9 @@ export async function jobsRoutes(app: FastifyInstance) {
         FROM job_profiles
         WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
       `;
-      if (!existing) return reply.status(404).send({ error: 'Job not found' });
+      if (!existing) return reply.status(404).send({ error: 'Job Not Found' });
       if (existing.source !== 'recruitee' || !(existing.sourceRef ?? existing.source_ref)) {
-        return reply.status(400).send({ error: 'Job is not linked to Recruitee' });
+        return reply.status(400).send({ error: 'Job Is Not Linked to Recruitee' });
       }
 
       try {
@@ -239,11 +243,11 @@ export async function jobsRoutes(app: FastifyInstance) {
         });
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
-        return reply.status(400).send({ error: `Recruitee refresh failed: ${message}` });
+        return reply.status(400).send({ error: `Recruitee Refresh Failed: ${message}` });
       }
 
       const job = await fetchJobDetail(req.workspaceId, jobId, req.userId);
-      if (!job) return reply.status(404).send({ error: 'Job not found' });
+      if (!job) return reply.status(404).send({ error: 'Job Not Found' });
       return job;
     },
   );
@@ -261,13 +265,13 @@ export async function jobsRoutes(app: FastifyInstance) {
         FROM job_profiles
         WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
       `;
-      if (!job) return reply.status(404).send({ error: 'Job not found' });
+      if (!job) return reply.status(404).send({ error: 'Job Not Found' });
 
       const description =
         (req.body.description?.trim() || (job.description as string | null)?.trim() || '');
       if (!description) {
         return reply.status(400).send({
-          error: 'Job description is required. Paste the full JD on the Overview tab first.',
+          error: 'Job Description Is Required. Paste the Full JD on the Overview Tab First.',
         });
       }
 
@@ -339,7 +343,7 @@ export async function jobsRoutes(app: FastifyInstance) {
       SELECT id FROM job_profiles
       WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
     `;
-    if (!job) return reply.status(404).send({ error: 'Job not found' });
+    if (!job) return reply.status(404).send({ error: 'Job Not Found' });
 
     // Audit entries reference a job either directly (entity_type='job') or
     // indirectly through a run, candidate, or evaluation that belongs to the
@@ -401,7 +405,7 @@ export async function jobsRoutes(app: FastifyInstance) {
       SELECT id FROM job_profiles
       WHERE id = ${jobId} AND workspace_id = ${req.workspaceId}
     `;
-    if (!job) return reply.status(404).send({ error: 'Job not found' });
+    if (!job) return reply.status(404).send({ error: 'Job Not Found' });
 
     return getJobCalibration(jobId, req.workspaceId);
   });
@@ -427,12 +431,12 @@ export async function jobsRoutes(app: FastifyInstance) {
     async (req, reply) => {
       const { id } = req.params;
       const { name, dept, status, source, source_ref, description, posted_on, screening_model, shortlist_stage_id, shortlist_stage_name, criteria } = req.body;
-      if (!name) return reply.status(400).send({ error: 'name is required' });
+      if (!name) return reply.status(400).send({ error: 'Name Is Required' });
       if (
         screening_model != null
         && !SUPPORTED_SCREENING_MODELS.includes(screening_model)
       ) {
-        return reply.status(400).send({ error: `Unsupported screening model: ${screening_model}` });
+        return reply.status(400).send({ error: `Unsupported Screening Model: ${screening_model}` });
       }
 
       await sql`

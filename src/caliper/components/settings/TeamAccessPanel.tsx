@@ -64,13 +64,13 @@ function CreditsSummaryCell({
   saving,
 }) {
   if (member.role === 'viewer') {
-    return <span className="team-cell__na">Not applicable</span>
+    return <span className="team-cell__na">Not Applicable</span>
   }
 
   const hasPool = member.ai_budget_usd != null
   const remaining = memberRemaining(member)
   const allocated = hasPool ? formatUsd(member.ai_budget_usd) : 'Unlimited'
-  const remainingFmt = hasPool ? formatUsd(remaining) : '—'
+  const remainingFmt = hasPool ? formatUsd(remaining) : '-'
 
   return (
     <div className="settings-credits-cell">
@@ -135,21 +135,21 @@ export function TeamAccessPanel({
         <div className="settings-kpi-grid" style={{ padding: '20px 22px 0' }}>
           <SettingsKpi
             label="Seats"
-            value={team?.seats ? `${team.seats.used} / ${team.seats.max}` : '—'}
+            value={team?.seats ? `${team.seats.used} / ${team.seats.max}` : '-'}
             tone="brand"
           />
           <SettingsKpi
-            label="Team spent"
+            label="Team Spent"
             value={formatUsd(kpis.totalSpent)}
             tone="violet"
           />
           <SettingsKpi
-            label="Credits allocated"
+            label="Credits Allocated"
             value={formatUsd(kpis.totalAllocated)}
             tone="info"
           />
           <SettingsKpi
-            label="Blocked members"
+            label="Blocked Members"
             value={String(kpis.blockedCount)}
             tone={kpis.blockedCount > 0 ? 'bad' : 'ok'}
           />
@@ -160,15 +160,15 @@ export function TeamAccessPanel({
         <div className="team-panel__meta">
           {team?.seats && (
             <span className="team-panel__seats">
-              {team.seats.used} of {team.seats.max} seats
+              {team.seats.used} of {team.seats.max} Seats
             </span>
           )}
           <span className="team-panel__hint muted">
-            {members.length} active{pending.length > 0 ? ` · ${pending.length} pending` : ''}
+            {members.length} Active{pending.length > 0 ? ` · ${pending.length} Pending` : ''}
           </span>
         </div>
         <Btn icon="plus" variant="primary" size="sm" onClick={onInviteClick}>
-          Invite member
+          Invite Member
         </Btn>
       </div>
 
@@ -177,14 +177,14 @@ export function TeamAccessPanel({
       )}
 
       {teamLoading ? (
-        <div className="settings-team-empty muted">Loading team…</div>
+        <div className="settings-team-empty muted">Loading Team…</div>
       ) : isEmpty ? (
         <div className="settings-team-empty">
-          <p className="settings-team-empty__title">No members yet</p>
+          <p className="settings-team-empty__title">No Members Yet</p>
           <p className="settings-team-empty__sub muted">
-            Invite colleagues to share screening runs and job profiles.
+            Invite Colleagues to Share Screening Runs and Job Profiles.
           </p>
-          <Btn icon="plus" variant="primary" size="sm" onClick={onInviteClick}>Invite member</Btn>
+          <Btn icon="plus" variant="primary" size="sm" onClick={onInviteClick}>Invite Member</Btn>
         </div>
       ) : (
         <div className="settings-team-scroll">
@@ -246,13 +246,13 @@ export function TeamAccessPanel({
                       />
                     </td>
                     <td className={`col-right settings-team-spent ${spentClass}`}>
-                      {m.role === 'viewer' ? '—' : formatUsd(m.ai_spent_usd ?? 0)}
+                      {m.role === 'viewer' ? '-' : formatUsd(m.ai_spent_usd ?? 0)}
                     </td>
                     <td className="settings-team-joined">{formatJoined(m.joined_at)}</td>
                     <td>
                       <IconBtn
                         name="trash"
-                        title="Remove member"
+                        title="Remove Member"
                         onClick={() => onRemoveMember({ type: 'member', id: m.id, label: m.name || m.email })}
                       />
                     </td>
@@ -266,7 +266,7 @@ export function TeamAccessPanel({
 
       {!teamLoading && pending.length > 0 && (
         <div className="settings-team-pending">
-          <div className="settings-team-pending__title">Pending invitations</div>
+          <div className="settings-team-pending__title">Pending Invitations</div>
           <div className="settings-team-scroll">
             <table className="settings-team-tbl">
               <tbody>
@@ -282,13 +282,13 @@ export function TeamAccessPanel({
                       </div>
                     </td>
                     <td><span className="team-role-readonly">{labelForRole(inv.role)}</span></td>
-                    <td><span className="team-cell__na">—</span></td>
-                    <td className="col-right">—</td>
+                    <td><span className="team-cell__na">-</span></td>
+                    <td className="col-right">-</td>
                     <td className="settings-team-joined">{formatJoined(inv.invited_at)}</td>
                     <td>
                       <IconBtn
                         name="trash"
-                        title="Revoke invite"
+                        title="Revoke Invite"
                         onClick={() => onRevokeInvite({ type: 'invite', id: inv.id, label: inv.email })}
                       />
                     </td>

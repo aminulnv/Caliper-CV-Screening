@@ -53,19 +53,19 @@ const VARIANT_STYLE: Record<
     chipInk: BRAND.info,
   },
   run_completed: {
-    label: 'RUN COMPLETE',
+    label: 'SCREENING COMPLETE',
     accent: BRAND.ok,
     chipBg: BRAND.okSoft,
     chipInk: BRAND.ok,
   },
   run_failed: {
-    label: 'RUN FAILED',
+    label: 'SCREENING FAILED',
     accent: BRAND.bad,
     chipBg: BRAND.badSoft,
     chipInk: BRAND.bad,
   },
   run_shared: {
-    label: 'RUN SHARED',
+    label: 'SCREENING SHARED',
     accent: BRAND.info,
     chipBg: BRAND.infoSoft,
     chipInk: BRAND.info,
@@ -208,7 +208,7 @@ export function renderCaliperEmail(input: CaliperEmailInput): { html: string; te
                       Caliper
                     </div>
                     <div style="font-family:ui-monospace,'SF Mono','JetBrains Mono',Menlo,monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(226,240,255,0.72);margin-top:6px;">
-                      Neural Screening Engine
+                      CV Screening
                     </div>
                   </td>
                 </tr>
@@ -249,7 +249,7 @@ export function renderCaliperEmail(input: CaliperEmailInput): { html: string; te
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td style="padding-top:18px;font-family:ui-monospace,'SF Mono','JetBrains Mono',Menlo,monospace;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${BRAND.subtle};line-height:1.6;">
-                    CALIPER // ${escapeHtml(style.label)}<br/>
+                    Caliper · ${escapeHtml(style.label)}<br/>
                     ${escapeHtml(timestamp)}
                   </td>
                 </tr>
@@ -300,19 +300,19 @@ export function renderWorkspaceInviteEmail(input: {
 }): { html: string; text: string } {
   const base = appBaseUrl();
   const inviter = input.inviterName || input.inviterEmail || 'A Caliper admin';
-  const bodyHtml = `<p style="margin:0 0 12px;">${escapeHtml(inviter)} invited you to join <strong style="color:${BRAND.ink};">${escapeHtml(input.workspaceName)}</strong> on Caliper as <strong style="color:${BRAND.ink};">${escapeHtml(input.role)}</strong>.</p><p style="margin:0;">Sign in with Google using <strong style="color:${BRAND.ink};">${escapeHtml(input.inviteeEmail)}</strong> to accept the invitation.</p>`;
+  const bodyHtml = `<p style="margin:0 0 12px;">${escapeHtml(inviter)} invited you to join <strong style="color:${BRAND.ink};">${escapeHtml(input.workspaceName)}</strong> on Caliper as <strong style="color:${BRAND.ink};">${escapeHtml(input.role)}</strong>.</p><p style="margin:0;">Sign In with Google using <strong style="color:${BRAND.ink};">${escapeHtml(input.inviteeEmail)}</strong> to accept the invitation.</p>`;
 
   return renderCaliperEmail({
     variant: 'workspace_invite',
     preheader: `${inviter} invited you to ${input.workspaceName} on Caliper`,
-    headline: `You're invited to ${input.workspaceName}`,
+    headline: `You're Invited to ${input.workspaceName}`,
     bodyHtml,
     meta: [
       { label: 'Workspace', value: input.workspaceName },
       { label: 'Role', value: input.role },
       { label: 'Invited by', value: inviter },
     ],
-    cta: { label: 'Sign in to Caliper', href: base },
+    cta: { label: 'Sign In to Caliper', href: base },
     footerNote: 'Use the same email address shown above when signing in with Google.',
   });
 }
@@ -336,7 +336,7 @@ export function renderInviteAcceptedEmail(input: {
       { label: 'Email', value: input.accepterEmail },
       { label: 'Workspace', value: input.workspaceName },
     ],
-    cta: { label: 'View team', href: `${base}/settings` },
+    cta: { label: 'View Team', href: `${base}/settings` },
   });
 }
 
@@ -352,12 +352,12 @@ export function renderRunCompletedEmail(input: {
       ? `${input.scoreRange[0]}–${input.scoreRange[1]}`
       : 'n/a';
   const cvLabel = `${input.cvCount} CV${input.cvCount === 1 ? '' : 's'}`;
-  const bodyHtml = `<p style="margin:0;">Screening finished for <strong style="color:${BRAND.ink};">${escapeHtml(input.jobName)}</strong>. ${escapeHtml(cvLabel)} scored — review ranked results and candidate breakdowns in Caliper.</p>`;
+  const bodyHtml = `<p style="margin:0;">Screening finished for <strong style="color:${BRAND.ink};">${escapeHtml(input.jobName)}</strong>. ${escapeHtml(cvLabel)} scored. Review ranked results and candidate breakdowns in Caliper.</p>`;
 
   return renderCaliperEmail({
     variant: 'run_completed',
     preheader: `${cvLabel} scored for ${input.jobName}. Score range: ${range}.`,
-    headline: 'Screening complete',
+    headline: 'Screening Complete',
     bodyHtml,
     meta: [
       { label: 'Job', value: input.jobName },
@@ -365,7 +365,7 @@ export function renderRunCompletedEmail(input: {
       { label: 'Score range', value: range },
       { label: 'Run ID', value: input.runId },
     ],
-    cta: { label: 'View results', href: `${base}/runs/${encodeURIComponent(input.runId)}` },
+    cta: { label: 'View Results', href: `${base}/runs/${encodeURIComponent(input.runId)}` },
   });
 }
 
@@ -382,14 +382,14 @@ export function renderRunSharedEmail(input: {
   return renderCaliperEmail({
     variant: 'run_shared',
     preheader: `${sharer} shared ${input.jobName} screening results with you`,
-    headline: 'A screening run was shared with you',
+    headline: 'A Screening Was Shared With You',
     bodyHtml,
     meta: [
       { label: 'Job', value: input.jobName },
       { label: 'Shared by', value: sharer },
       { label: 'Run ID', value: input.runId },
     ],
-    cta: { label: 'View run', href: `${base}/runs/${encodeURIComponent(input.runId)}` },
+    cta: { label: 'View Screening', href: `${base}/runs/${encodeURIComponent(input.runId)}` },
   });
 }
 
@@ -409,14 +409,14 @@ export function renderRunFailedEmail(input: {
   return renderCaliperEmail({
     variant: 'run_failed',
     preheader: `Screening failed for ${input.jobName}`,
-    headline: 'Screening run failed',
+    headline: 'Screening Failed',
     bodyHtml,
     meta: [
       { label: 'Job', value: input.jobName },
       { label: 'CVs attempted', value: String(input.cvCount) },
       { label: 'Run ID', value: input.runId },
     ],
-    cta: { label: 'View run', href: `${base}/runs/${encodeURIComponent(input.runId)}` },
+    cta: { label: 'View Screening', href: `${base}/runs/${encodeURIComponent(input.runId)}` },
     footerNote: 'Check API keys in Settings and retry screening from the job page.',
   });
 }

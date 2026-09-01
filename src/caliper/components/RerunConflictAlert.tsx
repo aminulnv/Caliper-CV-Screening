@@ -15,7 +15,7 @@ export interface RerunConflict {
 
 function runStatusLabel(status: string, score: number | null): string {
   if (status === 'completed' && score != null) return String(score);
-  if (status === 'in_progress') return 'In progress';
+  if (status === 'in_progress') return 'In Progress';
   if (status === 'queued') return 'Queued';
   return status;
 }
@@ -39,13 +39,13 @@ export function RerunConflictAlert({
         <Icon name="alert" size={16} className="rerun-conflict__icon"/>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="rerun-conflict__title">
-            Already screened
+            Already Screened
             <span style={{ marginLeft: 8 }}>
               <Badge tone="warn" dot>{conflicts.length}</Badge>
             </span>
           </div>
           <p className="rerun-conflict__help">
-            These applicants were scored in a prior run on this job. Remove them to avoid duplicate screening cost, or continue if you want a fresh score.
+            These Applicants Were Scored in a Prior Run on This Job. Remove Them to Avoid Duplicate Screening Cost, or Continue If You Want a Fresh Score.
           </p>
         </div>
       </div>
@@ -61,9 +61,8 @@ export function RerunConflictAlert({
                 </span>
               )}
             </div>
-            <span className="mono rerun-conflict__run">{c.run_id}</span>
             <span className="mono muted" style={{ fontSize: 11.5 }}>
-              {formatJobDate(c.run_created_at) ?? '—'}
+              {formatJobDate(c.run_created_at) ?? '-'}
             </span>
             <span className="rerun-conflict__score muted" style={{ fontSize: 11.5 }}>
               {runStatusLabel(c.run_status, c.score)}
@@ -72,7 +71,7 @@ export function RerunConflictAlert({
               size="sm"
               variant="ghost"
               onClick={() => onRemove(c.rowIndex)}
-              aria-label={`Remove ${c.name} from selection`}
+              aria-label={`Remove ${c.name} from Selection`}
             >
               Remove
             </Btn>
@@ -83,7 +82,7 @@ export function RerunConflictAlert({
       {conflicts.length > 1 && (
         <div className="rerun-conflict__foot">
           <Btn size="sm" variant="ghost" onClick={onRemoveAll}>
-            Remove all screened
+            Remove All Screened
           </Btn>
         </div>
       )}
@@ -96,5 +95,5 @@ export function formatPriorScreeningMeta(
 ): string | null {
   if (!prior?.run_id) return null;
   const date = formatJobDate(prior.run_created_at);
-  return date ? `Screened · ${prior.run_id} · ${date}` : `Screened · ${prior.run_id}`;
+  return date ? `Screened · ${date}` : 'Screened Previously';
 }

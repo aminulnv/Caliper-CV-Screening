@@ -25,7 +25,7 @@ export function dispositionDisplayLabel(
   }
   if (disposition === 'shortlist') return recruitee ? 'Shortlisted' : 'Shortlisted';
   if (disposition === 'reject') return recruitee ? 'Disqualified' : 'Rejected';
-  if (disposition === 'hold') return recruitee ? 'On hold (Caliper)' : 'On hold';
+  if (disposition === 'hold') return recruitee ? 'On Hold (Caliper)' : 'On Hold';
   return disposition;
 }
 

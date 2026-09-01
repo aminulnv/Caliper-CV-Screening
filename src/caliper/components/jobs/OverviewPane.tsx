@@ -39,11 +39,11 @@ function OverviewPane({
         <JobsPanel
           className="jobs-panel--job-desc"
           icon="doc"
-          title="Job description"
+          title="Job Description"
           sub={
             profile.source === 'recruitee'
               ? `Synced from Recruitee · ${profile.sourceRef}`
-              : 'Edit the description used for criteria generation.'
+              : 'Edit the Description Used for Criteria Generation.'
           }
         >
           <div className="job-desc-scroll">
@@ -52,7 +52,7 @@ function OverviewPane({
                 <div className="job-desc-html" dangerouslySetInnerHTML={{ __html: desc }} />
               ) : (
                 <div className="job-desc-plain">
-                  {desc || 'No description available from Recruitee.'}
+                  {desc || 'No Description Available from Recruitee.'}
                 </div>
               )
             ) : (
@@ -73,41 +73,41 @@ function OverviewPane({
         <JobsPanel
           className="jobs-panel--ready"
           icon="play"
-          title="Ready to screen"
-          sub="Score applicants against this job’s criteria."
+          title="Ready to Screen"
+          sub="Score Applicants Against This Job’s Criteria."
         >
           <p className="overview-ready__copy muted">
             {criteriaCount > 0
-              ? `${criteriaCount} screening criteria ready. Use Run screening in the header when you want to score CVs.`
-              : 'Add criteria first, then use Run screening in the header to score applicants.'}
+              ? `${criteriaCount} Screening Criteria Ready. Use Run Screening in the Header When You Want to Score CVs.`
+              : 'Add Criteria First, Then Use Run Screening in the Header to Score Applicants.'}
           </p>
           {criteriaCount === 0 && canEdit ? (
             <div className="overview-ready__actions">
               <Btn size="sm" variant="ghost" icon="sliders" onClick={() => onGoToCriteria?.()}>
-                Add criteria
+                Add Criteria
               </Btn>
             </div>
           ) : null}
         </JobsPanel>
 
-        <JobsPanel icon="info" title="Quick facts">
+        <JobsPanel icon="info" title="Quick Facts">
           <div className="overview-facts">
             <div className="overview-facts__row">
-              <span className="overview-facts__label">Job title</span>
-              <span className="overview-facts__value">{profile.name?.trim() || 'Untitled job'}</span>
+              <span className="overview-facts__label">Job Title</span>
+              <span className="overview-facts__value">{profile.name?.trim() || 'Untitled Job'}</span>
             </div>
             <div className="overview-facts__row">
               <span className="overview-facts__label">Posted</span>
-              <span className="overview-facts__value">{profile.postedOn ?? '—'}</span>
+              <span className="overview-facts__value">{profile.postedOn ?? '-'}</span>
             </div>
             <div className="overview-facts__row">
               <span className="overview-facts__label">Department</span>
-              <span className="overview-facts__value">{profile.dept || '—'}</span>
+              <span className="overview-facts__value">{profile.dept || '-'}</span>
             </div>
             <div className="overview-facts__row">
               <span className="overview-facts__label">Source</span>
               <span className="overview-facts__value">
-                {profile.source === 'recruitee' ? `Recruitee · ${profile.sourceRef}` : 'Manually added'}
+                {profile.source === 'recruitee' ? `Recruitee · ${profile.sourceRef}` : 'Manually Added'}
               </span>
             </div>
             {screeningModel ? (
@@ -117,8 +117,8 @@ function OverviewPane({
               </div>
             ) : null}
             <div className="overview-facts__row">
-              <span className="overview-facts__label">Last edit</span>
-              <span className="overview-facts__value">{profile.lastUpdated ?? '—'}</span>
+              <span className="overview-facts__label">Last Edit</span>
+              <span className="overview-facts__value">{profile.lastUpdated ?? '-'}</span>
             </div>
           </div>
         </JobsPanel>
@@ -130,7 +130,7 @@ function OverviewPane({
             onClick={() => onGoToCandidates?.()}
           >
             <span className="overview-stat-tile__value mono tnum">
-              {applicantsCount != null ? applicantsCount : '—'}
+              {applicantsCount != null ? applicantsCount : '-'}
             </span>
             <span className="overview-stat-tile__label">Applicants</span>
           </button>
@@ -140,24 +140,24 @@ function OverviewPane({
             onClick={() => onGoToCriteria?.()}
           >
             <span className="overview-stat-tile__value mono tnum">{criteriaCount}</span>
-            <span className="overview-stat-tile__label">Screening criteria</span>
+            <span className="overview-stat-tile__label">Screening Criteria</span>
           </button>
         </div>
 
         <JobsPanel
           icon="history"
-          title="Recent runs"
-          sub="Latest screening runs for this job."
+          title="Recent Runs"
+          sub="Latest Screening Runs for This Job."
           flush
         >
           {recentRuns.length === 0 ? (
             <div className="overview-runs-empty">
               <Icon name="history" size={20} aria-hidden />
-              <p className="overview-runs-empty__title">No runs yet</p>
+              <p className="overview-runs-empty__title">No Screenings Yet</p>
               <p className="muted overview-runs-empty__copy">
                 {canEdit
-                  ? 'Use Run screening in the header to score CVs against this job.'
-                  : 'Editors and admins can start screening runs for this job.'}
+                  ? 'Use Run Screening in the Header to Score CVs Against This Job.'
+                  : 'Editors and Admins Can Start Screening Runs for This Job.'}
               </p>
             </div>
           ) : (
@@ -177,12 +177,11 @@ function OverviewPane({
                 style={{ borderTop: i ? '1px solid var(--line-soft)' : 'none' }}
               >
                 <div className="row" style={{ justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-                  <div className="mono muted overview-run-row__id">{r.id}</div>
+                  <span className="mono tnum" style={{ fontSize: 13 }}>{r.date}</span>
                   {r.status && r.status !== 'completed' ? <RunStatusBadge s={r.status} /> : null}
                 </div>
                 <div className="row" style={{ gap: 8, marginTop: 4 }}>
-                  <span className="mono tnum" style={{ fontSize: 13 }}>{r.date}</span>
-                  <span className="muted" style={{ fontSize: 13 }}>· {r.cvs} CVs</span>
+                  <span className="muted" style={{ fontSize: 13 }}>{r.cvs} CVs</span>
                 </div>
                 {r.status === 'in_progress' || r.status === 'queued' ? (
                   <div className="overview-run-row__progress" onClick={(e) => e.stopPropagation()}>

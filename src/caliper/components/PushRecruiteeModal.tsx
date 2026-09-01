@@ -39,10 +39,10 @@ export function PushRecruiteeModal({
           Push to Recruitee?
         </div>
         <p style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--ink-soft)', margin: '0 0 16px' }}>
-          This will update Recruitee immediately for{' '}
-          <strong>{candidateCount}</strong> candidate{candidateCount === 1 ? '' : 's'} ({dispositionLabel}).
-          Because Caliper uses a shared integration token, Recruitee will record this action as{' '}
-          <strong>{platformActor}</strong>, not as you. Your decision is still tracked in Caliper as{' '}
+          This Will Update Recruitee Immediately for{' '}
+          <strong>{candidateCount}</strong> Candidate{candidateCount === 1 ? '' : 's'} ({dispositionLabel}).
+          Because Caliper Uses a Shared Integration Token, Recruitee Will Record This Action as{' '}
+          <strong>{platformActor}</strong>, Not as You. Your Decision Is Still Tracked in Caliper as{' '}
           <strong>{who}</strong>.
         </p>
         <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
@@ -60,7 +60,7 @@ export function PushRecruiteeModal({
             onClick={onConfirm}
             disabled={loading}
           >
-            {loading ? 'Pushing…' : 'Push to Recruitee anyway'}
+            {loading ? 'Pushing…' : 'Push to Recruitee Anyway'}
           </button>
         </div>
       </div>

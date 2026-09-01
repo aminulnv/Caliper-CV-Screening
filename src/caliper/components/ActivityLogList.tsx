@@ -2,11 +2,12 @@
 import React from 'react'
 import { Badge, Icon } from '@/caliper/ui'
 import { useCaliperGo } from '@/caliper/CaliperNavContext'
+import { UserAvatar } from '@/caliper/components/UserAvatar'
 import { resolveActivityMeta, splitActivityTimestamp } from '@/lib/activity-display'
 
 export function ActivityLogList({
   entries,
-  emptyTitle = 'No activity yet',
+  emptyTitle = 'No Activity Yet',
   emptyMessage,
   compact = false,
 }) {
@@ -30,7 +31,7 @@ export function ActivityLogList({
     <div
       className={`activity-feed${compact ? ' activity-feed--compact' : ''}`}
       role="list"
-      aria-label="Activity log"
+      aria-label="Activity Log"
     >
       {entries.map((entry, index) => {
         const { tone, actionLabel, icon } = resolveActivityMeta(entry)
@@ -73,16 +74,23 @@ export function ActivityLogList({
               </div>
 
               <p className="activity-item__summary">
-                <span className="activity-item__who">{entry.who}</span>
+                <span className="activity-item__actor">
+                  <UserAvatar
+                    name={entry.who}
+                    avatarUrl={entry.avatarUrl ?? entry.avatar_url ?? null}
+                    size={compact ? 18 : 20}
+                  />
+                  <span className="activity-item__who">{entry.who}</span>
+                </span>
                 <span className="activity-item__msg">{entry.msg}</span>
                 {entry.warned && (
                   <Badge tone="warn" style={{ marginLeft: 8, verticalAlign: 'middle' }}>
-                    Bias criteria
+                    Bias Criteria
                   </Badge>
                 )}
               </p>
 
-              {entry.reason !== '—' && (
+              {entry.reason !== '-' && (
                 <p className="activity-item__reason">
                   <Icon name="info" size={12} aria-hidden />
                   {entry.reason}

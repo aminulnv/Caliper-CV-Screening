@@ -22,6 +22,7 @@ import { activityRoutes } from './routes/activity.js';
 import { dispositionsRoutes } from './routes/dispositions.js';
 import { runRetentionCleanup } from './services/retention.js';
 import { runScheduledRecruiteeJobSync } from './services/recruitee-sync.js';
+import { failStaleScreeningRuns } from './services/stale-runs.js';
 import { ensurePlatformRecruiteeInWorkspace } from './services/workspace.js';
 import { attachRequestDb, releaseRequestDb } from './middleware/request-db.js';
 import { requireAllowedIp } from './middleware/ip-allowlist.js';
@@ -79,7 +80,7 @@ server.setErrorHandler((error: Error & { statusCode?: number }, _req, reply) => 
   const status = error.statusCode ?? 500;
   const isDev = process.env.NODE_ENV !== 'production';
   reply.status(status).send({
-    error: status >= 500 ? 'Internal server error' : error.message,
+    error: status >= 500 ? 'Internal Server Error' : error.message,
     ...(status >= 500 && isDev && error.message ? { message: error.message } : {}),
   });
 });
@@ -89,6 +90,10 @@ const RETENTION_INTERVAL_MS = Number(process.env.RETENTION_INTERVAL_MS ?? 24 * 6
 const RECRUITEE_SYNC_ENABLED = process.env.RECRUITEE_SYNC_ENABLED !== 'false';
 const RECRUITEE_SYNC_INTERVAL_MS = Number(
   process.env.RECRUITEE_SYNC_INTERVAL_MS ?? 15 * 60 * 1000,
+);
+const STALE_RUN_SWEEP_ENABLED = process.env.STALE_RUN_SWEEP_ENABLED !== 'false';
+const STALE_RUN_SWEEP_INTERVAL_MS = Number(
+  process.env.STALE_RUN_SWEEP_INTERVAL_MS ?? 5 * 60 * 1000,
 );
 
 function scheduleRetentionCleanup(): void {
@@ -114,6 +119,21 @@ function scheduleRecruiteeJobSync(): void {
   setInterval(run, RECRUITEE_SYNC_INTERVAL_MS);
 }
 
+function scheduleStaleRunSweep(): void {
+  const run = () => {
+    failStaleScreeningRuns()
+      .then((stats) => {
+        if (stats.failedCount > 0) {
+          server.log.warn({ stats }, 'Failed stale screening runs');
+        }
+      })
+      .catch((err) => server.log.error(err, 'Stale screening-run sweep failed'));
+  };
+
+  setTimeout(run, 2_000);
+  setInterval(run, STALE_RUN_SWEEP_INTERVAL_MS);
+}
+
 try {
   await ensurePlatformRecruiteeInWorkspace();
   await server.listen({ port: PORT, host: '0.0.0.0' });
@@ -125,6 +145,10 @@ try {
   if (RECRUITEE_SYNC_ENABLED) {
     scheduleRecruiteeJobSync();
     console.log(`Recruitee job sync scheduled every ${RECRUITEE_SYNC_INTERVAL_MS}ms`);
+  }
+  if (STALE_RUN_SWEEP_ENABLED) {
+    scheduleStaleRunSweep();
+    console.log(`Stale screening-run sweep scheduled every ${STALE_RUN_SWEEP_INTERVAL_MS}ms`);
   }
 } catch (err) {
   server.log.error(err);

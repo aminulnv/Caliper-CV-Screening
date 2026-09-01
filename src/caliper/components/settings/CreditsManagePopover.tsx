@@ -52,19 +52,19 @@ export function CreditsManagePopover({
   if (!open) return null
 
   return (
-    <div className="credits-popover" ref={popoverRef} role="dialog" aria-label={`Manage credits for ${member.email}`}>
+    <div className="credits-popover" ref={popoverRef} role="dialog" aria-label={`Manage Credits for ${member.email}`}>
       <div className="credits-popover__remaining">
-        <div className="credits-popover__remaining-label">Credits remaining</div>
+        <div className="credits-popover__remaining-label">Credits Remaining</div>
         <div className="credits-popover__remaining-value">
           {hasPool ? formatUsd(remaining) : 'Unlimited'}
         </div>
         {hasPool && (
           <div className="credits-popover__remaining-sub">
-            {formatUsd(member.ai_spent_usd ?? 0)} spent of {formatUsd(allocated)} allocated
+            {formatUsd(member.ai_spent_usd ?? 0)} Spent of {formatUsd(allocated)} Allocated
           </div>
         )}
         {!hasPool && (
-          <div className="credits-popover__remaining-sub">Pay as you go — no internal cap</div>
+          <div className="credits-popover__remaining-sub">Pay as You Go, No Internal Cap</div>
         )}
       </div>
 
@@ -74,7 +74,7 @@ export function CreditsManagePopover({
       </div>
 
       <div className="credits-popover__field">
-        <label htmlFor={`credits-custom-${member.id}`}>Custom amount (USD)</label>
+        <label htmlFor={`credits-custom-${member.id}`}>Custom Amount (USD)</label>
         <div className="credits-popover__custom">
           <input
             ref={inputRef}
@@ -106,7 +106,7 @@ export function CreditsManagePopover({
           disabled={saving}
           onClick={() => onSetUnlimited(member)}
         >
-          Set unlimited
+          Set Unlimited
         </button>
       )}
     </div>

@@ -58,7 +58,7 @@ function applyHighlights(container, layouts, highlightQuote, highlightKind, high
 
   let firstBand = null;
   const isFlag = highlightKind === 'flag';
-  const pinLabel = highlightLabel?.trim() || (isFlag ? 'Red flag source' : 'Criterion source');
+  const pinLabel = highlightLabel?.trim() || (isFlag ? 'Red Flag Source' : 'Criterion Source');
 
   for (const hit of hits) {
     const wrap = container.querySelector(`[data-page-index="${hit.pageIndex}"]`);
@@ -165,7 +165,7 @@ export function CvViewer({
         setPdfUrl(url);
       })
       .catch((e) => {
-        if (!revoked) setError(e?.message ?? 'Could not load CV');
+        if (!revoked) setError(e?.message ?? 'Could Not Load CV');
       })
       .finally(() => {
         if (!revoked) setLoading(false);
@@ -254,7 +254,7 @@ export function CvViewer({
       requestAnimationFrame(() => syncHighlights());
     } catch (e) {
       if (gen === renderGenRef.current) {
-        setError(e?.message ?? 'Could not render CV');
+        setError(e?.message ?? 'Could Not Render CV');
       }
     } finally {
       if (gen === renderGenRef.current) {
@@ -281,7 +281,7 @@ export function CvViewer({
         requestAnimationFrame(() => renderAllPages());
       })
       .catch((e) => {
-        if (!cancelled) setError(e?.message ?? 'Could not load CV');
+        if (!cancelled) setError(e?.message ?? 'Could Not Load CV');
       });
 
     return () => {
@@ -330,8 +330,8 @@ export function CvViewer({
               className={`cv-viewer__hl-hint${highlightFound ? ' cv-viewer__hl-hint--ok' : ' cv-viewer__hl-hint--warn'}`}
             >
               {highlightFound
-                ? (highlightKind === 'flag' ? 'Flag source in CV' : 'Matching text in CV')
-                : 'Could not locate this quote in the PDF text layer'}
+                ? (highlightKind === 'flag' ? 'Flag Source in CV' : 'Matching Text in CV')
+                : 'Could Not Locate This Quote in the PDF Text Layer'}
             </span>
           )}
           {pdfUrl && (
@@ -348,12 +348,12 @@ export function CvViewer({
         <div
           ref={pagesRef}
           className={`cv-viewer__pages${busy ? ' cv-viewer__pages--busy' : ''}`}
-          aria-label={candidateName ? `CV — ${candidateName}` : 'Candidate CV'}
+          aria-label={candidateName ? `CV: ${candidateName}` : 'Candidate CV'}
           aria-busy={busy}
         />
         {busy && !error && (
           <div className="cv-viewer__overlay muted">
-            {loading ? 'Loading CV…' : 'Rendering pages…'}
+            {loading ? 'Loading CV…' : 'Rendering Pages…'}
           </div>
         )}
         {!loading && error && (

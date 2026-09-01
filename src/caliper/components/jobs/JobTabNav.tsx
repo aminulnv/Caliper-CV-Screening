@@ -2,13 +2,15 @@
 import React from 'react'
 import { Icon } from '@/caliper/ui'
 
+import { JOB_TABS } from '@/config/copy'
+
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: 'doc' },
-  { id: 'criteria', label: 'Criteria', icon: 'sliders' },
-  { id: 'runs', label: 'Runs', icon: 'history' },
-  { id: 'candidates', label: 'Applicants', icon: 'users' },
-  { id: 'related', label: 'Talent', icon: 'search' },
-  { id: 'audit', label: 'Activity', icon: 'list' },
+  { id: 'overview', label: JOB_TABS.overview, icon: 'doc' },
+  { id: 'criteria', label: JOB_TABS.criteria, icon: 'sliders' },
+  { id: 'runs', label: JOB_TABS.screenings, icon: 'history' },
+  { id: 'candidates', label: JOB_TABS.applicants, icon: 'users' },
+  { id: 'related', label: JOB_TABS.suggestedTalent, icon: 'search' },
+  { id: 'audit', label: JOB_TABS.activity, icon: 'list' },
 ]
 
 export function JobTabNav({ activeTab, onTabChange, counts = {}, hiddenTabs = [], actions = null }) {
@@ -16,7 +18,7 @@ export function JobTabNav({ activeTab, onTabChange, counts = {}, hiddenTabs = []
   const visibleTabs = TABS.filter((tab) => !hidden.has(tab.id))
 
   return (
-    <nav className="job-tab-nav" aria-label="Job sections">
+    <nav className="job-tab-nav" aria-label="Job Sections">
       <div className="job-tab-nav__scroll" role="tablist">
         {visibleTabs.map((tab) => (
           <button

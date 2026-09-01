@@ -141,12 +141,12 @@ export async function scoreJdAlignment(
   keys: WorkspaceKeys,
 ): Promise<JdAlignmentResponse> {
   if (input.modelId.startsWith('claude-')) {
-    if (!keys.anthropic) throw new Error('Anthropic API key not configured');
+    if (!keys.anthropic) throw new Error('Anthropic API Key Not Configured');
     return scoreClaude(input, keys.anthropic);
   }
   if (input.modelId.startsWith('gpt-') || input.modelId.startsWith('o1') || input.modelId.startsWith('o3')) {
-    if (!keys.openai) throw new Error('OpenAI API key not configured');
+    if (!keys.openai) throw new Error('OpenAI API Key Not Configured');
     return scoreOpenAI(input, keys.openai);
   }
-  throw new Error(`Unsupported model: ${input.modelId}`);
+  throw new Error(`Unsupported Model: ${input.modelId}`);
 }

@@ -13,6 +13,7 @@ import {
   Play,
   SlidersHorizontal,
 } from 'lucide-react'
+import { JOB_TABS, NAV } from '@/config/copy'
 import { api, type SearchResponse } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
 import { readJobsCache } from '@/lib/jobs-cache'
@@ -30,6 +31,13 @@ function isTypingTarget(target: EventTarget | null): boolean {
   const tag = target.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
   return target.isContentEditable
+}
+
+type PaletteNavItem = {
+  path: string
+  label: string
+  icon: typeof Briefcase
+  keywords: string
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
@@ -101,7 +109,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         .then((data) => setResults(data))
         .catch(() => {
           setResults(EMPTY)
-          setSearchError('Search failed. Try again.')
+          setSearchError('Search Failed. Try Again.')
         })
         .finally(() => setLoading(false))
     }, 280)
@@ -121,16 +129,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }, [open, close])
 
   const navItems = useMemo(() => {
-    const items = [
-      { path: '/jobs', label: 'Jobs', icon: Briefcase, keywords: 'jobs profiles' },
-      { path: '/runs', label: 'Processed CVs', icon: List, keywords: 'runs screening' },
-      { path: '/activity', label: 'Activity', icon: Activity, keywords: 'audit log' },
-      { path: '/profile', label: 'Profile', icon: User, keywords: 'account appearance' },
+    const items: PaletteNavItem[] = [
+      { path: '/jobs', label: NAV.jobs, icon: Briefcase, keywords: 'jobs profiles' },
+      { path: '/runs', label: NAV.processedCvs, icon: List, keywords: 'runs screening' },
+      { path: '/activity', label: NAV.activity, icon: Activity, keywords: 'audit log' },
+      { path: '/profile', label: NAV.profile, icon: User, keywords: 'account appearance' },
     ]
     if (canEdit) {
       items.splice(3, 0, {
         path: '/usage',
-        label: 'Usage',
+        label: NAV.usage,
         icon: BarChart3,
         keywords: 'credits budget',
       })
@@ -138,7 +146,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     if (isAdmin) {
       items.push({
         path: '/settings',
-        label: 'Settings',
+        label: NAV.settings,
         icon: Settings,
         keywords: 'admin team',
       })
@@ -150,9 +158,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     if (!jobIdFromRoute) return []
     const base = `/jobs/${encodeURIComponent(jobIdFromRoute)}`
     return [
-      { path: `${base}?tab=candidates`, label: 'Open applicants', icon: Users },
-      { path: `${base}?tab=criteria`, label: 'Open criteria', icon: SlidersHorizontal },
-      { path: `${base}?tab=runs`, label: 'Open runs', icon: Play },
+      { path: `${base}?tab=candidates`, label: `Open ${JOB_TABS.applicants}`, icon: Users },
+      { path: `${base}?tab=criteria`, label: `Open ${JOB_TABS.criteria}`, icon: SlidersHorizontal },
+      { path: `${base}?tab=runs`, label: `Open ${JOB_TABS.screenings}`, icon: Play },
     ]
   }, [jobIdFromRoute])
 
@@ -166,12 +174,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       <button
         type="button"
         className="cmdk-backdrop"
-        aria-label="Close command palette"
+        aria-label="Close Command Palette"
         onClick={close}
       />
       <Command
         className="cmdk-dialog"
-        label="Command palette"
+        label="Command Palette"
         shouldFilter={!showSearchState}
         loop
       >
@@ -180,7 +188,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           <Command.Input
             value={query}
             onValueChange={setQuery}
-            placeholder="Search or jump to…"
+            placeholder="Search or Jump to…"
             className="cmdk-input"
             autoFocus
           />
@@ -194,8 +202,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               : searchError
                 ? searchError
                 : showSearchState
-                  ? `No results for “${trimmed}”`
-                  : 'Type at least 2 characters to search'}
+                  ? `No Results for “${trimmed}”`
+                  : 'Type at Least 2 Characters to Search'}
           </Command.Empty>
 
           <Command.Group heading="Navigate" className="cmdk-group">
@@ -213,7 +221,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </Command.Group>
 
           {jobActions.length > 0 && (
-            <Command.Group heading="This job" className="cmdk-group">
+            <Command.Group heading="This Job" className="cmdk-group">
               {jobActions.map((item) => (
                 <Command.Item
                   key={item.path}
@@ -256,7 +264,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           )}
 
           {showSearchState && !loading && !searchError && results.runs.length > 0 && (
-            <Command.Group heading="Runs" className="cmdk-group">
+            <Command.Group heading="Screenings" className="cmdk-group">
               {results.runs.map((run) => (
                 <Command.Item
                   key={run.id}
@@ -266,8 +274,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 >
                   <Play size={15} aria-hidden />
                   <span className="cmdk-item__main">
-                    <span>{run.job_name ?? run.id}</span>
-                    <span className="cmdk-item__meta">{run.id}</span>
+                    <span>{run.job_name ?? 'Screening'}</span>
                   </span>
                 </Command.Item>
               ))}
@@ -294,7 +301,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                       <span>{candidate.name ?? 'Unnamed'}</span>
                       <span className="cmdk-item__meta">
                         {[
-                          candidate.job_name ?? candidate.run_id,
+                          candidate.job_name,
                           candidate.score != null ? String(candidate.score) : '',
                         ]
                           .filter(Boolean)

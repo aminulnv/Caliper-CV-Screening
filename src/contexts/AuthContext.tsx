@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Could not verify your session'
+        err instanceof Error ? err.message : 'Could Not Verify Your Session'
       setAccessStatus('unavailable')
       setSessionError(message)
       setRole(null)

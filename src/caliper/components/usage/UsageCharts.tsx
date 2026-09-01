@@ -6,8 +6,9 @@
  * never hardcoded — each chart carries a tone class that resolves `--u-tone`
  * from the theme tokens, so every shape works in light and dark.
  */
-import { Fragment, useId } from 'react'
-import type { CalendarMonth } from '@/lib/usage-analytics'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import type { CalendarMonth, DayCell } from '@/lib/usage-analytics'
+import { UserAvatar } from '@/caliper/components/UserAvatar'
 
 export type UsageTone = 'brand' | 'ok' | 'warn' | 'bad' | 'info' | 'violet' | 'neutral'
 
@@ -113,7 +114,7 @@ export function AreaTrend({
   if (values.length === 0 || max <= 0) {
     return (
       <div className="u-chart-empty" style={{ height }}>
-        <span>Not enough data to chart yet</span>
+        <span>Not Enough Data to Chart Yet</span>
       </div>
     )
   }
@@ -350,26 +351,48 @@ export function DonutLegend({
 
 /* ─── Small health ring ───────────────────────────────────────────────── */
 
+function ringInitials(name: string, email?: string | null): string {
+  return (name || email || '?')
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || '?'
+}
+
 export function HealthRing({
   fraction,
   caption,
   centerText,
   tone = 'brand',
   size = 56,
+  avatarUrl,
+  email,
 }: {
   fraction: number
   caption: string
   centerText: string
   tone?: UsageTone
   size?: number
+  avatarUrl?: string | null
+  email?: string | null
 }) {
+  const [avatarFailed, setAvatarFailed] = useState(false)
+  useEffect(() => {
+    setAvatarFailed(false)
+  }, [avatarUrl])
+
   const safe = Math.min(1, Math.max(0, Number.isFinite(fraction) ? fraction : 0))
-  const stroke = 7
+  const stroke = Math.max(4, Math.round(size * 0.1))
   const radius = size / 2 - stroke
   const circumference = 2 * Math.PI * radius
+  const avatarSize = Math.max(18, Math.round(size - stroke * 2 - 4))
+  const badgeSize = Math.max(14, Math.round(size * 0.28))
+  const showPhoto = Boolean(avatarUrl) && !avatarFailed
+  const initials = ringInitials(caption, email)
 
   return (
-    <div className="u-ring-item">
+    <div className="u-ring-item" style={{ width: size }}>
       <div className={`u-ring u-tone--${tone}`} style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${caption}: ${centerText}`}>
           <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="u-ring__track" />
@@ -385,7 +408,24 @@ export function HealthRing({
             className="u-ring__fill"
           />
         </svg>
-        <span className="u-ring__center">{centerText}</span>
+        <span className="u-ring__avatar" style={{ width: avatarSize, height: avatarSize, fontSize: Math.max(10, Math.round(avatarSize * 0.34)) }}>
+          {showPhoto ? (
+            <img
+              src={avatarUrl!}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            <span className="u-ring__initials" aria-hidden>{initials}</span>
+          )}
+        </span>
+        <span
+          className="u-ring__badge"
+          style={{ width: badgeSize, height: badgeSize, fontSize: Math.max(8, Math.round(badgeSize * 0.45)) }}
+        >
+          {centerText}
+        </span>
       </div>
       <span className="u-ring__caption">{caption}</span>
     </div>
@@ -404,6 +444,39 @@ function intensityStep(value: number, max: number): number {
   return 1
 }
 
+function formatDayLabel(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  if (!y || !m || !d) return isoDate
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+function dayDetailCopy(cell: DayCell, formatAmount: (amount: number) => string): string {
+  if (cell.eventCount <= 0) return 'No Activity'
+  return `${cell.eventCount} Call${cell.eventCount === 1 ? '' : 's'} · ${formatAmount(cell.spentUsd)}`
+}
+
+function DayDetailBody({
+  cell,
+  formatAmount,
+}: {
+  cell: DayCell
+  formatAmount: (amount: number) => string
+}) {
+  return (
+    <>
+      <span className="u-cal__detail-date">{formatDayLabel(cell.date)}</span>
+      <span className="u-cal__detail-meta">{dayDetailCopy(cell, formatAmount)}</span>
+    </>
+  )
+}
+
 export function CalendarHeatmap({
   month,
   formatAmount,
@@ -411,36 +484,127 @@ export function CalendarHeatmap({
   month: CalendarMonth
   formatAmount: (amount: number) => string
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [tipPos, setTipPos] = useState<{ left: number; top: number } | null>(null)
+
+  const cellsByDate = new Map(
+    month.cells.filter((cell): cell is DayCell => cell != null).map((cell) => [cell.date, cell]),
+  )
+  const tipCell = hoveredDate ? cellsByDate.get(hoveredDate) ?? null : null
+  const selectedCell = selectedDate ? cellsByDate.get(selectedDate) ?? null : null
+
+  useEffect(() => {
+    setSelectedDate(null)
+    setHoveredDate(null)
+    setTipPos(null)
+  }, [month.monthKey])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setSelectedDate(null)
+      setHoveredDate(null)
+      setTipPos(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const placeTip = (button: HTMLButtonElement) => {
+    const root = rootRef.current
+    if (!root) return
+    const rootRect = root.getBoundingClientRect()
+    const dayRect = button.getBoundingClientRect()
+    setTipPos({
+      left: dayRect.left - rootRect.left + dayRect.width / 2,
+      top: dayRect.top - rootRect.top - 8,
+    })
+  }
+
+  const showTipFor = (date: string, button: HTMLButtonElement) => {
+    setHoveredDate(date)
+    placeTip(button)
+  }
+
+  const hideTip = () => {
+    setHoveredDate(null)
+    setTipPos(null)
+  }
+
   return (
-    <div className="u-cal">
+    <div className="u-cal" ref={rootRef} onMouseLeave={hideTip}>
       <div className="u-cal__weekdays" aria-hidden>
         {WEEKDAY_INITIALS.map((initial, i) => (
           <span key={`${initial}-${i}`}>{initial}</span>
         ))}
       </div>
-      <div className="u-cal__grid">
+      <div className="u-cal__grid" role="grid" aria-label="Daily Spend for the Month">
         {month.cells.map((cell, index) => {
           if (!cell) return <span key={`pad-${index}`} className="u-cal__pad" aria-hidden />
           const step = intensityStep(cell.spentUsd, month.maxSpentUsd)
+          const detail = dayDetailCopy(cell, formatAmount)
+          const isSelected = selectedDate === cell.date
+          const isHovered = hoveredDate === cell.date
           return (
-            <span
+            <button
               key={cell.date}
-              className={`u-cal__day u-cal__day--${step}`}
-              title={
-                cell.eventCount > 0
-                  ? `${cell.date} · ${cell.eventCount} event${cell.eventCount === 1 ? '' : 's'} · ${formatAmount(cell.spentUsd)}`
-                  : `${cell.date} · no activity`
-              }
-            />
+              type="button"
+              role="gridcell"
+              aria-label={`${formatDayLabel(cell.date)} · ${detail}`}
+              aria-pressed={isSelected}
+              className={[
+                'u-cal__day',
+                `u-cal__day--${step}`,
+                cell.eventCount > 0 ? 'u-cal__day--active' : '',
+                isSelected ? 'is-selected' : '',
+                isHovered ? 'is-hovered' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              onMouseEnter={(e) => showTipFor(cell.date, e.currentTarget)}
+              onFocus={(e) => showTipFor(cell.date, e.currentTarget)}
+              onBlur={hideTip}
+              onClick={() => {
+                setSelectedDate((current) => (current === cell.date ? null : cell.date))
+              }}
+            >
+              <span className="u-cal__day-num">{cell.dayOfMonth}</span>
+            </button>
           )
         })}
       </div>
+
+      {tipCell && tipPos ? (
+        <div
+          className="u-cal__tip"
+          style={{ left: tipPos.left, top: tipPos.top }}
+          role="tooltip"
+        >
+          <DayDetailBody cell={tipCell} formatAmount={formatAmount} />
+        </div>
+      ) : null}
+
       <div className="u-cal__legend">
-        <span>less</span>
-        {[0, 1, 2, 3].map((step) => (
-          <span key={step} className={`u-cal__day u-cal__day--${step} u-cal__key`} aria-hidden />
-        ))}
-        <span>more</span>
+        <span className="u-cal__legend-label">Spend</span>
+        <span className="u-cal__legend-scale" aria-hidden>
+          <span>Less</span>
+          {[0, 1, 2, 3].map((step) => (
+            <span key={step} className={`u-cal__swatch u-cal__day--${step}`} />
+          ))}
+          <span>More</span>
+        </span>
+      </div>
+
+      <div
+        className={`u-cal__detail${selectedCell ? ' is-open' : ''}`}
+        aria-live="polite"
+        aria-hidden={!selectedCell}
+      >
+        {selectedCell ? (
+          <DayDetailBody cell={selectedCell} formatAmount={formatAmount} />
+        ) : null}
       </div>
     </div>
   )
@@ -451,8 +615,46 @@ export function CalendarHeatmap({
 export interface HeatMatrixRow {
   id: string
   label: string
+  email?: string | null
+  avatarUrl?: string | null
   values: Record<string, number>
   total: number
+}
+
+type HeatCellFocus = {
+  rowId: string
+  month: string
+  label: string
+  value: number
+}
+
+function heatCellKey(rowId: string, month: string): string {
+  return `${rowId}::${month}`
+}
+
+function heatSpendCopy(value: number, formatAmount: (amount: number) => string): string {
+  return value > 0 ? formatAmount(value) : 'No Spend'
+}
+
+function HeatCellDetailBody({
+  cell,
+  monthLabel,
+  formatAmount,
+}: {
+  cell: HeatCellFocus
+  monthLabel: (month: string) => string
+  formatAmount: (amount: number) => string
+}) {
+  return (
+    <>
+      <span className="u-heat__detail-title">
+        {cell.label}
+        <span className="u-heat__detail-sep"> · </span>
+        {monthLabel(cell.month)}
+      </span>
+      <span className="u-heat__detail-meta">{heatSpendCopy(cell.value, formatAmount)}</span>
+    </>
+  )
 }
 
 export function HeatMatrix({
@@ -470,44 +672,170 @@ export function HeatMatrix({
   activeMonth?: string | null
   onSelectMonth?: (month: string) => void
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [tipPos, setTipPos] = useState<{ left: number; top: number } | null>(null)
+
   const max = rows.reduce(
     (rowMax, row) => months.reduce((cellMax, month) => Math.max(cellMax, row.values[month] ?? 0), rowMax),
     0,
   )
 
-  return (
-    <div className="u-heat" style={{ gridTemplateColumns: `minmax(96px, 1.2fr) repeat(${months.length}, minmax(28px, 1fr))` }}>
-      <span className="u-heat__corner" aria-hidden />
-      {months.map((month) => (
-        <button
-          key={month}
-          type="button"
-          className={`u-heat__head${activeMonth === month ? ' is-active' : ''}`}
-          onClick={() => onSelectMonth?.(month)}
-          disabled={!onSelectMonth}
-        >
-          {monthLabel(month)}
-        </button>
-      ))}
+  const focusFromKey = (key: string | null): HeatCellFocus | null => {
+    if (!key) return null
+    const sep = key.indexOf('::')
+    if (sep < 0) return null
+    const rowId = key.slice(0, sep)
+    const month = key.slice(sep + 2)
+    const row = rows.find((r) => r.id === rowId)
+    if (!row || !months.includes(month)) return null
+    return {
+      rowId,
+      month,
+      label: row.label,
+      value: row.values[month] ?? 0,
+    }
+  }
 
-      {rows.map((row) => (
-        <Fragment key={row.id}>
-          <span className="u-heat__label" title={row.label}>
-            {row.label}
-          </span>
-          {months.map((month) => {
-            const value = row.values[month] ?? 0
-            const step = intensityStep(value, max)
-            return (
-              <span
-                key={`${row.id}-${month}`}
-                className={`u-heat__cell u-heat__cell--${step}`}
-                title={`${row.label} · ${monthLabel(month)} · ${value > 0 ? formatAmount(value) : 'no spend'}`}
+  const tipCell = focusFromKey(hoveredKey)
+  const selectedCell = focusFromKey(selectedKey)
+  const monthsKey = months.join('|')
+  const rowsKey = rows.map((r) => r.id).join('|')
+
+  useEffect(() => {
+    setSelectedKey(null)
+    setHoveredKey(null)
+    setTipPos(null)
+  }, [monthsKey, rowsKey])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setSelectedKey(null)
+      setHoveredKey(null)
+      setTipPos(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const placeTip = (button: HTMLButtonElement) => {
+    const root = wrapRef.current
+    if (!root) return
+    const rootRect = root.getBoundingClientRect()
+    const cellRect = button.getBoundingClientRect()
+    setTipPos({
+      left: cellRect.left - rootRect.left + cellRect.width / 2,
+      top: cellRect.top - rootRect.top - 8,
+    })
+  }
+
+  const showTipFor = (key: string, button: HTMLButtonElement) => {
+    setHoveredKey(key)
+    placeTip(button)
+  }
+
+  const hideTip = () => {
+    setHoveredKey(null)
+    setTipPos(null)
+  }
+
+  return (
+    <div className="u-heat-wrap" ref={wrapRef} onMouseLeave={hideTip}>
+      <div
+        className="u-heat"
+        style={{ gridTemplateColumns: `minmax(148px, 1.5fr) repeat(${months.length}, minmax(28px, 1fr))` }}
+        role="grid"
+        aria-label="Team Spend by Member and Month"
+      >
+        <span className="u-heat__corner" aria-hidden />
+        {months.map((month) => (
+          <button
+            key={month}
+            type="button"
+            className={`u-heat__head${activeMonth === month ? ' is-active' : ''}`}
+            onClick={() => onSelectMonth?.(month)}
+            disabled={!onSelectMonth}
+          >
+            {monthLabel(month)}
+          </button>
+        ))}
+
+        {rows.map((row) => (
+          <Fragment key={row.id}>
+            <span className="u-heat__label" title={row.label}>
+              <UserAvatar
+                name={row.label}
+                email={row.email}
+                avatarUrl={row.avatarUrl}
+                size={22}
+                className="u-heat__avatar"
               />
-            )
-          })}
-        </Fragment>
-      ))}
+              <span className="u-heat__label-text">{row.label}</span>
+            </span>
+            {months.map((month) => {
+              const value = row.values[month] ?? 0
+              const step = intensityStep(value, max)
+              const key = heatCellKey(row.id, month)
+              const spend = heatSpendCopy(value, formatAmount)
+              const isSelected = selectedKey === key
+              const isHovered = hoveredKey === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="gridcell"
+                  aria-label={`${row.label} · ${monthLabel(month)} · ${spend}`}
+                  aria-pressed={isSelected}
+                  className={[
+                    'u-heat__cell',
+                    `u-heat__cell--${step}`,
+                    isSelected ? 'is-selected' : '',
+                    isHovered ? 'is-hovered' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onMouseEnter={(e) => showTipFor(key, e.currentTarget)}
+                  onFocus={(e) => showTipFor(key, e.currentTarget)}
+                  onBlur={hideTip}
+                  onClick={() => {
+                    setSelectedKey((current) => (current === key ? null : key))
+                  }}
+                />
+              )
+            })}
+          </Fragment>
+        ))}
+      </div>
+
+      {tipCell && tipPos ? (
+        <div
+          className="u-heat__tip"
+          style={{ left: tipPos.left, top: tipPos.top }}
+          role="tooltip"
+        >
+          <HeatCellDetailBody
+            cell={tipCell}
+            monthLabel={monthLabel}
+            formatAmount={formatAmount}
+          />
+        </div>
+      ) : null}
+
+      <div
+        className={`u-heat__detail${selectedCell ? ' is-open' : ''}`}
+        aria-live="polite"
+        aria-hidden={!selectedCell}
+      >
+        {selectedCell ? (
+          <HeatCellDetailBody
+            cell={selectedCell}
+            monthLabel={monthLabel}
+            formatAmount={formatAmount}
+          />
+        ) : null}
+      </div>
     </div>
   )
 }

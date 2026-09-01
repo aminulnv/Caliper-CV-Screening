@@ -215,14 +215,9 @@
 
 .jobs-list-card:hover,
 .runs-list-card:hover {
-  transform: none;
+  /* Zoom comes from .ui-zoom-hover composition in motion.css */
   box-shadow: none;
   background: color-mix(in srgb, var(--brand-primary) 3%, var(--surface));
-}
-
-.jobs-list-card:active,
-.runs-list-card:active {
-  transform: none;
 }
 
 /* Global search in content header — formal outline */

@@ -25,6 +25,7 @@ import {
   headlineFromPageTitle,
   nameFromPageTitle,
   normalizeLocation,
+  resolveProfileDisplayFields,
   sanitizeCompany,
   sanitizeRoleTitle,
 } from './linkedin-profile-parse.js';
@@ -72,6 +73,7 @@ export interface DiscoveredProfile {
   profileSummary: string;
   workExperience: ProfileExperience[];
   education: ProfileEducation[];
+  photoUrl?: string;
   /** Where structured profile fields came from. */
   dataSource: 'exa' | 'nubela' | 'search' | 'manual' | 'mock';
   /** Site key for related_profiles.source (linkedin, indeed, github, …). */
@@ -163,6 +165,15 @@ function nameFromSerperTitle(title: string): string | undefined {
 
 function headlineFromSerperTitle(title: string): string | undefined {
   return headlineFromPageTitle(title);
+}
+
+function normalizeDiscoveredProfile(profile: DiscoveredProfile): DiscoveredProfile {
+  const resolved = resolveProfileDisplayFields(profile);
+  return {
+    ...profile,
+    title: resolved.title ?? profile.title,
+    company: resolved.company ?? profile.company,
+  };
 }
 
 function profileFromSearchHit(
@@ -297,6 +308,13 @@ function profileFromLinkedInData(data: Record<string, unknown>, url: string): Di
     (v) => typeof v === 'string' && v.trim(),
   ) as string[];
 
+  const photoUrl =
+    typeof data.profile_pic_url === 'string' && data.profile_pic_url.trim()
+      ? data.profile_pic_url.trim()
+      : typeof data.profile_picture === 'string' && data.profile_picture.trim()
+        ? data.profile_picture.trim()
+        : undefined;
+
   return {
     name: fullName || 'Unknown',
     title: current?.title || (typeof data.headline === 'string' ? data.headline : undefined),
@@ -307,6 +325,7 @@ function profileFromLinkedInData(data: Record<string, unknown>, url: string): Di
     workExperience,
     education,
     profileSummary: buildProfileSummary(data, workExperience, education),
+    photoUrl,
     dataSource: 'nubela',
     source: 'linkedin',
   };
@@ -383,8 +402,8 @@ async function searchForProfiles(
   if (!hasSerper) {
     throw new Error(
       tryExa && !hasExa
-        ? 'Candidate search is not configured. Add EXA_API_KEY or SERPER_API_KEY to the backend environment.'
-        : 'Serper is not configured. Add SERPER_API_KEY or SERPER_API_KEYS from https://serper.dev/api-keys.',
+        ? 'Candidate Search Is Not Configured. Add EXA_API_KEY or SERPER_API_KEY to the Backend Environment.'
+        : 'Serper Is Not Configured. Add SERPER_API_KEY or SERPER_API_KEYS from https://serper.dev/api-keys.',
     );
   }
 
@@ -420,7 +439,7 @@ async function prepareDiscoveryParams(opts: DiscoveryOptions): Promise<{
   seniorityBand: SeniorityBand;
 }> {
   if (!opts.modelId || !opts.keys) {
-    throw new Error('AI provider keys are required to derive search terms from the job description.');
+    throw new Error('AI Provider Keys Are Required to Derive Search Terms from the Job Description.');
   }
 
   const { params, usage } = await extractDiscoveryParams({
@@ -480,7 +499,7 @@ async function discoverFromJobDescription(opts: DiscoveryOptions, limit: number)
 
   if (hits.length === 0) {
     throw new Error(
-      `No candidate profiles found for search: ${searchQuery}. Try adding location or skills to the job description.`,
+      `No Candidate Profiles Found for Search: ${searchQuery}. Try Adding Location or Skills to the Job Description.`,
     );
   }
 
@@ -525,7 +544,7 @@ async function discoverFromJobDescription(opts: DiscoveryOptions, limit: number)
       }
     }
 
-    profiles.push(profile);
+    profiles.push(normalizeDiscoveredProfile(profile));
   }
 
   return {

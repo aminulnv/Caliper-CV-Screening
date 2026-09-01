@@ -22,6 +22,7 @@ export interface MemberUsageSummary {
   email: string;
   name: string | null;
   role: string;
+  avatar_url: string | null;
   /** Total credits allocated (sum of admin top-ups); null = unlimited PAYG */
   budget_usd: number | null;
   spent_usd: number;
@@ -56,6 +57,7 @@ export interface TeamMonthlyMember {
   email: string;
   name: string | null;
   role: string;
+  avatar_url: string | null;
   by_month: Record<string, number>;
   total_usd: number;
 }
@@ -73,7 +75,7 @@ export class BudgetExceededError extends Error {
   readonly budgetUsd: number;
 
   constructor(spentUsd: number, budgetUsd: number) {
-    super('AI credits exhausted. Contact your workspace admin to add more credits.');
+    super('AI Credits Exhausted. Contact Your Workspace Admin to Add More Credits.');
     this.name = 'BudgetExceededError';
     this.spentUsd = spentUsd;
     this.budgetUsd = budgetUsd;
@@ -111,6 +113,7 @@ function buildUsageSummary(
     email: row.email as string,
     name: (row.name as string | null) ?? null,
     role: row.role as string,
+    avatar_url: (row.avatarUrl ?? row.avatar_url ?? null) as string | null,
     budget_usd: budget,
     spent_usd: spentUsd,
     remaining_usd: computeRemainingUsd(spentUsd, budget),
@@ -210,14 +213,14 @@ export async function getMemberUsage(
 ): Promise<MemberUsageSummary & { email: string; name: string | null; role: string }> {
   const [member] = await sql`
     SELECT ur.user_id, ur.role, ur.ai_budget_usd,
-           u.email, u.name
+           u.email, u.name, u.avatar_url
     FROM user_roles ur
     JOIN users u ON u.sub = ur.user_id
     WHERE ur.workspace_id = ${workspaceId} AND ur.user_id = ${userId}
     LIMIT 1
   `;
   if (!member) {
-    throw new Error('Member not found');
+    throw new Error('Member Not Found');
   }
 
   const budgetUsd = member.aiBudgetUsd ?? member.ai_budget_usd;
@@ -234,7 +237,7 @@ export async function getWorkspaceUsageSummary(
 ): Promise<MemberUsageSummary[]> {
   const rows = await sql`
     SELECT ur.user_id, ur.role, ur.ai_budget_usd,
-           u.email, u.name,
+           u.email, u.name, u.avatar_url,
            COALESCE(spent.total, 0) AS spent_usd
     FROM user_roles ur
     JOIN users u ON u.sub = ur.user_id
@@ -327,7 +330,7 @@ export async function getWorkspaceMonthlyUsage(
   months = 12,
 ): Promise<TeamMonthlyUsage> {
   const memberRows = await sql`
-    SELECT ur.user_id, ur.role, u.email, u.name
+    SELECT ur.user_id, ur.role, u.email, u.name, u.avatar_url
     FROM user_roles ur
     JOIN users u ON u.sub = ur.user_id
     WHERE ur.workspace_id = ${workspaceId}
@@ -363,6 +366,7 @@ export async function getWorkspaceMonthlyUsage(
       email: row.email as string,
       name: (row.name as string | null) ?? null,
       role: row.role as string,
+      avatar_url: (row.avatarUrl ?? row.avatar_url ?? null) as string | null,
       by_month: byMonth,
       total_usd: 0,
     };
@@ -443,7 +447,7 @@ export async function updateMemberBudget(
   budgetUsd: number | null,
 ): Promise<void> {
   if (budgetUsd != null) {
-    throw new Error('Use credit top-up to add credits. Only null is allowed to set unlimited.');
+    throw new Error('Use Credit Top-Up to Add Credits. Only Null Is Allowed to Set Unlimited.');
   }
   await setMemberCreditsUnlimited(workspaceId, memberRoleId);
 }
@@ -457,9 +461,9 @@ async function assertCreditsMember(
     WHERE id = ${memberRoleId} AND workspace_id = ${workspaceId}
     LIMIT 1
   `;
-  if (!member) throw new Error('Member not found');
+  if (!member) throw new Error('Member Not Found');
   if (member.role === 'viewer') {
-    throw new Error('Credits do not apply to viewers.');
+    throw new Error('Credits Do Not Apply to Viewers.');
   }
   return {
     id: member.id as string,
@@ -474,7 +478,7 @@ export async function topUpMemberCredits(
   amountUsd: number,
 ): Promise<{ previous_budget_usd: number | null; new_budget_usd: number }> {
   if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
-    throw new Error('Amount must be a positive number.');
+    throw new Error('Amount Must Be a Positive Number.');
   }
   const amount = Math.round(amountUsd * 100) / 100;
   await assertCreditsMember(workspaceId, memberRoleId);

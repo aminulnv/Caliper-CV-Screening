@@ -12,9 +12,9 @@ export function getBiasWarning(name: string): boolean {
 
 export function getProtectedAttributeError(name: string): string | null {
   const trimmed = name.trim();
-  if (!trimmed) return 'Criterion text cannot be empty';
+  if (!trimmed) return 'Criterion Text Cannot Be Empty';
   if (PROTECTED_ATTRIBUTE_PATTERNS.test(trimmed)) {
-    return 'This criterion may relate to a protected characteristic and cannot be used. Rephrase to focus on job-relevant skills or experience.';
+    return 'This Criterion May Relate to a Protected Characteristic and Cannot Be Used. Rephrase to Focus on Job-Relevant Skills or Experience.';
   }
   return null;
 }

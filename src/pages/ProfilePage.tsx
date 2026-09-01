@@ -8,9 +8,11 @@ import {
   ChevronRight,
   Clock3,
   FileText,
-  History,
+  Globe,
+  Activity,
   LockKeyhole,
   LogOut,
+  Search,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -24,34 +26,40 @@ import { ConfirmModal } from '@/components/ConfirmModal'
 import { useAuth } from '@/contexts/AuthContext'
 import { creditsStatusLabel } from '@/lib/credits-display'
 import { labelForRole } from '@/lib/roles'
-import { api, type BudgetStatus, type ProfileResponse } from '@/services/api'
+import { api, type BudgetStatus, type ProfileResponse, type TalentInsights } from '@/services/api'
+import {
+  formatAvgResults,
+  formatZeroResultRate,
+  talentInsightsState,
+  talentSearchHref,
+} from '@/lib/talent-insights-display'
 
 function formatCount(n: number): string {
-  if (!Number.isFinite(n) || n === 0) return '—'
+  if (!Number.isFinite(n) || n === 0) return '-'
   return n.toLocaleString()
 }
 
 function formatDate(dateStr: string): string {
   const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function formatRelativeActive(dateStr: string): string {
   const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   const now = new Date()
   const diffMs = now.getTime() - d.getTime()
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-  if (diffDays <= 0) return 'Last active today'
-  if (diffDays === 1) return 'Last active yesterday'
-  if (diffDays < 7) return `Last active ${diffDays} days ago`
-  return `Last active ${formatDate(dateStr)}`
+  if (diffDays <= 0) return 'Last Active Today'
+  if (diffDays === 1) return 'Last Active Yesterday'
+  if (diffDays < 7) return `Last Active ${diffDays} Days Ago`
+  return `Last Active ${formatDate(dateStr)}`
 }
 
 function formatUsd(amount: number): string {
   const n = Number(amount)
-  if (!Number.isFinite(n)) return '—'
+  if (!Number.isFinite(n)) return '-'
   if (n === 0) return '$0.00'
   if (n < 0.01) return `$${n.toFixed(4)}`
   if (n < 1) return `$${n.toFixed(3)}`
@@ -59,7 +67,7 @@ function formatUsd(amount: number): string {
 }
 
 function formatPct(pct: number | null): string {
-  if (pct == null) return '—'
+  if (pct == null) return '-'
   return `${pct}%`
 }
 
@@ -107,14 +115,16 @@ function ProfileAvatar({
 
 const PROFILE_STATS = [
   { key: 'screenings', label: 'Screenings', icon: Sparkles },
-  { key: 'cvs_processed', label: 'CVs processed', icon: FileText },
-  { key: 'jobs_screened', label: 'Jobs screened', icon: BriefcaseBusiness },
+  { key: 'cvs_processed', label: 'CVs Processed', icon: FileText },
+  { key: 'jobs_screened', label: 'Jobs Screened', icon: BriefcaseBusiness },
   { key: 'activity_30d', label: 'Activity (30d)', icon: BarChart3 },
+  { key: 'talent_searches_30d', label: 'Talent Searches', icon: Search },
+  { key: 'internet_profiles_30d', label: 'Internet Profiles', icon: Globe },
 ] as const
 
 function ProfileStatCards({ stats }: { stats: ProfileResponse['stats'] | undefined }) {
   return (
-    <div className="profile-stat-grid" aria-label="Profile statistics">
+    <div className="profile-stat-grid" aria-label="Profile Statistics">
       {PROFILE_STATS.map(({ key, label, icon: StatIcon }) => (
         <div className="profile-stat-card" key={key}>
           <span className="profile-stat-card__icon" aria-hidden>
@@ -125,6 +135,110 @@ function ProfileStatCards({ stats }: { stats: ProfileResponse['stats'] | undefin
         </div>
       ))}
     </div>
+  )
+}
+
+function TalentInsightsCard({
+  talent,
+  canEdit,
+}: {
+  talent: TalentInsights | undefined
+  canEdit: boolean
+}) {
+  const state = talentInsightsState(talent)
+  const pipeline = talent?.pipeline
+  const showSearchMetrics = !state.searchDisabled
+  const canOpenSearch = canEdit && talent?.cv_search_enabled
+
+  return (
+    <section className="card profile-panel profile-talent">
+      <ProfileCardHeading
+        icon={Search}
+        title="Talent Insights"
+        subtitle="Last 30 Days from Talent Search and Internet Discovery"
+        trailing={canOpenSearch ? (
+          <Link to="/talent-search" className="profile-text-link">
+            Search CVs <ChevronRight size={14} aria-hidden />
+          </Link>
+        ) : undefined}
+      />
+      <div className="profile-panel__body profile-talent__body">
+        {showSearchMetrics ? (
+          <div className="profile-talent__metrics" aria-label="Talent Search Metrics">
+            <div className="profile-talent__metric">
+              <span>Searches</span>
+              <strong>{formatCount(talent?.searches_30d ?? 0)}</strong>
+            </div>
+            <div className="profile-talent__metric">
+              <span>Avg Matches</span>
+              <strong>{formatAvgResults(talent?.avg_results ?? null)}</strong>
+            </div>
+            <div className="profile-talent__metric">
+              <span>Zero-Result Rate</span>
+              <strong>{formatZeroResultRate(talent?.zero_result_rate ?? null)}</strong>
+            </div>
+          </div>
+        ) : (
+          <p className="profile-talent__note">{state.searchMessage}</p>
+        )}
+
+        {showSearchMetrics && !state.searchEmpty && talent?.recent_queries.length ? (
+          <div className="profile-talent__queries">
+            <div className="profile-talent__section-label">Recent Queries</div>
+            <ul className="profile-talent__query-list">
+              {talent.recent_queries.map((row) => (
+                <li key={`${row.at}-${row.query}`}>
+                  {canOpenSearch ? (
+                    <Link to={talentSearchHref(row.query)} className="profile-talent__query">
+                      <span className="profile-talent__query-text">{row.query}</span>
+                      <span className="profile-talent__query-count">
+                        {row.result_count} match{row.result_count === 1 ? '' : 'es'}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span className="profile-talent__query profile-talent__query--static">
+                      <span className="profile-talent__query-text">{row.query}</span>
+                      <span className="profile-talent__query-count">
+                        {row.result_count} match{row.result_count === 1 ? '' : 'es'}
+                      </span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : showSearchMetrics && state.searchEmpty ? (
+          <p className="profile-talent__note">{state.searchMessage}</p>
+        ) : null}
+
+        <div className="profile-talent__internet">
+          <div className="profile-talent__section-label">Internet Talent</div>
+          {state.internetEmpty ? (
+            <p className="profile-talent__note">{state.internetMessage}</p>
+          ) : (
+            <>
+              <p className="profile-talent__internet-summary">
+                {formatCount(talent?.internet_discoveries_30d ?? 0)} Discover
+                {(talent?.internet_discoveries_30d ?? 0) === 1 ? 'y' : 'ies'}
+                {' · '}
+                {formatCount(talent?.internet_profiles_30d ?? 0)} Profiles Found
+              </p>
+              <div className="profile-talent__pipeline" aria-label="Internet Talent Pipeline">
+                <span className="profile-talent__chip">
+                  Watch <strong>{pipeline?.watching ?? 0}</strong>
+                </span>
+                <span className="profile-talent__chip">
+                  Interested <strong>{pipeline?.interested ?? 0}</strong>
+                </span>
+                <span className="profile-talent__chip">
+                  Reach Out <strong>{pipeline?.reach_out ?? 0}</strong>
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -175,9 +289,9 @@ function budgetRemaining(spent: number, budget: number | null): number | null {
 }
 
 function permissionBullets(role: string | null, isAdmin: boolean, canEdit: boolean): string[] {
-  const bullets = ['View jobs, runs, and results']
-  if (canEdit) bullets.push('Run screenings and manage candidates')
-  if (isAdmin) bullets.push('Manage workspace settings and team')
+  const bullets = ['View Jobs, Runs, and Results']
+  if (canEdit) bullets.push('Run Screenings and Manage Candidates')
+  if (isAdmin) bullets.push('Manage Workspace Settings and Team')
   if (!role) return bullets
   return bullets
 }
@@ -199,7 +313,7 @@ function ProfileUsageCard({ usage }: { usage: ProfileResponse['usage'] }) {
     <section className={`card profile-panel profile-usage${usage.status === 'blocked' ? ' usage-budget--blocked' : ''}`}>
       <ProfileCardHeading
         icon={Sparkles}
-        title="AI credits"
+        title="AI Credits"
         trailing={<Badge tone={statusTone(usage.status)} dot={false}>{statusLabel(usage.status)}</Badge>}
       />
       <div className="profile-panel__body">
@@ -211,40 +325,40 @@ function ProfileUsageCard({ usage }: { usage: ProfileResponse['usage'] }) {
                 background: `conic-gradient(${ringColor} 0 ${pct ?? 0}%, var(--bg-sunk) ${pct ?? 0}% 100%)`,
               }}
               role="img"
-              aria-label={`${pct ?? 0}% of credits used`}
+              aria-label={`${pct ?? 0}% of Credits Used`}
             >
               <span className="profile-usage__ring-inner">
                 <strong>{formatPct(pct)}</strong>
-                <span>used</span>
+                <span>Used</span>
               </span>
             </div>
           )}
           <div className="profile-usage__amounts">
-            <span className="profile-usage__label">Spent this cycle</span>
+            <span className="profile-usage__label">Spent This Cycle</span>
             <strong>
               {formatUsd(usage.spent_usd)}
               {hasCap && <small> / {formatUsd(usage.budget_usd as number)}</small>}
             </strong>
             {hasCap && remaining != null ? (
-              <span className="profile-usage__remaining">{formatUsd(remaining)} remaining</span>
+              <span className="profile-usage__remaining">{formatUsd(remaining)} Remaining</span>
             ) : (
-              <span className="profile-usage__uncapped">Pay as you go · no internal cap</span>
+              <span className="profile-usage__uncapped">Pay as You Go · No Internal Cap</span>
             )}
           </div>
         </div>
         {usage.status === 'blocked' && (
           <p className="usage-budget__note usage-budget__note--bad">
-            Credits exhausted. New screenings are blocked until an admin adds credits in Settings.
+            Credits Exhausted. New Screenings Are Blocked Until an Admin Adds Credits in Settings.
           </p>
         )}
         {usage.status === 'warn' && (
           <p className="usage-budget__note usage-budget__note--warn">
-            You&apos;ve used {formatPct(usage.pct_used)} of your allocated credits — pace upcoming runs accordingly.
+            You&apos;ve Used {formatPct(usage.pct_used)} of Your Allocated Credits. Pace Upcoming Runs Accordingly.
           </p>
         )}
         <Link to="/usage" className="profile-primary-link">
           <BarChart3 size={16} aria-hidden />
-          View usage
+          View Usage
         </Link>
       </div>
     </section>
@@ -257,7 +371,7 @@ function ViewerAccessCard() {
       <ProfileCardHeading icon={UserRoundCheck} title="Access" />
       <div className="profile-panel__body">
         <p className="profile-perms-card__lead muted">
-          View-only access. You can browse jobs, screening runs, and results but cannot start new screenings.
+          View-Only Access. You Can Browse Jobs, Screening Runs, and Results but Cannot Start New Screenings.
         </p>
       </div>
     </section>
@@ -283,7 +397,7 @@ export default function ProfilePage() {
       })
       .catch((e) => {
         if (cancelled) return
-        setError(e instanceof Error ? e.message : 'Failed to load profile')
+        setError(e instanceof Error ? e.message : 'Failed to Load Profile')
         setProfile(null)
       })
       .finally(() => {
@@ -299,7 +413,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="page profile-page">
-        <PageLoading title="Profile" message="Loading your profile…" />
+        <PageLoading title="Profile" message="Loading Your Profile…" />
       </div>
     )
   }
@@ -321,12 +435,12 @@ export default function ProfilePage() {
       <PageHeader
         eyebrow="Account"
         title="Profile"
-        subtitle="Manage your identity, access and workspace usage."
+        subtitle="Manage Your Identity, Access and Workspace Usage."
         actions={(
           <div className="profile-quick-links">
             <Link to="/activity" className="profile-quick-links__item">
-              <History size={16} aria-hidden />
-              Activity log
+              <Activity size={16} aria-hidden />
+              Activity Log
             </Link>
             {canEdit && (
               <Link to="/usage" className="profile-quick-links__item">
@@ -366,17 +480,17 @@ export default function ProfilePage() {
             <dl className="profile-meta-grid">
               <div>
                 <dt>Workspace</dt>
-                <dd>{profile?.workspace.name ?? '—'}</dd>
+                <dd>{profile?.workspace.name ?? '-'}</dd>
               </div>
               <div>
-                <dt>Member since</dt>
-                <dd>{profile?.joined_at ? formatDate(profile.joined_at) : '—'}</dd>
+                <dt>Member Since</dt>
+                <dd>{profile?.joined_at ? formatDate(profile.joined_at) : '-'}</dd>
               </div>
               <div>
-                <dt>Last active</dt>
+                <dt>Last Active</dt>
                 <dd className="profile-meta-grid__active">
                   <span aria-hidden />
-                  {profile?.last_seen_at ? formatRelativeActive(profile.last_seen_at).replace('Last active ', '') : '—'}
+                  {profile?.last_seen_at ? formatRelativeActive(profile.last_seen_at).replace('Last Active ', '') : '-'}
                 </dd>
               </div>
               <div>
@@ -392,11 +506,13 @@ export default function ProfilePage() {
 
         <ProfileStatCards stats={stats} />
 
+        <TalentInsightsCard talent={profile?.talent} canEdit={canEdit} />
+
         <section className="card profile-panel profile-permissions">
           <ProfileCardHeading
             icon={UserRoundCheck}
-            title="Permissions & access"
-            subtitle={`Granted by your ${roleLabel} role`}
+            title="Permissions & Access"
+            subtitle={`Granted by Your ${roleLabel} Role`}
             trailing={<span className="profile-role-badge">{roleLabel}</span>}
           />
           <div className="profile-permissions__list">
@@ -409,10 +525,10 @@ export default function ProfilePage() {
                   <strong>{item}</strong>
                   <small>
                     {item.startsWith('View')
-                      ? 'Browse screening data available to your workspace role.'
+                      ? 'Browse Screening Data Available to Your Workspace Role.'
                       : item.startsWith('Run')
-                        ? 'Start runs and manage candidates through the screening workflow.'
-                        : 'Invite members, assign roles, and control workspace configuration.'}
+                        ? 'Start Runs and Manage Candidates Through the Screening Workflow.'
+                        : 'Invite Members, Assign Roles, and Control Workspace Configuration.'}
                   </small>
                 </span>
               </div>
@@ -423,10 +539,10 @@ export default function ProfilePage() {
         <section className="card profile-panel profile-activity">
           <ProfileCardHeading
             icon={Clock3}
-            title="Recent activity"
+            title="Recent Activity"
             trailing={(
               <Link to="/activity" className="profile-text-link">
-                View all <ChevronRight size={14} aria-hidden />
+                View All <ChevronRight size={14} aria-hidden />
               </Link>
             )}
           />
@@ -435,14 +551,14 @@ export default function ProfilePage() {
               entries={profile?.recent_activity ?? []}
               compact
               emptyMessage={canEdit
-                ? 'Your screening runs, criteria changes, candidate decisions, and Recruitee syncs are recorded here automatically.'
-                : 'Activity from shared runs and workspace events appears here when available.'}
+                ? 'Your Screening Runs, Talent Searches, Candidate Decisions, and Recruitee Syncs Are Recorded Here Automatically.'
+                : 'Activity from Shared Runs and Workspace Events Appears Here When Available.'}
             />
           </div>
         </section>
       </div>
 
-      <aside className="profile-main__side" aria-label="Profile settings and usage">
+      <aside className="profile-main__side" aria-label="Profile Settings and Usage">
         {canEdit && profile?.usage ? (
           <ProfileUsageCard usage={profile.usage} />
         ) : (
@@ -457,19 +573,19 @@ export default function ProfilePage() {
             {isAdmin && (
               <Link to="/settings" className="profile-account-action">
                 <span className="profile-account-action__icon"><Settings size={17} aria-hidden /></span>
-                <span><strong>Settings</strong><small>Preferences and integrations</small></span>
+                <span><strong>Settings</strong><small>Preferences and Integrations</small></span>
                 <ChevronRight size={17} aria-hidden />
               </Link>
             )}
             <Link to="/activity" className="profile-account-action">
-              <span className="profile-account-action__icon"><History size={17} aria-hidden /></span>
-              <span><strong>Activity log</strong><small>Full history of your actions</small></span>
+              <span className="profile-account-action__icon"><Activity size={17} aria-hidden /></span>
+              <span><strong>Activity Log</strong><small>Full History of Your Actions</small></span>
               <ChevronRight size={17} aria-hidden />
             </Link>
             {canEdit && (
               <Link to="/usage" className="profile-account-action">
                 <span className="profile-account-action__icon"><BarChart3 size={17} aria-hidden /></span>
-                <span><strong>Usage</strong><small>Credits, runs and limits</small></span>
+                <span><strong>Usage</strong><small>Credits, Runs and Limits</small></span>
                 <ChevronRight size={17} aria-hidden />
               </Link>
             )}
@@ -481,9 +597,9 @@ export default function ProfilePage() {
             onClick={() => setShowSignOutConfirm(true)}
           >
             <span className="profile-account-action__icon"><LogOut size={17} aria-hidden /></span>
-            <span><strong>Sign out</strong><small>End this session</small></span>
+            <span><strong>Sign Out</strong><small>End This Session</small></span>
           </button>
-          <p className="profile-account-actions__note">Profile details are managed by your Google account.</p>
+          <p className="profile-account-actions__note">Profile Details Are Managed by Your Google Account.</p>
         </section>
 
         <section className="card profile-panel profile-security">
@@ -493,14 +609,14 @@ export default function ProfilePage() {
               <span className="profile-security__icon profile-security__icon--ok">
                 <CheckCircle2 size={16} aria-hidden />
               </span>
-              <span><strong>Sign-in security</strong><small>Managed by your Google account</small></span>
+              <span><strong>Sign-In Security</strong><small>Managed by Your Google Account</small></span>
               <span className="profile-security__status">Protected</span>
             </div>
             <div className="profile-security__item">
               <span className="profile-security__icon">
                 <Clock3 size={16} aria-hidden />
               </span>
-              <span><strong>Current session</strong><small>This browser</small></span>
+              <span><strong>Current Session</strong><small>This Browser</small></span>
             </div>
           </div>
         </section>
@@ -514,9 +630,9 @@ export default function ProfilePage() {
           setShowSignOutConfirm(false)
           void signOut()
         }}
-        title="Sign out?"
-        message="Are you sure you want to sign out?"
-        confirmLabel="Sign out"
+        title="Sign Out?"
+        message="Are You Sure You Want to Sign Out?"
+        confirmLabel="Sign Out"
         cancelLabel="Cancel"
         variant="danger"
       />

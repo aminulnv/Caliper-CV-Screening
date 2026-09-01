@@ -113,14 +113,14 @@ export default function CaliperShellLayout() {
           options={['compact', 'regular', 'comfy']}
           onChange={(v: string) => setTweak('density', v)}
         />
-        <TweakSection label="Score visual">{null}</TweakSection>
+        <TweakSection label="Score Visual">{null}</TweakSection>
         <TweakRadio
           label="Style"
           value={t.scoreStyle}
           options={['stacked', 'radial', 'badge']}
           onChange={(v: string) => setTweak('scoreStyle', v)}
         />
-        <TweakSection label="Detail panel">{null}</TweakSection>
+        <TweakSection label="Detail Panel">{null}</TweakSection>
         <TweakRadio
           label="Layout"
           value={t.detailLayout}

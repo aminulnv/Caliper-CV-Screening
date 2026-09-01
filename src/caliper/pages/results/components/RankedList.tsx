@@ -13,7 +13,7 @@ import { RecruiteeStatusBadge } from './RecruiteeStatusBadge'
 
 export function RankedList({
   rows,
-  emptyMessage = 'No candidates yet.',
+  emptyMessage = 'No Candidates Yet.',
   onOpen,
   tweaks,
   compareSelection = [],
@@ -42,11 +42,11 @@ export function RankedList({
       <table className="tbl">
         <thead>
           <tr>
-            <th className="compare-select-cell" style={{ width: 36 }} aria-label="Compare selection"/>
+            <th className="compare-select-cell" style={{ width: 36 }} aria-label="Compare Selection"/>
             <th style={{ width: 36 }}/>
             <ResultsSortableTh label="Rank" sortKey="rank" sortState={sortState} onSort={onSort} style={{ width: 56 }}/>
             <ResultsSortableTh label="Candidate" sortKey="candidate" sortState={sortState} onSort={onSort}/>
-            <ResultsSortableTh label="% met" sortKey="pct_met" sortState={sortState} onSort={onSort} style={{ width: 88 }} className="col-num"/>
+            <ResultsSortableTh label="% Met" sortKey="pct_met" sortState={sortState} onSort={onSort} style={{ width: 88 }} className="col-num"/>
             <ResultsSortableTh label="Score" sortKey="score" sortState={sortState} onSort={onSort} style={{ width: 220 }}/>
             <ResultsSortableTh label="Status" sortKey="status" sortState={sortState} onSort={onSort} style={{ width: 160 }} className="tbl-col-hide-sm"/>
             <ResultsSortableTh
@@ -86,7 +86,7 @@ export function RankedList({
                   type="checkbox"
                   checked={isCompareSelected}
                   disabled={compareDisabled}
-                  aria-label={`Select ${c.name ?? 'candidate'} for comparison`}
+                  aria-label={`Select ${c.name ?? 'candidate'} for Comparison`}
                   title={compareDisabled ? `Maximum ${maxCompare} candidates` : undefined}
                   className="focus-ring"
                   onChange={() => onToggleCompare?.(c.id)}
@@ -102,7 +102,7 @@ export function RankedList({
               </td>
               <td className="col-num muted" style={{ fontSize: 12 }}>#{String(rankByCandidateId?.get(c.id) ?? i + 1).padStart(2, '0')}</td>
               <td>
-                <div style={{ fontWeight: 500, fontSize: 13.5 }}>{c.name ?? '—'}</div>
+                <div style={{ fontWeight: 500, fontSize: 13.5 }}>{c.name ?? '-'}</div>
                 <div className="muted" style={{ fontSize: 11.5, marginTop: 1 }}>{c.title} · {c.location}</div>
                 {c.parse_warning && (
                   <div style={{ fontSize: 11, color: 'var(--warn-ink)', marginTop: 3 }}>
@@ -111,7 +111,7 @@ export function RankedList({
                 )}
               </td>
               <td className="mono" style={{ fontSize: 12 }}>
-                {m.criteriaMetPct != null ? `${m.criteriaMetPct}%` : '—'}
+                {m.criteriaMetPct != null ? `${m.criteriaMetPct}%` : '-'}
               </td>
               <td>
                 <ScoreTrustCard
@@ -129,7 +129,7 @@ export function RankedList({
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <RecruiteeStatusBadge state={rState} compact />
                       {c.disposition && c.recruitee_sync_status === 'failed' && (
-                        <span className="disposition-badge-wrap__sync-failed" title="Last Caliper push to Recruitee failed">!</span>
+                        <span className="disposition-badge-wrap__sync-failed" title="Last Caliper Push to Recruitee Failed">!</span>
                       )}
                     </span>
                   ) : isDisqualified ? (
@@ -156,7 +156,7 @@ export function RankedList({
                         onDisqualify={isDisqualified ? undefined : () => onDisposition?.([c.id], 'reject')}
                         showHold={false}
                         showDisqualify={!isDisqualified}
-                        moveLabel={isDisqualified ? 'Re-qualify to…' : 'Move to…'}
+                        moveLabel={isDisqualified ? 'Re-qualify To…' : 'Move To…'}
                       />
                     ) : (
                       <div className="decision-cell__actions">
