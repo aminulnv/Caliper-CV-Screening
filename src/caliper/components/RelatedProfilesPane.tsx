@@ -767,7 +767,6 @@ export function RelatedProfilesPane({
     setRefineOpen(false)
     setDiscoverAttempted(false)
     setSuggestError(null)
-    setManualUrls('')
     setRescoreOnRediscover(false)
     setDiscoverLimit(DEFAULT_DISCOVER_LIMIT)
     setDiscoveries([])

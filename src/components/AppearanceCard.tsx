@@ -1,16 +1,15 @@
-import { Monitor, Moon, Palette, Sun, type LucideIcon } from 'lucide-react'
+import { Moon, Palette, Sun, type LucideIcon } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import type { ThemePreference } from '@/lib/theme'
 
 const OPTIONS: readonly { value: ThemePreference; label: string; icon: LucideIcon }[] = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
 ]
 
 /** Theme picker. The preference is per-browser, so it is not synced to the workspace. */
 export function AppearanceCard() {
-  const { preference, theme, setPreference } = useTheme()
+  const { preference, setPreference } = useTheme()
 
   return (
     <section className="card profile-panel appearance-card">
@@ -41,9 +40,7 @@ export function AppearanceCard() {
           })}
         </div>
         <p className="appearance-card__note muted">
-          {preference === 'system'
-            ? `Matching Your Device, Which Is Currently ${theme === 'dark' ? 'Dark' : 'Light'}.`
-            : `${preference === 'dark' ? 'Dark' : 'Light'} Theme Is Active.`}
+          {`${preference === 'dark' ? 'Dark' : 'Light'} Theme Is Active.`}
         </p>
       </div>
     </section>

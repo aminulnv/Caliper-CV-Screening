@@ -19,14 +19,8 @@
       (function () {
         try {
           var stored = localStorage.getItem('caliper-theme')
-          var preference =
-            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark'
-          document.documentElement.dataset.theme =
-            preference === 'system'
-              ? window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
-              : preference
+          var preference = stored === 'light' || stored === 'dark' ? stored : 'dark'
+          document.documentElement.dataset.theme = preference
         } catch (e) {
           document.documentElement.dataset.theme = 'dark'
         }

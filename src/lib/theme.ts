@@ -8,18 +8,16 @@
  */
 
 const STORAGE_KEY = 'caliper-theme'
-const DARK_QUERY = '(prefers-color-scheme: dark)'
-
 /** Dark was the only theme before this preference existed, so it stays the default. */
 const DEFAULT_PREFERENCE: ThemePreference = 'dark'
 
-export type ThemePreference = 'light' | 'dark' | 'system'
+export type ThemePreference = 'light' | 'dark'
 export type ResolvedTheme = 'light' | 'dark'
 
-export const THEME_PREFERENCES: readonly ThemePreference[] = ['light', 'dark', 'system']
+export const THEME_PREFERENCES: readonly ThemePreference[] = ['light', 'dark']
 
 function isThemePreference(value: unknown): value is ThemePreference {
-  return value === 'light' || value === 'dark' || value === 'system'
+  return value === 'light' || value === 'dark'
 }
 
 export function readThemePreference(): ThemePreference {
@@ -33,8 +31,7 @@ export function readThemePreference(): ThemePreference {
 }
 
 export function resolveTheme(preference: ThemePreference): ResolvedTheme {
-  if (preference !== 'system') return preference
-  return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light'
+  return preference
 }
 
 export function applyTheme(preference: ThemePreference): ResolvedTheme {
@@ -50,14 +47,4 @@ export function writeThemePreference(preference: ThemePreference): ResolvedTheme
     // ignore
   }
   return applyTheme(preference)
-}
-
-/** Fires when the OS scheme changes. Only meaningful while the preference is 'system'. */
-export function watchSystemTheme(onChange: (resolved: ResolvedTheme) => void): () => void {
-  const query = window.matchMedia(DARK_QUERY)
-  const handleChange = (event: MediaQueryListEvent) => {
-    onChange(event.matches ? 'dark' : 'light')
-  }
-  query.addEventListener('change', handleChange)
-  return () => query.removeEventListener('change', handleChange)
 }

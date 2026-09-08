@@ -483,7 +483,7 @@ function JobCandidatesPane({
         />
       )}
 
-      {hasScreened && (
+      {hasScreened && !showRecruitee && (
         <>
           {scoredError && (
             <div className="callout" style={{ fontSize: 12.5 }}>

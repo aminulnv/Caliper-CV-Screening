@@ -76,6 +76,7 @@ RSYNC_EXCLUDES=(
   --exclude='.git/' --exclude='node_modules/' --exclude='dist/'
   --exclude='.env' --exclude='.cursor/' --exclude='.DS_Store'
   --exclude='Guideline.pdf' --exclude='*.tsbuildinfo' --exclude='.tmp-*'
+  --exclude='test-results/'
 )
 
 log "Rsync dry-run (guard: no env files may transfer)"

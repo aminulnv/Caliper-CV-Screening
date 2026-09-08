@@ -12,7 +12,6 @@ import {
   applyTheme,
   readThemePreference,
   resolveTheme,
-  watchSystemTheme,
   writeThemePreference,
   type ResolvedTheme,
   type ThemePreference,
@@ -20,9 +19,9 @@ import {
 import { withThemeWave, type ThemeWaveOrigin } from '@/lib/theme-wave'
 
 export interface ThemeContextValue {
-  /** What the user picked, which may be 'system'. */
+  /** The theme selected by the user. */
   preference: ThemePreference
-  /** The theme actually on screen, once 'system' is resolved. */
+  /** The theme currently shown on screen. */
   theme: ResolvedTheme
   setPreference: (preference: ThemePreference, origin?: ThemeWaveOrigin | null) => void
 }
@@ -54,18 +53,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // and React state cannot drift if storage changed in the meantime.
   useEffect(() => {
     setTheme(applyTheme(preference))
-  }, [preference])
-
-  // Follow the OS only while the user has asked us to.
-  useEffect(() => {
-    if (preference !== 'system') return undefined
-    return watchSystemTheme((resolved) => {
-      if (resolved === themeRef.current) {
-        setTheme(applyTheme('system'))
-        return
-      }
-      withThemeWave(resolved, () => setTheme(applyTheme('system')), null)
-    })
   }, [preference])
 
   const value = useMemo<ThemeContextValue>(

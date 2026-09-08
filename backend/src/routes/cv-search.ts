@@ -84,7 +84,9 @@ export async function cvSearchRoutes(app: FastifyInstance) {
 
       const vectorStr = `[${queryEmbedding.join(',')}]`;
 
-      const rows = await sql`
+      let rows;
+      try {
+        rows = await sql`
         SELECT rc.id, rc.name, rc.title, rc.score, rc.status, rc.run_id,
                jp.id AS job_id, jp.name AS job_name,
                1 - (cve.embedding <=> ${vectorStr}::vector) AS similarity
@@ -104,6 +106,12 @@ export async function cvSearchRoutes(app: FastifyInstance) {
         ORDER BY cve.embedding <=> ${vectorStr}::vector
         LIMIT ${limit}
       `;
+      } catch (err) {
+        req.log.error({ err }, 'Talent Search database query failed');
+        return reply.status(503).send({
+          error: 'Talent Search Database Is Not Ready. Please Try Again Later.',
+        });
+      }
 
       const results = rows
         .map((row) => ({

@@ -353,9 +353,6 @@ function ProfileEditor({ profile: initialProfile, initialTab, onBack, go, onOpen
 
         <div className="job-detail-hero__titlerow">
           <h1 className="job-detail-hero__title">{jobTitle}</h1>
-          <div className="job-detail-hero__actions">
-            <RunScreeningBtn canEdit={canEdit} onClick={() => onOpenRunSheet && onOpenRunSheet()} />
-          </div>
         </div>
 
         <div className="job-detail-hero__main">
@@ -623,19 +620,29 @@ function ProfileTabs({
         activeTab={tab}
         onTabChange={setTab}
         hiddenTabs={[]}
-        actions={tab === 'criteria' && !isHero && canEdit ? (
-          <Btn
-            variant="default"
-            icon="sparkle"
-            disabled={criteriaGenState?.status === 'loading' || !isUsableJobDescription(desc)}
-            title={isUsableJobDescription(desc)
-              ? 'Draft Criteria from the Saved Job Description'
-              : 'Paste the Full Job Description on the Overview Tab First'}
-            onClick={() => onGenerateCriteria && onGenerateCriteria()}
-          >
-            {criteriaGenState?.status === 'loading' ? 'Generating…' : 'Generate from Job Description'}
-          </Btn>
-        ) : null}
+        actions={(
+          <>
+            {tab === 'criteria' && !isHero && canEdit ? (
+              <Btn
+                variant="default"
+                icon="sparkle"
+                disabled={criteriaGenState?.status === 'loading' || !isUsableJobDescription(desc)}
+                title={isUsableJobDescription(desc)
+                  ? 'Draft Criteria from the Saved Job Description'
+                  : 'Paste the Full Job Description on the Overview Tab First'}
+                onClick={() => onGenerateCriteria && onGenerateCriteria()}
+              >
+                {criteriaGenState?.status === 'loading' ? 'Generating…' : 'Generate from Job Description'}
+              </Btn>
+            ) : null}
+            <RunScreeningBtn
+              canEdit={canEdit}
+              variant="default"
+              className="job-tab-nav__run-screening"
+              onClick={() => onOpenRunSheet && onOpenRunSheet()}
+            />
+          </>
+        )}
         counts={{
           criteria: totalCriteria > 0 ? totalCriteria : null,
           runs: completedRunCount > 0 ? completedRunCount : null,

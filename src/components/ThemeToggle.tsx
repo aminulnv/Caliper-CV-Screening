@@ -1,14 +1,13 @@
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
 import type { ThemePreference } from '@/lib/theme'
 import { AnimatedLucide } from '@/components/AnimatedLucide'
 
-const CYCLE: readonly ThemePreference[] = ['light', 'dark', 'system']
+const CYCLE: readonly ThemePreference[] = ['light', 'dark']
 
 const LABELS: Record<ThemePreference, string> = {
   light: 'Light',
   dark: 'Dark',
-  system: 'System',
 }
 
 type ThemeToggleProps = {
@@ -17,13 +16,13 @@ type ThemeToggleProps = {
   variant?: 'header' | 'shell'
 }
 
-/** Compact theme control. Cycles light → dark → system. */
+/** Compact theme control. Toggles between light and dark. */
 export function ThemeToggle({ className = '', variant = 'header' }: ThemeToggleProps) {
   const { preference, theme, setPreference } = useTheme()
 
   const next = CYCLE[(CYCLE.indexOf(preference) + 1) % CYCLE.length]
-  const Icon = preference === 'system' ? Monitor : theme === 'dark' ? Moon : Sun
-  const motionKey = preference === 'system' ? 'sliders' : theme === 'dark' ? 'sparkle' : 'sparkle'
+  const Icon = theme === 'dark' ? Moon : Sun
+  const motionKey = 'sparkle'
 
   return (
     <button

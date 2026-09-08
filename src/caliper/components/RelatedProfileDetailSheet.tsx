@@ -170,7 +170,7 @@ export function RelatedProfileDetailSheet({
 
   const cvSearchQuery = [displayName, currentTitle, company].filter(Boolean).join(' ').trim()
   const cvSearchHref = cvSearchQuery
-    ? `/Talent-search?Q=${encodeURIComponent(cvSearchQuery)}`
+    ? `/talent-search?q=${encodeURIComponent(cvSearchQuery)}`
     : '/talent-search'
 
   const updatePipeline = async (pipeline_status: PipelineStatus) => {
